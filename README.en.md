@@ -170,5 +170,5 @@ Execution records (including every attempt, error and stack trace) can be viewed
 If OPS helps your team, consider buying the author a coffee ☕
 
 <p align="center">
-  <img src="docs/sponsor/donate.jpg" alt="Alipay" width="240" />
+  <img src="docs/sponsor/alipay.png" alt="Alipay" width="240" />
 </p>
