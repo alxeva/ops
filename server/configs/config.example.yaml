@@ -1,0 +1,41 @@
+# OPS 服务配置（固定路径：configs/config.yaml）
+# 首次部署：复制本文件为 configs/config.yaml 并填写真实值；命令行参数优先级更高，可临时覆盖任意项。
+# 注意：真实配置文件不应提交到版本库（.gitignore 已排除）。
+
+server:
+  addr: "0.0.0.0:8080"            # HTTP 监听地址
+  web-url: "http://localhost:8080"  # 前端访问地址（用于外链拼接）
+  cors-origin: "*"                # 跨域来源；生产建议收敛为具体域名
+  timezone: "Asia/Shanghai"       # 业务时区，影响按业务日期的调度与统计
+  debug: false
+
+database:
+  driver: "mysql"                 # mysql | postgres
+  dsn: "user@tcp(127.0.0.1:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local"
+                                  # postgres 示例: "postgres://127.0.0.1:5432/ops?sslmode=disable"
+  user: ""                        # 非空时覆盖 DSN 中的凭据
+  password: ""
+  log-sql: false                  # 打印每条 SQL 及参数（调试用，生产关闭）
+  max-open: 10                    # 连接池上限
+  max-idle: 5
+  conn-max-lifetime: 3600         # 连接最长存活（秒）
+  conn-max-idle-time: 600
+  dial-timeout: 5                 # 网络超时（秒）
+  read-timeout: 60                # 需覆盖报表类慢查询，按需调大
+  write-timeout: 15
+
+auth:
+  # 强随机密钥（至少 32 字节十六进制）；使用默认值或留空时服务拒绝启动
+  # 生成方式示例：openssl rand -hex 24
+  jwt-secret: ""
+  # 告警接入 Token（X-Ops-Token）的签名密钥；留空时复用 jwt-secret
+  webhook-secret: ""
+  token-hours: 8                  # 登录令牌有效期（小时）
+
+log:
+  dir: "logs"                     # 按日生成 ops-YYYY-MM-DD.log
+  keep-days: 30
+  level:
+    root: "info"                  # 默认级别 debug|info|warn|error
+    # 按包路径前缀覆盖级别（最长匹配优先）：
+    # "ops-server/internal/scheduler": "debug"

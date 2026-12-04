@@ -1,0 +1,21 @@
+# 编辑器与系统文件
+.DS_Store
+Thumbs.db
+*.swp
+
+# 真实配置（提交 config.example.yaml，切勿提交真实凭据）
+server/configs/config.yaml
+server/configs/config-*.yaml
+
+# 构建与运行产物
+build/
+web/dist/
+web/node_modules/
+server/logs/
+server/data/
+
+# 本地工具产物
+.trae/
+.trae-html-share-packages/
+.tmp-shots/
+.product/

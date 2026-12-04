@@ -1,0 +1,88 @@
+package entity
+
+import "time"
+
+type InspectionTemplate struct {
+	ID       uint64 `json:"id,string"`
+	Name     string `json:"name"`
+	Freq     string `json:"freq"`
+	ShiftIDs IDList `db:"shift_ids" json:"shift_ids"` // 适用班次；空 = 全部班次
+	OwnerIDs IDList `db:"owner_ids" json:"owner_ids"` // 指定责任人；空 = 当班人共担
+	ProjectID *uint64 `json:"project_id,string"`
+	EnvCode   string  `json:"env_code"`
+	Active    bool    `json:"active"`
+	Timestamps
+	CreatedBy uint64     `json:"created_by,string"`
+	UpdatedBy uint64     `json:"updated_by,string"`
+	Version   int        `json:"version"`
+	DeletedAt *time.Time `json:"-"`
+}
+
+type TemplateItem struct {
+	ID         uint64 `json:"id,string"`
+	TemplateID uint64 `json:"template_id,string"`
+	SortNo     int    `json:"sort_no"`
+	Title      string `json:"title"`
+	Required   bool   `json:"required"`
+	Timestamps
+}
+
+type Task struct {
+	ID               uint64     `json:"id,string"`
+	TaskNo           string     `json:"task_no"`
+	Kind             string     `json:"kind"`
+	Title            string     `json:"title"`
+	TemplateID       *uint64    `json:"template_id,string"`
+	ProjectID        *uint64    `json:"project_id,string"`
+	EnvCode          string     `json:"env_code"`
+	ShiftID          *uint64    `json:"shift_id,string"`
+	TaskDate         string     `json:"task_date"`
+	TaskTime         string     `json:"task_time"`
+	AssigneeID       uint64     `json:"assignee_id,string"`
+	OriginAssigneeID uint64     `json:"origin_assignee_id,string"`
+	ExecutorIDs      IDList     `db:"executor_ids" json:"executor_ids"`
+	Status           string     `json:"status"`
+	Description      string     `json:"description"`
+	Note             string     `json:"note"`
+	CompletedAt      *time.Time `json:"completed_at"`
+	CancelledAt      *time.Time `json:"cancelled_at"`
+	CancelledBy      *uint64    `json:"cancelled_by,string"`
+	CancelReason     string     `json:"cancel_reason"`
+	ReassignedFrom   *uint64    `json:"reassigned_from,string"`
+	ItemTotal        int        `json:"item_total"`
+	ItemDone         int        `json:"item_done"`
+	RequiredTotal    int        `json:"required_total"`
+	RequiredDone     int        `json:"required_done"`
+	AbnormalTotal    int        `json:"abnormal_total"`
+	DedupeKey        *string    `json:"dedupe_key"`
+	Timestamps
+	CreatedBy uint64 `json:"created_by,string"`
+	UpdatedBy uint64 `json:"updated_by,string"`
+	Version   int    `json:"version"`
+}
+
+type TaskItem struct {
+	ID           uint64     `json:"id,string"`
+	TaskID       uint64     `json:"task_id,string"`
+	SourceItemID *uint64    `json:"source_item_id,string"`
+	SortNo       int        `json:"sort_no"`
+	Title        string     `json:"title"`
+	Required     bool       `json:"required"`
+	Done         bool       `json:"done"`
+	Abnormal     bool       `json:"abnormal"`
+	Result       string     `json:"result"`
+	IncidentID   *uint64    `json:"incident_id,string"`
+	DoneAt       *time.Time `json:"done_at"`
+	Timestamps
+	Version int `json:"version"`
+}
+
+type TaskHandover struct {
+	ID         uint64    `json:"id,string"`
+	TaskID     uint64    `json:"task_id,string"`
+	FromUserID uint64    `json:"from_user_id,string"`
+	ToUserID   uint64    `json:"to_user_id,string"`
+	Reason     string    `json:"reason"`
+	OperatedBy uint64    `json:"operated_by,string"`
+	CreatedAt  time.Time `json:"created_at"`
+}

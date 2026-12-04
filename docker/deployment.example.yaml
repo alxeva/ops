@@ -1,0 +1,64 @@
+# OPS Kubernetes 部署示例
+# 使用前替换镜像地址；数据库连接、jwt-secret 等通过 Secret/ConfigMap 挂载，
+# 不要把真实凭据写入版本库。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ops
+  namespace: ops
+spec:
+  replicas: 1
+  minReadySeconds: 20
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: ops
+  template:
+    metadata:
+      labels:
+        app: ops
+    spec:
+      containers:
+        - name: ops
+          image: registry.example.com/ops/ops:latest   # 替换为你的镜像仓库
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+          env:
+            - name: TZ
+              value: Asia/Shanghai
+          volumeMounts:
+            - name: config
+              mountPath: /app/configs
+          lifecycle:
+            preStop:
+              exec:
+                command: [ "sh", "-c", "sleep 10" ]
+      volumes:
+        - name: config
+          configMap:
+            name: ops-config   # 挂载 configs/config.yaml
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ops
+  namespace: ops
+  labels:
+    app: ops
+spec:
+  selector:
+    app: ops
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30181
+  type: NodePort
