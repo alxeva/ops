@@ -1,58 +1,57 @@
 <template>
   <div class="page">
     <div class="warn-line mb">
-      本原型为纯前端演示：真实环境需要一个后端接收地址完成验签、限流与幂等落库；这里用“模拟推送”等价复现接收逻辑。
+      {{ $t('system.webhook.protoHint') }}
     </div>
 
     <div class="card mb">
       <div class="card-head">
-        <div class="card-title">接入说明</div>
+        <div class="card-title">{{ $t('system.webhook.guide') }}</div>
         <div class="btn-row">
-          <button class="btn sm" @click="pushOnce">模拟推送 P2 告警</button>
-          <button class="btn sm" @click="pushTwice">连续推送两次（验证幂等）</button>
+          <button class="btn sm" @click="pushOnce">{{ $t('system.webhook.pushOnce') }}</button>
+          <button class="btn sm" @click="pushTwice">{{ $t('system.webhook.pushTwice') }}</button>
         </div>
       </div>
       <div class="card-body">
         <div class="info-grid">
           <div>
-            <div class="k">接收地址（示例）</div>
+            <div class="k">{{ $t('system.webhook.endpoint') }}</div>
             <div class="v"><code>POST /api/v1/webhooks/alerts</code></div>
           </div>
           <div>
-            <div class="k">鉴权头（示例）</div>
-            <div class="v"><code>X-Ops-Token: ops_wh_&lt;JWT签名串&gt;</code></div>
+            <div class="k">{{ $t('system.webhook.authHeader') }}</div>
+            <div class="v"><code>{{ $t('system.webhook.authHeaderValue') }}</code></div>
           </div>
           <div>
-            <div class="k">等级映射</div>
-            <div class="v">critical → P1，warning → P2，info → P3</div>
+            <div class="k">{{ $t('system.webhook.severityMap') }}</div>
+            <div class="v">{{ $t('system.webhook.severityMapValue') }}</div>
           </div>
           <div>
-            <div class="k">幂等键</div>
+            <div class="k">{{ $t('system.webhook.idempotencyKey') }}</div>
             <div class="v">labels.alertname + labels.instance + startsAt</div>
           </div>
         </div>
         <div class="hint mt-s">
-          status=resolved 的恢复通知只记录日志，不新建故障单；同一幂等键重复推送不会重复建单。
-          Token 为服务端 HS256 签名的 JWT（<code>ops_wh_</code> 前缀），伪造的 Token 无法通过验签；告警归属 Token 绑定的项目，每个项目每个环境生成独立 Token，页面撤回后立即失效。
+          {{ $t('system.webhook.guideHintA') }}<code>ops_wh_</code>{{ $t('system.webhook.guideHintB') }}
         </div>
       </div>
     </div>
 
     <div class="card mb">
       <div class="card-head">
-        <div class="card-title">接入 Token</div>
-        <span class="hint">Token 与项目 + 环境绑定，每个项目的每个环境最多 1 个；重新生成后旧 Token 立即失效</span>
+        <div class="card-title">{{ $t('system.webhook.tokenTitle') }}</div>
+        <span class="hint">{{ $t('system.webhook.tokenHint') }}</span>
       </div>
       <div class="card-body tight">
         <div class="tbl-wrap">
           <table class="tbl">
             <thead>
               <tr>
-                <th>项目</th>
-                <th>环境</th>
-                <th>Token</th>
-                <th>生成时间</th>
-                <th class="right">操作</th>
+                <th>{{ $t('system.webhook.project') }}</th>
+                <th>{{ $t('system.webhook.env') }}</th>
+                <th>{{ $t('system.webhook.token') }}</th>
+                <th>{{ $t('system.webhook.generatedAt') }}</th>
+                <th class="right">{{ $t('common.actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -62,7 +61,7 @@
                     <div class="strong">{{ g.project.name }}</div>
                     <div class="mono muted xs">{{ g.project.code || g.project.id }}</div>
                   </td>
-                  <td colspan="4" class="muted">项目未配置部署环境</td>
+                  <td colspan="4" class="muted">{{ $t('system.webhook.noEnvs') }}</td>
                 </tr>
                 <template v-else>
                   <tr v-for="(code, i) in g.envCodes" :key="`${g.project.id}|${code}`">
@@ -75,7 +74,7 @@
                     </td>
                     <td>
                       <code v-if="tokenOf(g.project.id, code)">{{ tokenOf(g.project.id, code)?.masked }}</code>
-                      <span v-else class="muted">未生成</span>
+                      <span v-else class="muted">{{ $t('system.webhook.notGenerated') }}</span>
                     </td>
                     <td class="xs muted">
                       <template v-if="tokenOf(g.project.id, code)">
@@ -91,7 +90,7 @@
                         :disabled="creating === `${g.project.id}|${code}`"
                         @click="generateToken(g.project, code, false)"
                       >
-                        生成 Token
+                        {{ $t('system.webhook.generateToken') }}
                       </button>
                       <button
                         v-else
@@ -99,36 +98,35 @@
                         :disabled="creating === `${g.project.id}|${code}`"
                         @click="generateToken(g.project, code, true)"
                       >
-                        重新生成
+                        {{ $t('system.webhook.regenerate') }}
                       </button>
                     </td>
                   </tr>
                 </template>
               </template>
               <tr v-if="!tokenGroups.length">
-                <td colspan="5"><div class="empty">暂无项目</div></td>
+                <td colspan="5"><div class="empty">{{ $t('system.webhook.noProjects') }}</div></td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="hint mt-s" style="margin-left: 8px;">
-          完整 Token 仅在生成弹窗中展示一次，关闭后无法再次查看；如遗失请重新生成。
+          {{ $t('system.webhook.tokenOnceHint') }}
         </div>
       </div>
     </div>
 
     <div class="card mb">
       <div class="card-head">
-        <div class="card-title">自定义 Payload</div>
+        <div class="card-title">{{ $t('system.webhook.customPayload') }}</div>
         <div class="btn-row">
-          <button class="btn sm primary" @click="pushCustom">按此 JSON 推送</button>
+          <button class="btn sm primary" @click="pushCustom">{{ $t('system.webhook.pushJson') }}</button>
         </div>
       </div>
       <div class="card-body">
         <textarea v-model="customPayload" class="textarea" rows="14" spellcheck="false"></textarea>
         <div class="hint mt-s">
-          支持 alerts 数组，可一次推送多条；labels.project 可填写项目名称或编号用于自动关联，labels.env
-          可填写环境名称或代码（如 生产 / prod），未填写时取项目首个环境。
+          {{ $t('system.webhook.payloadHint') }}
         </div>
       </div>
     </div>
@@ -136,8 +134,8 @@
     <div class="card">
       <div class="card-head">
         <div class="card-title">
-          接收记录
-          <span class="muted xs" style="margin-left: 8px">最近 {{ logs.length }} 条</span>
+          {{ $t('system.webhook.logs') }}
+          <span class="muted xs" style="margin-left: 8px">{{ $t('system.webhook.recentCount', { count: logs.length }) }}</span>
         </div>
       </div>
       <div class="card-body tight" v-loading="logLoading">
@@ -145,14 +143,14 @@
           <table class="tbl">
             <thead>
               <tr>
-                <th style="width: 130px">接收时间</th>
-                <th style="width: 110px">来源</th>
-                <th>告警 / 实例</th>
-                <th style="width: 80px">环境</th>
-                <th style="width: 100px">结果</th>
-                <th>故障单</th>
-                <th>说明</th>
-                <th style="width: 80px">操作</th>
+                <th style="width: 130px">{{ $t('system.webhook.receivedAt') }}</th>
+                <th style="width: 110px">{{ $t('system.webhook.source') }}</th>
+                <th>{{ $t('system.webhook.alertInstance') }}</th>
+                <th style="width: 80px">{{ $t('system.webhook.env') }}</th>
+                <th style="width: 100px">{{ $t('system.webhook.result') }}</th>
+                <th>{{ $t('system.webhook.incident') }}</th>
+                <th>{{ $t('system.webhook.note') }}</th>
+                <th style="width: 80px">{{ $t('common.actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -177,7 +175,7 @@
                 <td><button class="btn-link xs" @click="openPayload(row)">Payload</button></td>
               </tr>
               <tr v-if="!logs.length">
-                <td colspan="8"><div class="empty">还没有接收记录，点击上方模拟推送试试</div></td>
+                <td colspan="8"><div class="empty">{{ $t('system.webhook.emptyLogs') }}</div></td>
               </tr>
             </tbody>
           </table>
@@ -187,66 +185,66 @@
 
     <el-dialog
       v-model="tokenVisible"
-      :title="`Token 已生成 · ${tokenMeta.projectName} / ${tokenMeta.envLabel}`"
+      :title="$t('system.webhook.tokenDialogTitle', { project: tokenMeta.projectName, env: tokenMeta.envLabel })"
       width="620px"
       :close-on-click-modal="false"
       @closed="onTokenClosed"
     >
-      <div class="warn-line mb">请立即复制并妥善保存。关闭此弹窗后将无法再次查看完整 Token；如遗失只能重新生成（旧 Token 会立即失效）。</div>
+      <div class="warn-line mb">{{ $t('system.webhook.tokenWarn') }}</div>
       <div class="info-grid mb">
         <div>
-          <div class="k">绑定项目</div>
+          <div class="k">{{ $t('system.webhook.boundProject') }}</div>
           <div class="v">{{ tokenMeta.projectName }}</div>
         </div>
         <div>
-          <div class="k">绑定环境</div>
+          <div class="k">{{ $t('system.webhook.boundEnv') }}</div>
           <div class="v"><span class="badge" :class="envBadgeCls(tokenMeta.envCode)">{{ tokenMeta.envLabel }}</span></div>
         </div>
         <div>
-          <div class="k">生成时间</div>
+          <div class="k">{{ $t('system.webhook.generatedAt') }}</div>
           <div class="v">{{ fmtTime(tokenMeta.time) }}</div>
         </div>
         <div>
-          <div class="k">生成人</div>
+          <div class="k">{{ $t('system.webhook.generatedBy') }}</div>
           <div class="v"><span :class="{ nil: (auth.user?.name || '—') === '—' }">{{ auth.user?.name || '—' }}</span></div>
         </div>
       </div>
-      <div class="k mb-s">接入 Token</div>
+      <div class="k mb-s">{{ $t('system.webhook.ingestionToken') }}</div>
       <div class="token-box">
         <code>{{ newToken }}</code>
-        <button class="btn sm primary" @click="copyToken(newToken)">复制</button>
+        <button class="btn sm primary" @click="copyToken(newToken)">{{ $t('common.copy') }}</button>
       </div>
-      <div class="hint mt-s">请求头示例：<code>X-Ops-Token: {{ newToken }}</code></div>
+      <div class="hint mt-s">{{ $t('system.webhook.headerExample') }}<code>X-Ops-Token: {{ newToken }}</code></div>
       <template #footer>
-        <button class="btn primary" @click="tokenVisible = false">我已保存，关闭</button>
+        <button class="btn primary" @click="tokenVisible = false">{{ $t('system.webhook.savedClose') }}</button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="payloadVisible" :title="`接收记录详情 · ${payloadLog?.alert_name || ''}`" width="720px">
+    <el-dialog v-model="payloadVisible" :title="$t('system.webhook.logDetailTitle', { name: payloadLog?.alert_name || '' })" width="720px">
       <div class="info-grid mb">
         <div>
-          <div class="k">接收时间</div>
+          <div class="k">{{ $t('system.webhook.receivedAt') }}</div>
           <div class="v">{{ fmtTime(payloadLog?.created_at, 'YYYY-MM-DD HH:mm:ss') }}</div>
         </div>
         <div>
-          <div class="k">结果</div>
+          <div class="k">{{ $t('system.webhook.result') }}</div>
           <div class="v">
             <span class="badge" :class="resultBadgeCls(payloadLog?.result)">{{ resultLabel(payloadLog?.result) }}</span>
           </div>
         </div>
         <div>
-          <div class="k">来源</div>
+          <div class="k">{{ $t('system.webhook.source') }}</div>
           <div class="v">Webhook</div>
         </div>
         <div>
-          <div class="k">幂等键</div>
+          <div class="k">{{ $t('system.webhook.idempotencyKey') }}</div>
           <div class="v xs">{{ payloadLog ? `${payloadLog.alert_name || ''} + ${payloadLog.instance || ''} + ${payloadLog.starts_at || ''}` : '—' }}</div>
         </div>
       </div>
-      <div class="k mb-s">请求 Payload</div>
+      <div class="k mb-s">{{ $t('system.webhook.requestPayload') }}</div>
       <pre class="kb-pre">{{ payloadPreview }}</pre>
       <template #footer>
-        <button class="btn" @click="payloadVisible = false">关闭</button>
+        <button class="btn" @click="payloadVisible = false">{{ $t('common.close') }}</button>
       </template>
     </el-dialog>
   </div>
@@ -255,47 +253,45 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { adminApi } from '@/api'
 import { useMetaStore } from '@/stores/meta'
 import { useAuthStore } from '@/stores/auth'
 import { fmtTime } from '@/utils/format'
 
+const { t } = useI18n()
 const router = useRouter()
 const meta = useMetaStore()
 const auth = useAuthStore()
 
-const DEFAULT_PAYLOAD = {
-  status: 'firing',
-  alerts: [
-    {
-      status: 'firing',
-      labels: {
-        alertname: 'CPUUsageHigh',
-        severity: 'warning',
-        instance: 'order-app-01:9100',
-        service: 'order-service',
-        project: '核心交易系统稳定性提升',
-        env: '生产'
-      },
-      annotations: {
-        summary: '订单应用 CPU 使用率过高',
-        description: 'order-app-01 CPU 使用率 92%，持续 5 分钟，超过阈值 85%。'
-      },
-      startsAt: '2026-11-16T02:30:00.000Z'
-    }
-  ]
+// 示例 Payload：示例文案走 i18n，便于各语言下展示
+function buildDefaultPayload() {
+  return {
+    status: 'firing',
+    alerts: [
+      {
+        status: 'firing',
+        labels: {
+          alertname: 'CPUUsageHigh',
+          severity: 'warning',
+          instance: 'order-app-01:9100',
+          service: 'order-service',
+          project: t('system.webhook.sampleProject'),
+          env: t('system.webhook.sampleEnv')
+        },
+        annotations: {
+          summary: t('system.webhook.sampleSummaryCpu'),
+          description: t('system.webhook.sampleDescCpu')
+        },
+        startsAt: '2026-11-16T02:30:00.000Z'
+      }
+    ]
+  }
 }
-const SAMPLE_PAYLOAD = JSON.stringify(DEFAULT_PAYLOAD, null, 2)
+const SAMPLE_PAYLOAD = JSON.stringify(buildDefaultPayload(), null, 2)
 
 const customPayload = ref(SAMPLE_PAYLOAD)
-
-const RESULT_LABEL: Record<string, string> = {
-  created: '已建单',
-  duplicated: '幂等忽略',
-  duplicate: '幂等忽略',
-  ignored: '忽略（恢复通知）'
-}
 
 const tokens = ref<any[]>([])
 const creating = ref('')
@@ -322,7 +318,7 @@ const envOptions = computed(() => {
 })
 
 function envLabel(code?: string) {
-  if (!code) return '未指定'
+  if (!code) return t('system.webhook.envUnspecified')
   return envOptions.value.find((e) => e.code === code)?.label || code
 }
 
@@ -342,13 +338,16 @@ function tokenOf(projectId: any, envCode: string) {
 }
 
 function resultLabel(v?: string) {
-  return RESULT_LABEL[v || ''] || v || '—'
+  if (v === 'created') return t('system.webhook.resultCreated')
+  if (v === 'duplicated' || v === 'duplicate') return t('system.webhook.resultDuplicated')
+  if (v === 'ignored') return t('system.webhook.resultIgnored')
+  return v || '—'
 }
 
 function logMessage(result?: string) {
-  if (result === 'created') return '已创建故障单'
-  if (result === 'duplicated' || result === 'duplicate') return '幂等键重复，已忽略'
-  if (result === 'ignored') return '恢复通知，仅记录日志'
+  if (result === 'created') return t('system.webhook.logCreated')
+  if (result === 'duplicated' || result === 'duplicate') return t('system.webhook.logDuplicated')
+  if (result === 'ignored') return t('system.webhook.logIgnored')
   return '—'
 }
 
@@ -400,7 +399,7 @@ function parsePayload(raw: string) {
   try {
     return JSON.parse(raw)
   } catch (e: any) {
-    ElMessage.error('JSON 解析失败：' + (e?.message || '格式不正确'))
+    ElMessage.error(t('system.webhook.parseFailed', { msg: e?.message || t('system.webhook.badFormat') }))
     return null
   }
 }
@@ -426,7 +425,7 @@ function resolveTarget(payload: any) {
 async function simulate(payload: any) {
   const target = resolveTarget(payload)
   if (!target || !target.env_code) {
-    ElMessage.warning('请先为项目环境生成接入 Token')
+    ElMessage.warning(t('system.webhook.needToken'))
     return
   }
   try {
@@ -436,13 +435,13 @@ async function simulate(payload: any) {
       payload: JSON.stringify(payload)
     })
     const parts: string[] = []
-    if (res?.accepted) parts.push('新建故障单 ' + res.accepted + ' 张')
-    if (res?.duplicated) parts.push('重复告警 ' + res.duplicated + ' 条（已幂等忽略）')
-    if (res?.ignored) parts.push('恢复通知 ' + res.ignored + ' 条')
-    ElMessage.success(parts.join('，') || '已接收')
+    if (res?.accepted) parts.push(t('system.webhook.createdCount', { count: res.accepted }))
+    if (res?.duplicated) parts.push(t('system.webhook.duplicatedCount', { count: res.duplicated }))
+    if (res?.ignored) parts.push(t('system.webhook.ignoredCount', { count: res.ignored }))
+    ElMessage.success(parts.join(t('system.webhook.sep')) || t('system.webhook.accepted'))
     await Promise.all([loadLogs(), loadTokens()])
   } catch (e: any) {
-    ElMessage.error(e?.message || '模拟推送失败')
+    ElMessage.error(e?.message || t('system.webhook.pushFailed'))
   }
 }
 
@@ -457,12 +456,12 @@ function samplePayload(alertName: string, severity: string, summary: string, sta
           severity,
           instance: 'order-app-01:9100',
           service: 'order-service',
-          project: '核心交易系统稳定性提升',
-          env: '生产'
+          project: t('system.webhook.sampleProject'),
+          env: t('system.webhook.sampleEnv')
         },
         annotations: {
           summary,
-          description: '监控指标持续 3 分钟超过阈值，请值班人员确认。'
+          description: t('system.webhook.sampleDescGeneric')
         },
         startsAt: startsAt || new Date().toISOString()
       }
@@ -471,7 +470,7 @@ function samplePayload(alertName: string, severity: string, summary: string, sta
 }
 
 function pushOnce() {
-  simulate(samplePayload('CPUUsageHigh', 'warning', '订单应用 CPU 使用率过高'))
+  simulate(samplePayload('CPUUsageHigh', 'warning', t('system.webhook.sampleSummaryCpu')))
 }
 
 async function pushTwice() {
@@ -480,7 +479,7 @@ async function pushTwice() {
   const startsAt =
     `${now.getUTCFullYear()}-${pad(now.getUTCMonth() + 1)}-${pad(now.getUTCDate())}T` +
     `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:00.000Z`
-  const payload = samplePayload('RedisMemoryHigh', 'warning', 'Redis 内存使用率过高', startsAt)
+  const payload = samplePayload('RedisMemoryHigh', 'warning', t('system.webhook.sampleSummaryRedis'), startsAt)
   await simulate(payload)
   await simulate(payload)
 }
@@ -496,11 +495,13 @@ async function generateToken(project: any, envCode: string, regenerate: boolean)
   if (regenerate) {
     try {
       await ElMessageBox.confirm(
-        `「${project.name} / ${envLabel(envCode)}」已有 Token（尾号 ${
-          existing?.token_tail || existing?.masked?.slice(-4) || '----'
-        }）。重新生成后旧 Token 立即失效，请同步更新接入方配置。`,
-        '重新生成接入 Token',
-        { type: 'warning', confirmButtonText: '重新生成', cancelButtonText: '取消' }
+        t('system.webhook.regenerateConfirm', {
+          project: project.name,
+          env: envLabel(envCode),
+          tail: existing?.token_tail || existing?.masked?.slice(-4) || '----'
+        }),
+        t('system.webhook.regenerateTitle'),
+        { type: 'warning', confirmButtonText: t('system.webhook.regenerate'), cancelButtonText: t('common.cancel') }
       )
     } catch {
       return
@@ -520,7 +521,7 @@ async function generateToken(project: any, envCode: string, regenerate: boolean)
     tokenVisible.value = true
     await loadTokens()
   } catch (e: any) {
-    ElMessage.error(e?.message || '生成 Token 失败')
+    ElMessage.error(e?.message || t('system.webhook.generateFailed'))
   } finally {
     creating.value = ''
   }
@@ -530,7 +531,7 @@ async function copyToken(text: string) {
   if (!text) return
   try {
     await navigator.clipboard.writeText(text)
-    ElMessage.success('Token 已复制到剪贴板')
+    ElMessage.success(t('system.webhook.copySuccess'))
   } catch {
     const ta = document.createElement('textarea')
     ta.value = text
@@ -538,9 +539,9 @@ async function copyToken(text: string) {
     ta.select()
     try {
       document.execCommand('copy')
-      ElMessage.success('Token 已复制到剪贴板')
+      ElMessage.success(t('system.webhook.copySuccess'))
     } catch {
-      ElMessage.warning('复制失败，请手动选择并复制')
+      ElMessage.warning(t('system.webhook.copyFailed'))
     }
     document.body.removeChild(ta)
   }

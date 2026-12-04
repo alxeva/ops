@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { authApi } from '@/api'
 import { TOKEN_KEY } from '@/api/http'
+import { t } from '@/i18n'
 
 export interface OpsUser {
   id: string
@@ -14,12 +15,6 @@ export interface OpsUser {
   status?: string
 }
 
-const ROLE_LABEL: Record<string, string> = {
-  admin: '管理员',
-  supervisor: '主管',
-  duty: '值班员'
-}
-
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     token: localStorage.getItem(TOKEN_KEY) || '',
@@ -31,7 +26,7 @@ export const useAuthStore = defineStore('auth', {
     isLogin: (s) => Boolean(s.token),
     isAdmin: (s) => s.user?.role === 'admin',
     isManager: (s) => s.user?.role === 'admin' || s.user?.role === 'supervisor',
-    roleLabel: (s) => (s.user ? ROLE_LABEL[s.user.role] || s.user.role : '')
+    roleLabel: (s) => (s.user ? t(`status.role.${s.user.role}`) : '')
   },
   actions: {
     async login(account: string, password: string) {

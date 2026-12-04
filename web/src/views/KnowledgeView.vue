@@ -3,111 +3,113 @@
     <div class="card">
       <div class="filter-bar">
         <div class="field inline">
-          <label>类型</label>
+          <label>{{ $t('common.type') }}</label>
           <select v-model="filters.type" class="select sm" @change="onFilter">
-            <option value="all">全部</option>
+            <option value="all">{{ $t('common.all') }}</option>
             <option v-for="(label, code) in KB_TYPES" :key="code" :value="code">{{ label }}</option>
           </select>
         </div>
         <div class="field inline">
-          <label>项目</label>
+          <label>{{ $t('knowledge.project') }}</label>
           <select v-model="filters.project" class="select sm" @change="onFilter">
-            <option value="all">全部项目</option>
+            <option value="all">{{ $t('knowledge.allProjects') }}</option>
             <option v-for="p in meta.projects" :key="p.id" :value="String(p.id)">{{ p.name }}</option>
           </select>
         </div>
         <div class="field inline">
-          <label>故障归类</label>
+          <label>{{ $t('knowledge.incidentCategory') }}</label>
           <select v-model="filters.category" class="select sm" @change="onFilter">
-            <option value="all">全部归类</option>
+            <option value="all">{{ $t('knowledge.allCategories') }}</option>
             <option v-for="d in meta.dictItems('incident_category')" :key="d.code" :value="d.code">{{ d.name }}</option>
           </select>
         </div>
         <div class="field inline">
-          <label>关键词</label>
-          <input v-model="filters.keyword" class="input sm" placeholder="搜索标题、正文、标签" @input="onKeyword" />
+          <label>{{ $t('common.keyword') }}</label>
+          <input v-model="filters.keyword" class="input sm" :placeholder="$t('knowledge.searchPlaceholder')" @input="onKeyword" />
         </div>
         <div class="btn-row" style="margin-left: auto">
-          <button class="btn sm primary" @click="createNew">新建知识</button>
+          <button class="btn sm primary" @click="createNew">{{ $t('knowledge.createNew') }}</button>
         </div>
       </div>
 
       <el-table
         :data="rows"
         v-loading="loading"
-        empty-text="没有符合条件知识条目"
+        :empty-text="$t('knowledge.empty')"
         style="width: 100%"
         @row-click="open"
       >
-        <el-table-column label="编号" width="92">
+        <el-table-column :label="$t('knowledge.colNo')" width="92">
           <template #default="{ row }"><span class="xs nowrap">{{ kbNo(row.id) }}</span></template>
         </el-table-column>
-        <el-table-column label="标题" min-width="260">
+        <el-table-column :label="$t('knowledge.colTitle')" min-width="260">
           <template #default="{ row }">
             <a class="link" @click.stop="open(row)">{{ row.title }}</a>
-            <span v-if="row.status === 'draft'" class="badge amber" style="margin-left: 6px">草稿</span>
+            <span v-if="row.status === 'draft'" class="badge amber" style="margin-left: 6px">{{ $t('status.kb.draft') }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="类型" width="96">
+        <el-table-column :label="$t('common.type')" width="96">
           <template #default="{ row }">
             <span class="badge" :class="KB_TYPE_CLS[row.article_type] || 'gray'">{{ KB_TYPES[row.article_type] || row.article_type }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="项目" min-width="100">
+        <el-table-column :label="$t('knowledge.project')" min-width="100">
           <template #default="{ row }">
             <a v-if="row.project_name" class="link" @click.stop="router.push(`/projects/${row.project_id}`)">{{ row.project_name }}</a>
-            <span v-else class="badge gray">全部项目</span>
+            <span v-else class="badge gray">{{ $t('knowledge.allProjects') }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="关联对象" min-width="100">
+        <el-table-column :label="$t('knowledge.colRelation')" min-width="100">
           <template #default="{ row }">
             <div class="xs">
               <template v-if="row.template_item_id">
-                <a class="link" @click.stop="router.push('/templates')">巡检条目 #{{ row.template_item_id }}</a>
+                <a class="link" @click.stop="router.push('/templates')">{{ $t('knowledge.inspectionItemNo', { no: row.template_item_id }) }}</a>
               </template>
               <template v-if="row.article_type === 'incident' && categoryOf(row)">
                 <span v-if="row.template_item_id">&emsp;</span>
-                <span class="badge red">归类：{{ categoryOf(row) }}</span>
+                <span class="badge red">{{ $t('knowledge.categoryOf', { name: categoryOf(row) }) }}</span>
               </template>
-              <span v-if="!row.template_item_id && !(row.article_type === 'incident' && categoryOf(row))" class="muted xs">未关联对象</span>
+              <span v-if="!row.template_item_id && !(row.article_type === 'incident' && categoryOf(row))" class="muted xs">{{ $t('knowledge.noRelation') }}</span>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="标签" min-width="100">
+        <el-table-column :label="$t('knowledge.colTags')" min-width="100">
           <template #default="{ row }">
             <span v-for="t in row.tags || []" :key="t" class="tag">{{ t }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="最近更新" width="136">
+        <el-table-column :label="$t('knowledge.colUpdatedAt')" width="136">
           <template #default="{ row }"><span class="xs nowrap">{{ fmtTime(row.updated_at) }}</span></template>
         </el-table-column>
-        <el-table-column label="作者" width="88">
+        <el-table-column :label="$t('knowledge.colAuthor')" width="88">
           <template #default="{ row }"><span class="xs nowrap"><span :class="{ nil: (row.author?.name || '—') === '—' }">{{ row.author?.name || '—' }}</span></span></template>
         </el-table-column>
       </el-table>
 
       <div v-if="total > 0" class="card-foot pager">
-        <span class="pager-info">共 {{ total }} 条 · 第 {{ page }} / {{ pages }} 页</span>
+        <span class="pager-info">{{ $t('knowledge.pagerInfo', { total, page, pages }) }}</span>
         <span class="spacer"></span>
-        <button class="btn sm" :disabled="page <= 1" @click="turn(-1)">上一页</button>
-        <button class="btn sm" :disabled="page >= pages" @click="turn(1)">下一页</button>
+        <button class="btn sm" :disabled="page <= 1" @click="turn(-1)">{{ $t('knowledge.prevPage') }}</button>
+        <button class="btn sm" :disabled="page >= pages" @click="turn(1)">{{ $t('knowledge.nextPage') }}</button>
       </div>
     </div>
 
     <div class="hint mt-s">
-      知识条目按「巡检条目」或「故障归类 + 项目（可全部项目）」关联。草稿仅本人可见，发布后才会对所有人生效；每次发布都会生成可回溯的版本快照。
+      {{ $t('knowledge.listHint') }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { knowledgeApi } from '@/api'
 import { useMetaStore } from '@/stores/meta'
 import { fmtTime } from '@/utils/format'
 
 const router = useRouter()
+const { t } = useI18n()
 const meta = useMetaStore()
 const rows = ref<any[]>([])
 const total = ref(0)
@@ -116,7 +118,12 @@ const size = 10
 const loading = ref(false)
 const filters = reactive({ type: 'all', project: 'all', category: 'all', keyword: '' })
 
-const KB_TYPES: Record<string, string> = { project: '项目知识', incident: '故障知识', inspection: '巡检知识' }
+// 知识类型展示名走 i18n
+const KB_TYPES = computed<Record<string, string>>(() => ({
+  project: t('knowledge.typeProject'),
+  incident: t('knowledge.typeIncident'),
+  inspection: t('knowledge.typeInspection')
+}))
 const KB_TYPE_CLS: Record<string, string> = { project: 'purple', incident: 'red', inspection: 'blue' }
 
 const categoryOf = (row: any) =>

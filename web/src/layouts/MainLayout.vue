@@ -4,7 +4,7 @@
       <div class="brand">
         <div class="brand-logo">OPS</div>
         <div class="brand-text">
-          <div class="brand-title">运维值班平台</div>
+          <div class="brand-title">{{ t('nav.brand') }}</div>
           <div class="brand-sub">Duty &amp; Incident</div>
         </div>
       </div>
@@ -22,8 +22,8 @@
         </div>
       </nav>
       <div class="side-foot">
-        <div class="side-foot-line">数据存储：服务端 MySQL</div>
-        <div class="side-foot-line">版本 v{{ appVersion || '…' }}</div>
+        <div class="side-foot-line">{{ t('layout.storageNote') }}</div>
+        <div class="side-foot-line">{{ t('layout.version', { v: appVersion || '…' }) }}</div>
       </div>
     </aside>
 
@@ -36,15 +36,16 @@
         <div class="tb-right">
           <div class="tb-shift" :class="{ off: !checkinShifts.length }">
             <template v-if="checkinShifts.length">
-              <span class="shift-label">{{ ongoingShifts.length ? '当班' : '未到班' }}</span>
+              <span class="shift-label">{{ ongoingShifts.length ? t('layout.onDuty') : t('layout.notOnDuty') }}</span>
               <span class="shift-name">{{ shiftText }}</span>
               <span class="shift-badge" :class="badgeCls">{{ badgeText }}</span>
-              <button v-if="!allChecked" class="btn sm primary shift-btn" @click="doCheckin">签到</button>
+              <button v-if="!allChecked" class="btn sm primary shift-btn" @click="doCheckin">{{ t('layout.checkin') }}</button>
             </template>
             <template v-else>
-              <span class="shift-label">今日无班</span>
+              <span class="shift-label">{{ t('layout.noShiftToday') }}</span>
             </template>
           </div>
+          <LocaleSwitch />
           <div class="tb-date">{{ todayLabel }}</div>
           <div class="user-area">
             <div class="user-meta">
@@ -57,9 +58,9 @@
                 {{ auth.user?.name }}<span class="caret">▾</span>
               </button>
               <div v-show="menuOpen" class="user-dropdown">
-                <button class="menu-item" @click="onCommand('profile')">个人资料</button>
-                <button class="menu-item" @click="onCommand('password')">修改密码</button>
-                <button class="menu-item danger" @click="onCommand('logout')">退出登录</button>
+                <button class="menu-item" @click="onCommand('profile')">{{ t('layout.profile') }}</button>
+                <button class="menu-item" @click="onCommand('password')">{{ t('layout.changePassword') }}</button>
+                <button class="menu-item danger" @click="onCommand('logout')">{{ t('layout.logout') }}</button>
               </div>
             </div>
           </div>
@@ -71,28 +72,28 @@
       </main>
     </div>
 
-    <el-dialog v-model="profileVisible" title="个人资料" width="520px">
-      <div class="field"><label>姓名<span class="req">*</span></label><el-input v-model="profileForm.name" /></div>
-      <div class="field"><label>工号</label><el-input :model-value="auth.user?.emp_no" disabled /></div>
-      <div class="field"><label>邮箱</label><el-input v-model="profileForm.email" placeholder="name@ops.local" /></div>
-      <div class="field"><label>手机</label><el-input v-model="profileForm.phone" /></div>
-      <div class="field"><label>角色</label><el-input :model-value="auth.roleLabel" disabled /></div>
-      <div class="field"><label>班组</label><el-input :model-value="auth.user?.team || '—'" disabled /></div>
-      <div class="hint">工号、角色与班组由管理员维护；资料修改会写入审计日志。</div>
+    <el-dialog v-model="profileVisible" :title="t('layout.profile')" width="520px">
+      <div class="field"><label>{{ t('layout.name') }}<span class="req">*</span></label><el-input v-model="profileForm.name" /></div>
+      <div class="field"><label>{{ t('layout.empNo') }}</label><el-input :model-value="auth.user?.emp_no" disabled /></div>
+      <div class="field"><label>{{ t('layout.email') }}</label><el-input v-model="profileForm.email" placeholder="name@ops.local" /></div>
+      <div class="field"><label>{{ t('layout.phone') }}</label><el-input v-model="profileForm.phone" /></div>
+      <div class="field"><label>{{ t('layout.role') }}</label><el-input :model-value="auth.roleLabel" disabled /></div>
+      <div class="field"><label>{{ t('layout.team') }}</label><el-input :model-value="auth.user?.team || '—'" disabled /></div>
+      <div class="hint">{{ t('layout.profileHint') }}</div>
       <template #footer>
-        <el-button @click="profileVisible = false">取消</el-button>
-        <el-button type="primary" :loading="profileSaving" @click="saveProfile">保存</el-button>
+        <el-button @click="profileVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="profileSaving" @click="saveProfile">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="pwdVisible" title="修改密码" width="520px">
-      <div class="field"><label>当前密码</label><el-input v-model="pwd.old_password" type="password" show-password placeholder="默认 123456" /></div>
-      <div class="field"><label>新密码</label><el-input v-model="pwd.new_password" type="password" show-password placeholder="至少 6 位" /></div>
-      <div class="field"><label>确认新密码</label><el-input v-model="pwd.confirm_password" type="password" show-password /></div>
-      <div class="hint">新密码长度不少于 6 位，修改后需重新登录。</div>
+    <el-dialog v-model="pwdVisible" :title="t('layout.changePassword')" width="520px">
+      <div class="field"><label>{{ t('layout.currentPassword') }}</label><el-input v-model="pwd.old_password" type="password" show-password :placeholder="t('layout.defaultPwdPlaceholder')" /></div>
+      <div class="field"><label>{{ t('layout.newPassword') }}</label><el-input v-model="pwd.new_password" type="password" show-password :placeholder="t('layout.minPwdPlaceholder')" /></div>
+      <div class="field"><label>{{ t('layout.confirmPassword') }}</label><el-input v-model="pwd.confirm_password" type="password" show-password /></div>
+      <div class="hint">{{ t('layout.pwdHint') }}</div>
       <template #footer>
-        <el-button @click="pwdVisible = false">取消</el-button>
-        <el-button type="primary" :loading="changing" @click="changePassword">修改密码</el-button>
+        <el-button @click="pwdVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="changing" @click="changePassword">{{ t('layout.changePassword') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -101,15 +102,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { authApi, dashboardApi, scheduleApi, systemApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { useMetaStore } from '@/stores/meta'
+import LocaleSwitch from '@/components/LocaleSwitch.vue'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const meta = useMetaStore()
+const { t } = useI18n()
 const menuOpen = ref(false)
 const userMenuRef = ref<HTMLElement>()
 
@@ -125,22 +129,22 @@ const profileForm = reactive({ name: '', email: '', phone: '' })
 
 const menus = computed(() => {
   const all: Array<{ path: string; label: string; icon: string; roles?: string[] }> = [
-    { path: '/dashboard', label: '值班台', icon: 'Odometer' },
-    { path: '/schedule', label: '排班管理', icon: 'Calendar' },
-    { path: '/tasks', label: '任务中心', icon: 'List' },
-    { path: '/incidents', label: '故障管理', icon: 'Warning' },
-    { path: '/attribution', label: '归因分析', icon: 'PieChart' },
-    { path: '/approvals', label: '审批中心', icon: 'Checked', roles: ['admin', 'supervisor'] },
-    { path: '/projects', label: '项目管理', icon: 'Folder' },
-    { path: '/improvements', label: '改进计划', icon: 'TrendCharts' },
-    { path: '/templates', label: '巡检模板', icon: 'DocumentChecked', roles: ['admin', 'supervisor'] },
-    { path: '/knowledge', label: '知识库', icon: 'Notebook' },
-    { path: '/reports', label: '统计报表', icon: 'DataLine', roles: ['admin', 'supervisor'] },
-    { path: '/jobs', label: '后台任务', icon: 'Timer', roles: ['admin', 'supervisor'] },
-    { path: '/kpi', label: 'KPI 考核', icon: 'Trophy', roles: ['admin', 'supervisor'] },
-    { path: '/webhook', label: '告警接入', icon: 'Connection', roles: ['admin'] },
-    { path: '/admin', label: '基础配置', icon: 'Setting', roles: ['admin'] },
-    { path: '/audit', label: '审计日志', icon: 'Tickets', roles: ['admin', 'supervisor'] }
+    { path: '/dashboard', label: t('nav.dashboard'), icon: 'Odometer' },
+    { path: '/schedule', label: t('nav.schedule'), icon: 'Calendar' },
+    { path: '/tasks', label: t('nav.tasks'), icon: 'List' },
+    { path: '/incidents', label: t('nav.incidents'), icon: 'Warning' },
+    { path: '/attribution', label: t('nav.attribution'), icon: 'PieChart' },
+    { path: '/approvals', label: t('nav.approvals'), icon: 'Checked', roles: ['admin', 'supervisor'] },
+    { path: '/projects', label: t('nav.projects'), icon: 'Folder' },
+    { path: '/improvements', label: t('nav.improvements'), icon: 'TrendCharts' },
+    { path: '/templates', label: t('nav.templates'), icon: 'DocumentChecked', roles: ['admin', 'supervisor'] },
+    { path: '/knowledge', label: t('nav.knowledge'), icon: 'Notebook' },
+    { path: '/reports', label: t('nav.reports'), icon: 'DataLine', roles: ['admin', 'supervisor'] },
+    { path: '/jobs', label: t('nav.jobs'), icon: 'Timer', roles: ['admin', 'supervisor'] },
+    { path: '/kpi', label: t('nav.kpi'), icon: 'Trophy', roles: ['admin', 'supervisor'] },
+    { path: '/webhook', label: t('nav.webhook'), icon: 'Connection', roles: ['admin'] },
+    { path: '/admin', label: t('nav.admin'), icon: 'Setting', roles: ['admin'] },
+    { path: '/audit', label: t('nav.audit'), icon: 'Tickets', roles: ['admin', 'supervisor'] }
   ]
   return all.filter((m) => auth.can(m.roles))
 })
@@ -151,43 +155,45 @@ function isActive(path: string) {
 }
 
 const pageTitle = computed(() => {
-  if (route.meta.title) return route.meta.title as string
+  if (route.meta.title) return t(route.meta.title as string)
   const hit = menus.value.find((m) => route.path === m.path || route.path.startsWith(m.path + '/'))
-  return hit?.label || '值班台'
+  return hit?.label || t('nav.dashboard')
 })
 
 /* 与原型各视图 crumb 完全一致 */
 const crumbMap: Record<string, string> = {
-  '/dashboard': '今日值班 · 待办任务 · 未闭合故障',
-  '/schedule': '未来按计划投影，今天及历史记录实际当班',
-  '/tasks': '巡检实例 · 计划任务 · 执行与关单',
-  '/incidents': '登记 · 处置时间线 · 关闭归档',
-  '/attribution': '发生次数与频率 · 归因分布 · 重复故障明细',
-  '/approvals': '请假审批 · 改进项审批 · 顶班指派 · 审批留痕',
-  '/projects': '项目档案 · 任务/故障/改进项归集 · 全局筛选',
-  '/improvements': '问题改进项 · 根因与措施 · 逾期跟踪',
-  '/templates': '按班次 / 按天 / 按周 / 按月自动生成任务实例',
-  '/knowledge': '项目 / 故障 / 巡检三类知识条目 + 修改历史',
-  '/knowledge/workbench': '左侧查看巡检项目下全部知识 · 右侧新建 / 编辑 · 支持 Markdown 预览',
-  '/reports': '人员 / 项目 / 时间三维度 · 交叉筛选 · 口径可追溯 · 走势可回溯',
-  '/jobs': '按业务日期执行 · 失败可查看错误与堆栈 · 支持补跑',
-  '/kpi': '月度 / 季度 / 年度 · 权重可调 · 定时统计 · 取数可追溯',
-  '/webhook': '项目 Token · Webhook 告警自动建单 · 模拟接收端',
-  '/admin': '人员档案 · 班组 · 班次定义 · 数据字典',
-  '/audit': '操作留痕 · 变更追溯'
+  '/dashboard': 'layout.crumbs.dashboard',
+  '/schedule': 'layout.crumbs.schedule',
+  '/tasks': 'layout.crumbs.tasks',
+  '/incidents': 'layout.crumbs.incidents',
+  '/attribution': 'layout.crumbs.attribution',
+  '/approvals': 'layout.crumbs.approvals',
+  '/projects': 'layout.crumbs.projects',
+  '/improvements': 'layout.crumbs.improvements',
+  '/templates': 'layout.crumbs.templates',
+  '/knowledge': 'layout.crumbs.knowledge',
+  '/knowledge/workbench': 'layout.crumbs.knowledgeWorkbench',
+  '/reports': 'layout.crumbs.reports',
+  '/jobs': 'layout.crumbs.jobs',
+  '/kpi': 'layout.crumbs.kpi',
+  '/webhook': 'layout.crumbs.webhook',
+  '/admin': 'layout.crumbs.admin',
+  '/audit': 'layout.crumbs.audit'
 }
 const crumb = computed(() => {
   const key = '/' + (route.path.split('/')[1] || '')
-  return crumbMap[key] || ''
+  const crumbKey = crumbMap[key]
+  return crumbKey ? t(crumbKey) : ''
 })
 
 const roleClass = computed(() => (auth.user?.role === 'supervisor' ? 'sup' : ''))
 
 const todayLabel = computed(() => {
   const d = new Date()
-  const week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()]
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} 周${week}`
+  const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  const week = t(`common.weekdays[${d.getDay()}]`)
+  return t('layout.todayLabel', { date, week })
 })
 
 function badgeOf(path: string) {
@@ -265,20 +271,29 @@ const allChecked = computed(() => {
 })
 const shiftText = computed(() => {
   if (ongoingShifts.value.length) {
-    return ongoingShifts.value.map((s: any) => `${s.name || '班次'} ${s.start_time || ''}-${s.end_time || ''}`).join(' / ')
+    return ongoingShifts.value
+      .map((s: any) => `${s.name || t('layout.shiftFallback')} ${s.start_time || ''}-${s.end_time || ''}`)
+      .join(' / ')
   }
   const n = nextShift.value
-  return n ? `下一班 ${n.name || '班次'} ${n.start_time || ''}-${n.end_time || ''}` : ''
+  return n
+    ? t('layout.nextShift', {
+        name: n.name || t('layout.shiftFallback'),
+        time: `${n.start_time || ''}-${n.end_time || ''}`
+      })
+    : ''
 })
-const badgeText = computed(() => (ongoingShifts.value.length ? (allChecked.value ? '已签到' : '未签到') : '未开始'))
+const badgeText = computed(() =>
+  ongoingShifts.value.length ? (allChecked.value ? t('layout.checkedIn') : t('layout.notCheckedIn')) : t('layout.notStarted')
+)
 const badgeCls = computed(() => (ongoingShifts.value.length ? (allChecked.value ? 'ok' : 'warn') : 'idle'))
 
 async function doCheckin() {
   const res: any = await scheduleApi.checkin()
   const n = Number(res?.checked || 0)
   await loadOverview()
-  if (n > 0) ElMessage.success(`签到成功：${n} 个班次`)
-  else ElMessage.info('今日已签到')
+  if (n > 0) ElMessage.success(t('layout.checkinSuccess', { count: n }))
+  else ElMessage.info(t('layout.alreadyCheckedIn'))
 }
 
 function onDocumentClick(e: MouseEvent) {
@@ -303,7 +318,7 @@ async function onCommand(cmd: string) {
   }
   if (cmd === 'logout') {
     try {
-      await ElMessageBox.confirm('退出后需要使用工号/邮箱重新登录，确认退出？', '退出登录', { type: 'warning' })
+      await ElMessageBox.confirm(t('layout.logoutConfirm'), t('layout.logout'), { type: 'warning' })
     } catch {
       return
     }
@@ -314,7 +329,7 @@ async function onCommand(cmd: string) {
 
 async function saveProfile() {
   if (!profileForm.name.trim()) {
-    ElMessage.warning('姓名不能为空')
+    ElMessage.warning(t('layout.nameRequired'))
     return
   }
   profileSaving.value = true
@@ -322,7 +337,7 @@ async function saveProfile() {
     await authApi.updateProfile({ ...profileForm })
     await auth.fetchMe()
     profileVisible.value = false
-    ElMessage.success('资料已更新')
+    ElMessage.success(t('layout.profileUpdated'))
   } finally {
     profileSaving.value = false
   }
@@ -330,21 +345,21 @@ async function saveProfile() {
 
 async function changePassword() {
   if (!pwd.old_password || !pwd.new_password) {
-    ElMessage.warning('请填写当前密码与新密码')
+    ElMessage.warning(t('layout.pwdRequired'))
     return
   }
   if (pwd.new_password.length < 6) {
-    ElMessage.warning('新密码长度不少于 6 位')
+    ElMessage.warning(t('layout.pwdTooShort'))
     return
   }
   if (pwd.new_password !== pwd.confirm_password) {
-    ElMessage.warning('两次输入的新密码不一致')
+    ElMessage.warning(t('layout.pwdMismatch'))
     return
   }
   changing.value = true
   try {
     await authApi.changePassword({ ...pwd })
-    ElMessage.success('密码已修改，请重新登录')
+    ElMessage.success(t('layout.pwdChanged'))
     pwdVisible.value = false
     await auth.logout()
     router.push('/login')

@@ -9,20 +9,20 @@
     <div class="lg-card">
       <aside class="lg-brand">
         <div class="lg-logo"><span class="mark">O</span><span>OPS</span></div>
-        <h1>运维值班与故障管理平台</h1>
-        <p class="lg-tagline">排班、巡检、故障处置与改进闭环，一处协同。</p>
+        <h1>{{ $t('auth.platformTitle') }}</h1>
+        <p class="lg-tagline">{{ $t('auth.tagline') }}</p>
         <ul class="lg-points">
           <li>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg>
-            值班排班与请假顶班，全过程可追溯
+            {{ $t('auth.point1') }}
           </li>
           <li>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4" /><path d="M21 12a9 9 0 1 1-4.2-7.6" /></svg>
-            巡检任务自动生成，执行结果实时汇总
+            {{ $t('auth.point2') }}
           </li>
           <li>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg>
-            从故障登记到改进闭环，经验沉淀知识库
+            {{ $t('auth.point3') }}
           </li>
         </ul>
         <div class="lg-brand-foot">Operations Management System</div>
@@ -30,27 +30,27 @@
 
       <main class="lg-main">
         <div class="lg-head">
-          <h2>登录</h2>
-          <p>使用工号或邮箱登录</p>
+          <h2>{{ $t('auth.title') }}</h2>
+          <p>{{ $t('auth.subtitle') }}</p>
         </div>
 
         <form class="lg-form" @submit.prevent="submit">
           <label class="lg-field">
-            <span class="lg-label">工号 / 邮箱</span>
+            <span class="lg-label">{{ $t('auth.accountLabel') }}</span>
             <span class="lg-input-wrap">
               <svg class="lg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>
               <input
                 v-model="form.account"
                 class="lg-input"
                 autocomplete="username"
-                placeholder="请输入工号或邮箱"
+                :placeholder="$t('auth.accountPlaceholder')"
                 autofocus
               />
             </span>
           </label>
 
           <label class="lg-field">
-            <span class="lg-label">密码</span>
+            <span class="lg-label">{{ $t('auth.passwordLabel') }}</span>
             <span class="lg-input-wrap">
               <svg class="lg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
               <input
@@ -58,12 +58,12 @@
                 class="lg-input"
                 :type="showPwd ? 'text' : 'password'"
                 autocomplete="current-password"
-                placeholder="请输入密码"
+                :placeholder="$t('auth.passwordPlaceholder')"
               />
               <button
                 type="button"
                 class="lg-eye"
-                :title="showPwd ? '隐藏密码' : '显示密码'"
+                :title="showPwd ? $t('auth.hidePassword') : $t('auth.showPassword')"
                 @click="showPwd = !showPwd"
               >
                 <svg v-if="!showPwd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="2.6" /></svg>
@@ -73,10 +73,10 @@
           </label>
 
           <div class="lg-err">{{ error }}</div>
-          <button class="lg-submit" type="submit" :disabled="loading">{{ loading ? '登录中…' : '登录' }}</button>
+          <button class="lg-submit" type="submit" :disabled="loading">{{ loading ? $t('auth.loggingIn') : $t('auth.login') }}</button>
         </form>
 
-        <p class="lg-help">忘记密码请联系系统管理员</p>
+        <p class="lg-help">{{ $t('auth.forgotPassword') }}</p>
       </main>
     </div>
   </div>
@@ -85,9 +85,11 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 
+const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
@@ -99,13 +101,13 @@ const form = reactive({ account: '', password: '' })
 async function submit() {
   error.value = ''
   if (!form.account.trim() || !form.password) {
-    error.value = '请输入工号 / 邮箱和密码'
+    error.value = t('auth.errorRequired')
     return
   }
   loading.value = true
   try {
     await auth.login(form.account.trim(), form.password)
-    ElMessage.success(`欢迎，${auth.user?.name}（${auth.roleLabel}）`)
+    ElMessage.success(t('auth.welcome', { name: auth.user?.name, role: auth.roleLabel }))
     // 仅允许站内路径回跳，防止 ?redirect= 指向外部站点
     const redirect = route.query.redirect
     const target =
@@ -114,7 +116,7 @@ async function submit() {
         : '/dashboard'
     router.push(target)
   } catch (e: any) {
-    error.value = e?.message || '登录失败，请检查账号或密码'
+    error.value = e?.message || t('auth.loginFailed')
   } finally {
     loading.value = false
   }

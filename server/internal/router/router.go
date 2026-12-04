@@ -27,7 +27,7 @@ func New(cfg *config.Config, h *handler.Handler, authSvc *service.AuthService) *
 	r := gin.New()
 	// AccessLog 需排在 Recovery 之前：panic 由 Recovery 兜底写出 500 后，
 	// 访问日志才能拿到最终状态码与耗时。
-	r.Use(middleware.RequestID(), middleware.AccessLog(), middleware.Recovery(), middleware.CORS(cfg.CORSOrigin))
+	r.Use(middleware.RequestID(), middleware.Language(), middleware.AccessLog(), middleware.Recovery(), middleware.CORS(cfg.CORSOrigin))
 
 	api := r.Group("/api/v1")
 	api.GET("/health", func(c *gin.Context) {

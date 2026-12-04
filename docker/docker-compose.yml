@@ -1,0 +1,64 @@
+# Docker Compose 快速部署：直接拉取 GHCR 镜像（无需本地构建）
+# 适合已发布镜像后的服务器部署；从源码构建请用仓库根目录的 docker-compose.yml
+#
+# 使用（.env 需与本文件同目录）：
+#   cp .env.example .env   # 编辑 JWT_SECRET（openssl rand -hex 24 生成）与 MySQL 密码
+#   docker compose up -d
+# 访问 http://<主机>:8080，默认管理员 admin / admin123，登录后立即修改密码
+#
+# 切换 PostgreSQL：将 mysql 服务替换为 postgres:16（POSTGRES_DB=ops 等），
+# 并将 app 的 OPS_DATABASE_DRIVER 改为 postgres、DSN 改为
+# postgres://ops:${POSTGRES_PASSWORD}@postgres:5432/ops?sslmode=disable
+# （凭据也可不改 DSN，直接用 OPS_DATABASE_USER / OPS_DATABASE_PASSWORD 覆盖）
+
+name: ops
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: ops-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 docker/ 目录创建 .env（参考 .env.example）}
+      MYSQL_DATABASE: ops
+      MYSQL_USER: ops
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在 docker/ 目录创建 .env（参考 .env.example）}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  app:
+    image: ghcr.io/alxeva/ops:latest
+    container_name: ops-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Asia/Shanghai
+      OPS_SERVER_TIMEZONE: Asia/Shanghai
+      OPS_DATABASE_DRIVER: mysql
+      # 凭据走独立变量，DSN 中可省略 user:pass@ 前缀（服务端会注入）
+      OPS_DATABASE_USER: ops
+      OPS_DATABASE_PASSWORD: ${MYSQL_PASSWORD:?请在 docker/ 目录创建 .env（参考 .env.example）}
+      OPS_DATABASE_DSN: tcp(mysql:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local
+      OPS_AUTH_JWT_SECRET: ${JWT_SECRET:?请在 docker/ 目录创建 .env 并设置 JWT_SECRET（openssl rand -hex 24 生成）}
+    volumes:
+      - ops-data:/app/server/data
+      - ops-logs:/app/server/logs
+
+volumes:
+  mysql-data:
+  ops-data:
+  ops-logs:

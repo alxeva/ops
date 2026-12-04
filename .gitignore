@@ -6,6 +6,9 @@ Thumbs.db
 # 真实配置（提交 config.example.yaml，切勿提交真实凭据）
 server/configs/config.yaml
 server/configs/config-*.yaml
+.env
+.env.local
+.env.*.local
 
 # 构建与运行产物
 build/
@@ -19,3 +22,5 @@ server/data/
 .trae-html-share-packages/
 .tmp-shots/
 .product/
+.neon
+.env.local

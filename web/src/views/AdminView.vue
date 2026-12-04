@@ -15,10 +15,10 @@
     <template v-if="tab === 'users'">
     <div class="card">
       <div class="card-head">
-        <div class="card-title">人员档案</div>
+        <div class="card-title">{{ $t('admin.users.title') }}</div>
         <div class="row">
-          <span class="muted xs">当前身份：<span :class="{ nil: (auth.user?.name || '—') === '—' }">{{ auth.user?.name || '—' }}</span></span>
-          <button class="btn sm primary" @click="openUser()">新增人员</button>
+          <span class="muted xs">{{ $t('admin.users.currentIdentity') }}<span :class="{ nil: (auth.user?.name || '—') === '—' }">{{ auth.user?.name || '—' }}</span></span>
+          <button class="btn sm primary" @click="openUser()">{{ $t('admin.users.add') }}</button>
         </div>
       </div>
       <div class="card-body tight" v-loading="userLoading">
@@ -26,53 +26,51 @@
           <table class="tbl">
             <thead>
               <tr>
-                <th>姓名</th>
-                <th>工号</th>
-                <th>邮箱</th>
-                <th>班组</th>
-                <th>角色</th>
-                <th>手机</th>
-                <th>状态</th>
-                <th class="right">操作</th>
+                <th>{{ $t('admin.users.name') }}</th>
+                <th>{{ $t('admin.users.empNo') }}</th>
+                <th>{{ $t('admin.users.email') }}</th>
+                <th>{{ $t('admin.team') }}</th>
+                <th>{{ $t('admin.role') }}</th>
+                <th>{{ $t('admin.users.phone') }}</th>
+                <th>{{ $t('common.status') }}</th>
+                <th class="right">{{ $t('common.actions') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="row in users" :key="row.id">
                 <td class="strong">
                   {{ row.name }}
-                  <span v-if="isSelf(row)" class="badge blue">当前</span>
+                  <span v-if="isSelf(row)" class="badge blue">{{ $t('admin.users.currentBadge') }}</span>
                 </td>
                 <td class="mono muted">{{ row.emp_no }}</td>
                 <td class="muted"><span :class="{ nil: (row.email || '—') === '—' }">{{ row.email || '—' }}</span></td>
-                <td>{{ row.team_name || '未分班组' }}</td>
-                <td><span class="badge" :class="roleBadgeCls(row.role)">{{ ROLE_LABEL[row.role] || row.role }}</span></td>
+                <td>{{ row.team_name || $t('admin.noTeam') }}</td>
+                <td><span class="badge" :class="roleBadgeCls(row.role)">{{ roleLabel(row.role) }}</span></td>
                 <td class="muted"><span :class="{ nil: (row.phone || '—') === '—' }">{{ row.phone || '—' }}</span></td>
                 <td>
                   <span class="badge" :class="row.status === 'active' ? 'green' : 'gray'">
-                    {{ row.status === 'active' ? '在用' : '停用' }}
+                    {{ row.status === 'active' ? $t('admin.users.active') : $t('admin.users.inactive') }}
                   </span>
                 </td>
                 <td class="right nowrap">
-                  <span v-if="row.role === 'admin'" class="muted xs">管理员账号受保护</span>
+                  <span v-if="row.role === 'admin'" class="muted xs">{{ $t('admin.users.adminProtected') }}</span>
                   <template v-else>
-                    <button class="btn sm" @click="openUser(row)">编辑</button>
-                    <button v-if="!isSelf(row)" class="btn sm" @click="openHandoverFor(row)">工作交接</button>
+                    <button class="btn sm" @click="openUser(row)">{{ $t('common.edit') }}</button>
+                    <button v-if="!isSelf(row)" class="btn sm" @click="openHandoverFor(row)">{{ $t('admin.users.handoverButton') }}</button>
                     <button class="btn sm" :class="{ danger: row.status === 'active' }" @click="toggleUser(row)">
-                      {{ row.status === 'active' ? '停用' : '启用' }}
+                      {{ row.status === 'active' ? $t('common.disable') : $t('common.enable') }}
                     </button>
                   </template>
                 </td>
               </tr>
               <tr v-if="!users.length">
-                <td colspan="8"><div class="empty">暂无人员</div></td>
+                <td colspan="8"><div class="empty">{{ $t('admin.users.empty') }}</div></td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
-      <div class="card-foot">
-        工号与邮箱均可用于登录，默认密码 123456；停用人员无法登录、不会被排班，也不能被选为顶班人。人员离职、调岗或长期休假请使用「工作交接」，一次性转移在办任务、故障、项目、排班计划与改进项。
-      </div>
+      <div class="card-foot">{{ $t('admin.users.foot') }}</div>
     </div>
     </template>
 
@@ -80,17 +78,17 @@
     <div class="grid g-2">
       <div class="card">
         <div class="card-head">
-          <div class="card-title">班组</div>
-          <button class="btn sm" @click="openTeam()">新增班组</button>
+          <div class="card-title">{{ $t('admin.teams.title') }}</div>
+          <button class="btn sm" @click="openTeam()">{{ $t('admin.teams.add') }}</button>
         </div>
         <div class="card-body tight" v-loading="teamLoading">
           <table class="tbl">
             <thead>
               <tr>
-                <th>班组</th>
-                <th>说明</th>
-                <th class="right num">人数</th>
-                <th class="right">操作</th>
+                <th>{{ $t('admin.team') }}</th>
+                <th>{{ $t('common.desc') }}</th>
+                <th class="right num">{{ $t('admin.teams.memberCount') }}</th>
+                <th class="right">{{ $t('common.actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -99,31 +97,31 @@
                 <td class="muted"><span :class="{ nil: (team.description || '—') === '—' }">{{ team.description || '—' }}</span></td>
                 <td class="right num">{{ teamCount(team) }}</td>
                 <td class="right">
-                  <button class="btn sm" @click="openTeam(team)">编辑</button>
-                  <button class="btn sm danger" @click="removeTeam(team)">删除</button>
+                  <button class="btn sm" @click="openTeam(team)">{{ $t('common.edit') }}</button>
+                  <button class="btn sm danger" @click="removeTeam(team)">{{ $t('common.delete') }}</button>
                 </td>
               </tr>
               <tr v-if="!teams.length">
-                <td colspan="4"><div class="empty">暂无班组</div></td>
+                <td colspan="4"><div class="empty">{{ $t('admin.teams.empty') }}</div></td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div class="card-foot">班组用于排班分组与报表按团队归集。</div>
+        <div class="card-foot">{{ $t('admin.teams.foot') }}</div>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <div class="card-title">班次定义</div>
-          <button class="btn sm" @click="openShift()">新增班次</button>
+          <div class="card-title">{{ $t('admin.shifts.title') }}</div>
+          <button class="btn sm" @click="openShift()">{{ $t('admin.shifts.add') }}</button>
         </div>
         <div class="card-body tight" v-loading="shiftLoading">
           <table class="tbl">
             <thead>
               <tr>
-                <th>班次</th>
-                <th>时间</th>
-                <th class="right">操作</th>
+                <th>{{ $t('admin.shift') }}</th>
+                <th>{{ $t('common.time') }}</th>
+                <th class="right">{{ $t('common.actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -134,15 +132,15 @@
                   </span>
                 </td>
                 <td class="num"><span :class="{ nil: (row.start_time || '—') === '—' }">{{ row.start_time || '—' }}</span> - <span :class="{ nil: (row.end_time || '—') === '—' }">{{ row.end_time || '—' }}</span></td>
-                <td class="right"><button class="btn sm" @click="openShift(row)">编辑</button></td>
+                <td class="right"><button class="btn sm" @click="openShift(row)">{{ $t('common.edit') }}</button></td>
               </tr>
               <tr v-if="!shifts.length">
-                <td colspan="3"><div class="empty">暂无班次</div></td>
+                <td colspan="3"><div class="empty">{{ $t('admin.shifts.empty') }}</div></td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div class="card-foot">班次颜色用于排班表与报表标识；修改后已生成的任务实例不受影响。</div>
+        <div class="card-foot">{{ $t('admin.shifts.foot') }}</div>
       </div>
     </div>
     </template>
@@ -150,8 +148,8 @@
     <template v-else-if="tab === 'dict'">
     <div class="card" v-loading="dictLoading">
       <div class="card-head">
-        <div class="card-title">数据字典配置</div>
-        <span class="hint">故障归类 / 归因结论 / 部署环境 / 故障等级由管理员统一维护，保存后相关表单、展示与统计即时生效</span>
+        <div class="card-title">{{ $t('admin.dict.title') }}</div>
+        <span class="hint">{{ $t('admin.dict.hint') }}</span>
       </div>
       <div class="card-body">
         <div class="dict-split">
@@ -166,7 +164,7 @@
               <span class="strong dict-nav-title">{{ panel.title }}</span>
               <span class="badge gray">{{ dictsOf(panel.type).length }}</span>
             </button>
-            <div class="dict-nav-foot muted xs">共 {{ dictItems.length }} 项字典</div>
+            <div class="dict-nav-foot muted xs">{{ $t('admin.dict.totalItems', { total: dictItems.length }) }}</div>
           </div>
 
           <div class="dict-main">
@@ -176,17 +174,17 @@
                 <span class="badge gray">{{ dictsOf(activeDictType).length }}</span>
               </div>
               <div class="spacer"></div>
-              <span v-if="activeDictPanel.fixed" class="muted xs">固定枚举</span>
-              <button v-else class="btn sm primary" @click="openDict(activeDictType)">新增{{ activeDictPanel.title }}</button>
+              <span v-if="activeDictPanel.fixed" class="muted xs">{{ $t('admin.dict.fixed') }}</span>
+              <button v-else class="btn sm primary" @click="openDict(activeDictType)">{{ $t('admin.dict.add', { title: activeDictPanel.title }) }}</button>
             </div>
             <div class="tbl-wrap">
               <table class="tbl">
                 <thead>
                   <tr>
-                    <th>名称</th>
-                    <th>代码</th>
-                    <th>说明 / 处置建议</th>
-                    <th class="right">操作</th>
+                    <th>{{ $t('common.name') }}</th>
+                    <th>{{ $t('admin.dict.code') }}</th>
+                    <th>{{ $t('admin.dict.remarkCol') }}</th>
+                    <th class="right">{{ $t('common.actions') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -194,18 +192,18 @@
                     <td>
                       <div class="strong">
                         {{ row.name }}
-                        <span v-if="row.dict_type === 'attribution' && dictOps(row)" class="badge amber">运维责任</span>
+                        <span v-if="row.dict_type === 'attribution' && dictOps(row)" class="badge amber">{{ $t('admin.dict.opsBadge') }}</span>
                       </div>
                     </td>
                     <td class="mono muted xs">{{ row.code }}</td>
                     <td class="muted xs"><span :class="{ nil: (row.remark || '—') === '—' }">{{ row.remark || '—' }}</span></td>
                     <td class="right nowrap">
-                      <button class="btn sm" @click="openDict(row.dict_type, row)">编辑</button>
-                      <button v-if="!activeDictPanel.fixed" class="btn sm danger" @click="removeDict(row)">删除</button>
+                      <button class="btn sm" @click="openDict(row.dict_type, row)">{{ $t('common.edit') }}</button>
+                      <button v-if="!activeDictPanel.fixed" class="btn sm danger" @click="removeDict(row)">{{ $t('common.delete') }}</button>
                     </td>
                   </tr>
                   <tr v-if="!dictsOf(activeDictType).length">
-                    <td colspan="4"><div class="empty">暂无字典项</div></td>
+                    <td colspan="4"><div class="empty">{{ $t('admin.dict.empty') }}</div></td>
                   </tr>
                 </tbody>
               </table>
@@ -213,8 +211,7 @@
           </div>
         </div>
         <div class="hint mt-s">
-          字典按代码关联历史数据：已被引用的项不可删除，可修改名称（历史记录同步显示新名称）；代码创建后不可修改。故障等级为固定枚举（关联响应时限与
-          KPI 口径），仅支持改名与说明。部署环境用于项目、任务、故障与接入 Token 的环境归属。
+          {{ $t('admin.dict.foot') }}
         </div>
       </div>
     </div>
@@ -224,21 +221,21 @@
     <div class="card">
       <div class="card-head">
         <div class="card-title">
-          工作交接记录 <span class="muted xs">人员离职 / 调岗 / 长期休假</span>
+          {{ $t('admin.handoverList.title') }} <span class="muted xs">{{ $t('admin.handoverList.subtitle') }}</span>
         </div>
-        <span class="badge gray">共 {{ handovers.length }} 条</span>
+        <span class="badge gray">{{ $t('common.total', { total: handovers.length }) }}</span>
       </div>
       <div class="card-body tight" v-loading="handoverLoading">
         <div v-if="handovers.length" class="tbl-wrap">
           <table class="tbl">
             <thead>
               <tr>
-                <th>编号</th>
-                <th>变动人员 → 接收人</th>
-                <th>类型</th>
-                <th>生效日期</th>
-                <th>交接范围</th>
-                <th>经办人 / 办理时间</th>
+                <th>{{ $t('admin.handoverList.no') }}</th>
+                <th>{{ $t('admin.handoverList.fromTo') }}</th>
+                <th>{{ $t('common.type') }}</th>
+                <th>{{ $t('admin.effectiveDate') }}</th>
+                <th>{{ $t('admin.scope') }}</th>
+                <th>{{ $t('admin.handoverList.operatorTime') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -252,12 +249,11 @@
                 </td>
                 <td>
                   <span class="badge" :class="handoverBadgeCls(row.type)">{{ handoverTypeLabel(row.type) }}</span>
-                  <span v-if="row.disabled_from" class="badge gray">原账号已停用</span>
+                  <span v-if="row.disabled_from" class="badge gray">{{ $t('admin.handoverList.disabledBadge') }}</span>
                 </td>
                 <td><span :class="{ nil: (row.effective_date || '—') === '—' }">{{ row.effective_date || '—' }}</span></td>
                 <td class="xs">
-                  任务 {{ row.stat?.tasks || 0 }} · 故障 {{ row.stat?.incidents || 0 }} · 项目 {{ row.stat?.projects || 0 }} ·
-                  排班 {{ row.stat?.plans || 0 }} · 改进 {{ row.stat?.improvements || 0 }}
+                  {{ $t('admin.handoverList.stat', { tasks: row.stat?.tasks || 0, incidents: row.stat?.incidents || 0, projects: row.stat?.projects || 0, plans: row.stat?.plans || 0, improvements: row.stat?.improvements || 0 }) }}
                 </td>
                 <td class="muted xs">
                   —<div>{{ fmtTime(row.created_at) }}</div>
@@ -266,10 +262,10 @@
             </tbody>
           </table>
         </div>
-        <div v-else class="empty">暂无交接记录，人员变动时在人员档案点击「工作交接」</div>
+        <div v-else class="empty">{{ $t('admin.handoverList.empty') }}</div>
       </div>
       <div class="card-foot">
-        交接会一次性转移在办任务、未闭合故障、项目负责人、排班计划与改进项，并写入审计日志；排班从办理当日起由接收人承接，历史排班与已完成任务保持不变。
+        {{ $t('admin.handoverList.foot') }}
       </div>
     </div>
     </template>
@@ -277,18 +273,18 @@
     <template v-else>
     <div class="card" v-loading="slaLoading">
       <div class="card-head">
-        <div class="card-title">SLA 时限</div>
-        <button class="btn sm primary" :disabled="slaSaving" @click="saveSla">保存 SLA</button>
+        <div class="card-title">{{ $t('admin.sla.title') }}</div>
+        <button class="btn sm primary" :disabled="slaSaving" @click="saveSla">{{ $t('admin.sla.save') }}</button>
       </div>
       <div class="card-body tight">
         <table class="tbl">
           <thead>
             <tr>
-              <th style="width: 90px">级别</th>
-              <th>响应时限（分钟）</th>
-              <th>解决时限（分钟）</th>
-              <th style="width: 90px">启用</th>
-              <th style="width: 170px">更新时间</th>
+              <th style="width: 90px">{{ $t('admin.sla.level') }}</th>
+              <th>{{ $t('admin.sla.response') }}</th>
+              <th>{{ $t('admin.sla.resolve') }}</th>
+              <th style="width: 90px">{{ $t('common.enable') }}</th>
+              <th style="width: 170px">{{ $t('common.updatedAt') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -304,173 +300,170 @@
               </td>
             </tr>
             <tr v-if="!slaRows.length">
-              <td colspan="5"><div class="empty">暂无 SLA 配置</div></td>
+              <td colspan="5"><div class="empty">{{ $t('admin.sla.empty') }}</div></td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div class="card-foot">SLA 用于故障响应倒计时与超时统计，按故障级别设置响应与解决时限（分钟），修改后点击保存生效。</div>
+      <div class="card-foot">{{ $t('admin.sla.foot') }}</div>
     </div>
 
     <div class="card mt">
       <div class="card-head">
-        <div class="card-title">数据与演示</div>
+        <div class="card-title">{{ $t('admin.data.title') }}</div>
       </div>
       <div class="card-body">
         <div class="hint">
-          所有数据保存在服务端数据库中，刷新/重新打开页面不丢失。当前共 {{ dataStats.tasks }} 个任务实例、{{
-            dataStats.incidents
-          }} 张故障单、{{ dataStats.improvements }} 个改进项、{{ dataStats.audit }} 条审计日志。
+          {{ $t('admin.data.hint', { tasks: dataStats.tasks, incidents: dataStats.incidents, improvements: dataStats.improvements, audit: dataStats.audit }) }}
         </div>
       </div>
     </div>
     </template>
 
     <!-- 人员弹窗 -->
-    <el-dialog v-model="userVisible" :title="userForm.id ? '编辑人员 · ' + userForm.name : '新增人员'" width="620px">
+    <el-dialog v-model="userVisible" :title="userForm.id ? $t('admin.userForm.editTitle', { name: userForm.name }) : $t('admin.users.add')" width="620px">
       <div class="field-row">
         <div class="field">
-          <label>姓名<span class="req">*</span></label>
+          <label>{{ $t('admin.users.name') }}<span class="req">*</span></label>
           <el-input v-model="userForm.name" />
         </div>
         <div class="field">
-          <label>工号<span class="req">*</span></label>
+          <label>{{ $t('admin.users.empNo') }}<span class="req">*</span></label>
           <el-input v-model="userForm.emp_no" :disabled="Boolean(userForm.id)" placeholder="OPS0105" />
         </div>
       </div>
       <div class="field-row">
         <div class="field">
-          <label>班组</label>
+          <label>{{ $t('admin.team') }}</label>
           <el-select v-model="userForm.team_id" clearable style="width: 100%">
             <el-option v-for="t in teams" :key="t.id" :label="t.name" :value="t.id" />
           </el-select>
         </div>
         <div class="field">
-          <label>角色</label>
+          <label>{{ $t('admin.role') }}</label>
           <el-select v-model="userForm.role" style="width: 100%">
-            <el-option v-for="role in ['duty', 'supervisor', 'admin']" :key="role" :label="ROLE_LABEL[role]" :value="role" />
+            <el-option v-for="role in ['duty', 'supervisor', 'admin']" :key="role" :label="roleLabel(role)" :value="role" />
           </el-select>
         </div>
       </div>
       <div class="field-row">
         <div class="field">
-          <label>邮箱（可登录）</label>
+          <label>{{ $t('admin.userForm.emailLabel') }}</label>
           <el-input v-model="userForm.email" placeholder="name@ops.local" />
         </div>
         <div class="field">
-          <label>手机</label>
+          <label>{{ $t('admin.users.phone') }}</label>
           <el-input v-model="userForm.phone" />
         </div>
       </div>
       <div v-if="!userForm.id" class="field">
-        <label>初始密码</label>
+        <label>{{ $t('admin.userForm.password') }}</label>
         <el-input v-model="userForm.password" />
       </div>
       <div class="hint">
-        {{ userForm.id ? '密码由本人登录后在右上角「改密」自助修改。' : '新增人员默认可立即登录（工号或邮箱 + 初始密码）。' }}
+        {{ userForm.id ? $t('admin.userForm.hintEdit') : $t('admin.userForm.hintNew') }}
       </div>
       <template #footer>
-        <button class="btn" @click="userVisible = false">取消</button>
-        <button class="btn primary" :disabled="userSaving" @click="saveUser">保存</button>
+        <button class="btn" @click="userVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="userSaving" @click="saveUser">{{ $t('common.save') }}</button>
       </template>
     </el-dialog>
 
     <!-- 班组弹窗 -->
-    <el-dialog v-model="teamVisible" :title="teamForm.id ? '编辑班组 · ' + teamForm.name : '新增班组'" width="480px">
+    <el-dialog v-model="teamVisible" :title="teamForm.id ? $t('admin.teamForm.editTitle', { name: teamForm.name }) : $t('admin.teams.add')" width="480px">
       <div class="field">
-        <label>班组名称<span class="req">*</span></label>
-        <el-input v-model="teamForm.name" placeholder="例如：运维三组" />
+        <label>{{ $t('admin.teamForm.name') }}<span class="req">*</span></label>
+        <el-input v-model="teamForm.name" :placeholder="$t('admin.teamForm.namePlaceholder')" />
       </div>
       <div class="field">
-        <label>说明</label>
-        <el-input v-model="teamForm.description" placeholder="负责的系统范围" />
+        <label>{{ $t('common.desc') }}</label>
+        <el-input v-model="teamForm.description" :placeholder="$t('admin.teamForm.descPlaceholder')" />
       </div>
       <template #footer>
-        <button class="btn" @click="teamVisible = false">取消</button>
-        <button class="btn primary" :disabled="teamSaving" @click="saveTeam">保存</button>
+        <button class="btn" @click="teamVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="teamSaving" @click="saveTeam">{{ $t('common.save') }}</button>
       </template>
     </el-dialog>
 
     <!-- 班次弹窗 -->
-    <el-dialog v-model="shiftVisible" :title="shiftForm.id ? '编辑班次 · ' + shiftForm.name : '新增班次'" width="560px">
+    <el-dialog v-model="shiftVisible" :title="shiftForm.id ? $t('admin.shiftForm.editTitle', { name: shiftForm.name }) : $t('admin.shifts.add')" width="560px">
       <div class="field">
-        <label>班次名称<span class="req">*</span></label>
-        <el-input v-model="shiftForm.name" placeholder="例如：夜班" />
+        <label>{{ $t('admin.shiftForm.name') }}<span class="req">*</span></label>
+        <el-input v-model="shiftForm.name" :placeholder="$t('admin.shiftForm.namePlaceholder')" />
       </div>
       <div class="field-row">
         <div class="field">
-          <label>开始时间<span class="req">*</span></label>
-          <el-time-picker v-model="shiftForm.start_time" value-format="HH:mm" format="HH:mm" placeholder="开始时间" style="width: 100%" />
+          <label>{{ $t('admin.shiftForm.startTime') }}<span class="req">*</span></label>
+          <el-time-picker v-model="shiftForm.start_time" value-format="HH:mm" format="HH:mm" :placeholder="$t('admin.shiftForm.startTime')" style="width: 100%" />
         </div>
         <div class="field">
-          <label>结束时间<span class="req">*</span></label>
-          <el-time-picker v-model="shiftForm.end_time" value-format="HH:mm" format="HH:mm" placeholder="结束时间" style="width: 100%" />
+          <label>{{ $t('admin.shiftForm.endTime') }}<span class="req">*</span></label>
+          <el-time-picker v-model="shiftForm.end_time" value-format="HH:mm" format="HH:mm" :placeholder="$t('admin.shiftForm.endTime')" style="width: 100%" />
         </div>
         <div class="field">
-          <label>颜色</label>
+          <label>{{ $t('admin.shiftForm.color') }}</label>
           <el-color-picker v-model="shiftForm.color" />
         </div>
       </div>
-      <div class="hint">班次时间跨零点时，结束时间可小于开始时间（例如 22:00 - 06:00）。</div>
+      <div class="hint">{{ $t('admin.shiftForm.hint') }}</div>
       <template #footer>
-        <button class="btn" @click="shiftVisible = false">取消</button>
-        <button class="btn primary" :disabled="shiftSaving" @click="saveShift">保存</button>
+        <button class="btn" @click="shiftVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="shiftSaving" @click="saveShift">{{ $t('common.save') }}</button>
       </template>
     </el-dialog>
 
     <!-- 字典弹窗 -->
     <el-dialog v-model="dictVisible" :title="dictDialogTitle" width="520px">
       <div class="field">
-        <label>名称<span class="req">*</span></label>
+        <label>{{ $t('common.name') }}<span class="req">*</span></label>
         <el-input v-model="dictForm.name" :placeholder="dictPlaceholder" />
       </div>
       <div v-if="dictForm.id" class="field">
-        <label>代码</label>
+        <label>{{ $t('admin.dict.code') }}</label>
         <el-input v-model="dictForm.code" readonly class="mono" />
-        <div class="hint">代码用于关联历史数据，创建后不可修改。</div>
+        <div class="hint">{{ $t('admin.dictForm.codeHint') }}</div>
       </div>
       <div class="field">
-        <label>说明 / 处置建议</label>
+        <label>{{ $t('admin.dict.remarkCol') }}</label>
         <el-input v-model="dictForm.remark" :placeholder="dictRemarkPlaceholder" />
       </div>
       <label v-if="dictForm.dict_type === 'attribution'" class="check">
         <input v-model="dictForm.ops" type="checkbox" />
-        计入运维责任（影响归因统计与责任提醒）
+        {{ $t('admin.dictForm.opsCheck') }}
       </label>
-      <div class="hint mt-s">{{ dictExplain }}新增项保存后在相关下拉框中立即可选。</div>
+      <div class="hint mt-s">{{ dictExplain }}{{ $t('admin.dictForm.savedHint') }}</div>
       <template #footer>
-        <button class="btn" @click="dictVisible = false">取消</button>
-        <button class="btn primary" :disabled="dictSaving" @click="saveDict">保存</button>
+        <button class="btn" @click="dictVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="dictSaving" @click="saveDict">{{ $t('common.save') }}</button>
       </template>
     </el-dialog>
 
     <!-- 工作交接弹窗 -->
-    <el-dialog v-model="handoverVisible" :title="`工作交接 · ${handoverFromUser?.name || ''}`" width="760px">
+    <el-dialog v-model="handoverVisible" :title="$t('admin.handoverForm.title', { name: handoverFromUser?.name || '' })" width="760px">
       <div class="warn-line mb">
-        工作交接用于人员<b>离职、调岗、长期休假</b>等人事变动：一次性移交在办任务、未闭合故障、负责项目、排班计划与改进项，并生成交接记录。日常班次交接或个人临时转办不属于此流程。
+        {{ $t('admin.handoverForm.warn') }}
       </div>
       <div v-if="handoverFromUser" class="ho-person">
         <div>
           <span class="strong">{{ handoverFromUser.name }}</span>
           <span class="badge" :class="roleBadgeCls(handoverFromUser.role)">
-            {{ ROLE_LABEL[handoverFromUser.role] || handoverFromUser.role }}
+            {{ roleLabel(handoverFromUser.role) }}
           </span>
           <span class="muted xs">{{ handoverFromUser.emp_no }} · {{ handoverFromTeam }}</span>
         </div>
         <div class="muted xs mt-s">
-          在办任务 {{ scopeCount('task') }} · 未闭合故障 {{ scopeCount('incident') }} · 负责项目
-          {{ scopeCount('project') }} · 排班计划 {{ scopeCount('schedule') }} · 改进项 {{ scopeCount('improvement') }}
+          {{ $t('admin.handoverForm.counts', { tasks: scopeCount('task'), incidents: scopeCount('incident'), projects: scopeCount('project'), plans: scopeCount('schedule'), improvements: scopeCount('improvement') }) }}
         </div>
       </div>
       <div class="field-row">
         <div class="field">
-          <label>变动类型<span class="req">*</span></label>
+          <label>{{ $t('admin.handoverForm.type') }}<span class="req">*</span></label>
           <el-select v-model="handoverForm.type" style="width: 100%">
             <el-option v-for="t in HANDOVER_TYPES" :key="t.value" :label="t.label" :value="t.value" />
           </el-select>
         </div>
         <div class="field">
-          <label>生效日期<span class="req">*</span></label>
+          <label>{{ $t('admin.effectiveDate') }}<span class="req">*</span></label>
           <el-date-picker
             v-model="handoverForm.effective_date"
             type="date"
@@ -481,20 +474,20 @@
         </div>
       </div>
       <div class="field">
-        <label>接收人<span class="req">*</span></label>
-        <el-select v-model="handoverForm.to_user_id" filterable style="width: 100%" placeholder="选择接收人">
+        <label>{{ $t('admin.handoverForm.toUser') }}<span class="req">*</span></label>
+        <el-select v-model="handoverForm.to_user_id" filterable style="width: 100%" :placeholder="$t('admin.handoverForm.toUserPlaceholder')">
           <el-option
             v-for="u in handoverCandidates"
             :key="u.id"
-            :label="`${u.name} · ${ROLE_LABEL[u.role] || u.role} · ${u.team_name || '未分班组'}`"
+            :label="candidateLabel(u)"
             :value="u.id"
           />
         </el-select>
       </div>
       <div class="field">
-        <label>交接范围</label>
+        <label>{{ $t('admin.scope') }}</label>
         <div class="ho-scope-list">
-          <label v-for="(label, key) in SCOPE_LABEL" :key="key" class="ho-scope" :class="{ disabled: !scopeCount(key) }">
+          <label v-for="(label, key) in SCOPE_LABELS" :key="key" class="ho-scope" :class="{ disabled: !scopeCount(key) }">
             <input v-model="handoverForm.scopes" type="checkbox" :value="key" :disabled="!scopeCount(key)" />
             <span class="ho-scope-label">{{ label }}</span>
             <span class="badge" :class="scopeCount(key) ? SCOPE_BADGE[key] : 'gray'">{{ scopeCount(key) }}</span>
@@ -502,27 +495,25 @@
         </div>
       </div>
       <div class="field">
-        <label>交接说明<span class="req">*</span></label>
+        <label>{{ $t('admin.handoverForm.desc') }}<span class="req">*</span></label>
         <el-input
           v-model="handoverForm.description"
           type="textarea"
           :rows="3"
-          :placeholder="`例如：${handoverFromUser?.name || ''} 因岗位调整调往其他团队，名下巡检任务、项目负责人与改进项移交，请接收人核对后继续跟进`"
+          :placeholder="handoverDescPlaceholder"
         />
       </div>
       <label v-if="handoverFromUser?.status === 'active'" class="ho-check">
         <input v-model="handoverForm.disable_from" type="checkbox" />
-        同时停用该人员账号（离职后不可登录、不再被排班）
+        {{ $t('admin.handoverForm.disableCheck') }}
       </label>
-      <div v-else class="hint">该人员账号已停用。</div>
+      <div v-else class="hint">{{ $t('admin.handoverForm.alreadyDisabled') }}</div>
       <div class="hint">
-        办理后立即生效：任务负责人、故障处置人、项目负责人、排班计划与改进责任人同时变更，并写入审计日志。{{
-          totalScope ? '' : '当前没有在办工作，本次仅记录人事变动。'
-        }}
+        {{ $t('admin.handoverForm.effectHint') }}{{ totalScope ? '' : $t('admin.handoverForm.noPendingWork') }}
       </div>
       <template #footer>
-        <button class="btn" @click="handoverVisible = false">取消</button>
-        <button class="btn primary" :disabled="handoverSaving" @click="executeHandover">确认交接</button>
+        <button class="btn" @click="handoverVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="handoverSaving" @click="executeHandover">{{ $t('admin.handoverForm.confirm') }}</button>
       </template>
     </el-dialog>
   </div>
@@ -531,19 +522,24 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { adminApi, auditApi, improvementApi, incidentApi, taskApi } from '@/api'
 import http from '@/api/http'
 import { useMetaStore } from '@/stores/meta'
 import { useAuthStore } from '@/stores/auth'
-import { ROLE_LABEL, fmtTime, today } from '@/utils/format'
+import { roleLabel, fmtTime, today } from '@/utils/format'
 
-const SCOPE_LABEL: Record<string, string> = {
-  task: '在办任务',
-  incident: '未闭合故障',
-  project: '负责项目',
-  schedule: '排班计划（今天起）',
-  improvement: '改进项'
-}
+const { t } = useI18n()
+
+// 交接范围：key 固定，文案走 i18n
+const ALL_SCOPES = ['task', 'incident', 'project', 'schedule', 'improvement']
+const SCOPE_LABELS = computed<Record<string, string>>(() => ({
+  task: t('admin.scopeLabel.task'),
+  incident: t('admin.scopeLabel.incident'),
+  project: t('admin.scopeLabel.project'),
+  schedule: t('admin.scopeLabel.schedule'),
+  improvement: t('admin.scopeLabel.improvement')
+}))
 const SCOPE_COUNT_KEY: Record<string, string> = {
   task: 'tasks',
   incident: 'incidents',
@@ -558,33 +554,32 @@ const SCOPE_BADGE: Record<string, string> = {
   schedule: 'amber',
   improvement: 'green'
 }
-const ALL_SCOPES = Object.keys(SCOPE_LABEL)
 
-const HANDOVER_TYPES = [
-  { value: 'resign', label: '离职' },
-  { value: 'transfer', label: '调岗' },
-  { value: 'longleave', label: '长期休假' },
-  { value: 'other', label: '其他人事变动' }
-]
+const HANDOVER_TYPES = computed(() => [
+  { value: 'resign', label: t('admin.handoverType.resign') },
+  { value: 'transfer', label: t('admin.handoverType.transfer') },
+  { value: 'longleave', label: t('admin.handoverType.longleave') },
+  { value: 'other', label: t('admin.handoverType.other') }
+])
 
-const TABS = [
-  { value: 'users', label: '人员档案' },
-  { value: 'teams', label: '班组与班次' },
-  { value: 'dict', label: '数据字典' },
-  { value: 'handover', label: '工作交接' },
-  { value: 'sla', label: 'SLA 与数据' }
-]
+const TABS = computed(() => [
+  { value: 'users', label: t('admin.tabs.users') },
+  { value: 'teams', label: t('admin.tabs.teams') },
+  { value: 'dict', label: t('admin.tabs.dict') },
+  { value: 'handover', label: t('admin.tabs.handover') },
+  { value: 'sla', label: t('admin.tabs.sla') }
+])
 const tab = ref('users')
 
-const DICT_PANELS = [
-  { type: 'incident_category', title: '故障归类', fixed: false },
-  { type: 'attribution', title: '归因结论', fixed: false },
-  { type: 'environment', title: '部署环境', fixed: false },
-  { type: 'level', title: '故障等级', fixed: true }
-]
-const activeDictType = ref(DICT_PANELS[0].type)
+const DICT_PANELS = computed(() => [
+  { type: 'incident_category', title: t('admin.dict.panel.incident_category'), fixed: false },
+  { type: 'attribution', title: t('admin.dict.panel.attribution'), fixed: false },
+  { type: 'environment', title: t('admin.dict.panel.environment'), fixed: false },
+  { type: 'level', title: t('admin.dict.panel.level'), fixed: true }
+])
+const activeDictType = ref(DICT_PANELS.value[0].type)
 const activeDictPanel = computed(
-  () => DICT_PANELS.find((p) => p.type === activeDictType.value) || DICT_PANELS[0]
+  () => DICT_PANELS.value.find((p) => p.type === activeDictType.value) || DICT_PANELS.value[0]
 )
 
 const meta = useMetaStore()
@@ -642,39 +637,46 @@ const handoverFromUser = computed(() =>
 )
 const handoverFromTeam = computed(() => {
   const u: any = handoverFromUser.value
-  return u?.team_name || '未分班组'
+  return u?.team_name || t('admin.noTeam')
 })
 const handoverCandidates = computed(() =>
   (users.value || []).filter((u: any) => u.status === 'active' && String(u.id) !== String(handoverFromId.value))
 )
 const totalScope = computed(() => ALL_SCOPES.reduce((sum, key) => sum + scopeCount(key), 0))
 
-const dictDialogTitle = computed(
-  () => `${dictForm.id ? '编辑' : '新增'}${dictPanelTitle(dictForm.dict_type)}${dictForm.id && dictTitleName.value ? ' · ' + dictTitleName.value : ''}`
-)
+const dictDialogTitle = computed(() => {
+  const base = dictForm.id
+    ? t('admin.dictForm.editTitle', { title: dictPanelTitle(dictForm.dict_type) })
+    : t('admin.dictForm.addTitle', { title: dictPanelTitle(dictForm.dict_type) })
+  return dictForm.id && dictTitleName.value ? `${base} · ${dictTitleName.value}` : base
+})
 const dictPlaceholder = computed(() => {
   const map: Record<string, string> = {
-    attribution: '变更回滚不彻底',
-    incident_category: '存储与备份',
-    environment: '生产',
+    attribution: t('admin.dict.exampleAttribution'),
+    incident_category: t('admin.dict.exampleCategory'),
+    environment: t('admin.dict.exampleEnvironment'),
     level: 'P1'
   }
-  return `例如：${map[dictForm.dict_type] || ''}`
+  return t('admin.dict.example', { example: map[dictForm.dict_type] || '' })
 })
 const dictRemarkPlaceholder = computed(() => {
-  if (dictForm.dict_type === 'attribution') return '对应的改进方向或约束措施'
-  if (dictForm.dict_type === 'level') return '响应时限与处理要求'
-  return '典型场景或判断口径'
+  if (dictForm.dict_type === 'attribution') return t('admin.dictForm.remarkPlaceholderAttribution')
+  if (dictForm.dict_type === 'level') return t('admin.dictForm.remarkPlaceholderLevel')
+  return t('admin.dictForm.remarkPlaceholderDefault')
 })
 const dictExplain = computed(() => {
   const map: Record<string, string> = {
-    attribution: '归因结论用于故障关单、重复故障分析与 KPI 运维责任统计。',
-    incident_category: '故障归类用于故障登记、重复故障识别与知识库关联。',
-    environment: '部署环境用于项目可部署环境，以及任务、故障与告警接入 Token 的环境归属。',
-    level: '故障等级关联响应时限、报表与 KPI 口径，代码固定为 P1-P4，可调整展示名称。'
+    attribution: t('admin.dictExplain.attribution'),
+    incident_category: t('admin.dictExplain.incident_category'),
+    environment: t('admin.dictExplain.environment'),
+    level: t('admin.dictExplain.level')
   }
   return map[dictForm.dict_type] || ''
 })
+
+const handoverDescPlaceholder = computed(() =>
+  t('admin.handoverForm.descPlaceholder', { name: handoverFromUser.value?.name || '' })
+)
 
 watch(
   () => handoverForm.type,
@@ -719,7 +721,9 @@ function shiftChipStyle(row: any) {
 }
 
 function dictPanelTitle(type: string) {
-  return DICT_PANELS.find((p) => p.type === type)?.title || type || '字典'
+  const panel = DICT_PANELS.value.find((p) => p.type === type)
+  if (panel) return panel.title
+  return type || t('admin.dict.fallbackTitle')
 }
 
 function dictsOf(type: string) {
@@ -735,12 +739,18 @@ function dictOps(row: any) {
 }
 
 function handoverTypeLabel(type: string) {
-  if (type === 'offboard') return '离职'
-  return HANDOVER_TYPES.find((t) => t.value === type)?.label || type || '—'
+  if (type === 'offboard') return t('admin.handoverType.offboard')
+  const found = HANDOVER_TYPES.value.find((item) => item.value === type)
+  return found?.label || type || '—'
 }
 
 function handoverBadgeCls(type: string) {
   return { resign: 'red', offboard: 'red', transfer: 'amber', longleave: 'blue' }[type] || 'gray'
+}
+
+// 接收人下拉的展示文案：姓名 · 角色 · 班组（未分班组时走 i18n 兜底）
+function candidateLabel(u: any) {
+  return `${u.name} · ${roleLabel(u.role)} · ${u.team_name || t('admin.noTeam')}`
 }
 
 function scopeCount(key: string) {
@@ -772,7 +782,7 @@ function openUser(row?: any) {
 
 async function saveUser() {
   if (!userForm.emp_no.trim() || !userForm.name.trim()) {
-    ElMessage.warning('工号与姓名不能为空')
+    ElMessage.warning(t('admin.msg.empNoNameRequired'))
     return
   }
   userSaving.value = true
@@ -791,7 +801,7 @@ async function saveUser() {
       payload.password = userForm.password || ''
       await adminApi.createUser(payload)
     }
-    ElMessage.success('人员信息已保存')
+    ElMessage.success(t('admin.msg.userSaved'))
     userVisible.value = false
     await Promise.all([loadUsers(), loadTeams(), meta.load(true)])
   } finally {
@@ -802,15 +812,15 @@ async function saveUser() {
 async function toggleUser(row: any) {
   if (row.status === 'active') {
     await ElMessageBox.confirm(
-      '停用后该账号无法登录，其排班计划将自动截止到昨日，不再生成新任务，也不能被选为顶班人。在办任务、故障、项目与改进项不会自动转移，请先通过「工作交接」办理移交，避免工作无人负责。确认停用？',
-      `停用账号 · ${row.name}`,
-      { type: 'warning', confirmButtonText: '仍要停用', cancelButtonText: '取消' }
+      t('admin.confirm.disableUser'),
+      t('admin.confirm.disableTitle', { name: row.name }),
+      { type: 'warning', confirmButtonText: t('admin.confirm.disableOk'), cancelButtonText: t('common.cancel') }
     )
     await adminApi.userStatus(row.id, 'disabled')
-    ElMessage.success('账号已停用')
+    ElMessage.success(t('admin.msg.userDisabled'))
   } else {
     await adminApi.userStatus(row.id, 'active')
-    ElMessage.success('账号已启用')
+    ElMessage.success(t('admin.msg.userEnabled'))
   }
   await Promise.all([loadUsers(), meta.load(true)])
 }
@@ -831,13 +841,13 @@ function openTeam(row?: any) {
 
 async function saveTeam() {
   if (!teamForm.name.trim()) {
-    ElMessage.warning('班组名称不能为空')
+    ElMessage.warning(t('admin.msg.teamNameRequired'))
     return
   }
   teamSaving.value = true
   try {
     await adminApi.saveTeam({ id: teamForm.id || undefined, name: teamForm.name.trim(), description: teamForm.description || '' })
-    ElMessage.success(teamForm.id ? '班组已更新' : '班组已创建')
+    ElMessage.success(teamForm.id ? t('admin.msg.teamUpdated') : t('admin.msg.teamCreated'))
     teamVisible.value = false
     await Promise.all([loadTeams(), meta.load(true)])
   } finally {
@@ -847,12 +857,12 @@ async function saveTeam() {
 
 async function removeTeam(row: any) {
   await ElMessageBox.confirm(
-    `确定删除「${row.name}」吗？班组下仍有人员时无法删除。`,
-    '删除班组',
-    { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' }
+    t('admin.confirm.deleteTeam', { name: row.name }),
+    t('admin.confirm.deleteTeamTitle'),
+    { type: 'warning', confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel') }
   )
   await adminApi.deleteTeam(row.id)
-  ElMessage.success('已删除')
+  ElMessage.success(t('admin.msg.deleted'))
   await Promise.all([loadTeams(), meta.load(true)])
 }
 
@@ -878,11 +888,11 @@ function openShift(row?: any) {
 
 async function saveShift() {
   if (!shiftForm.name.trim()) {
-    ElMessage.warning('班次名称不能为空')
+    ElMessage.warning(t('admin.msg.shiftNameRequired'))
     return
   }
   if (!shiftForm.start_time || !shiftForm.end_time) {
-    ElMessage.warning('请选择起止时间')
+    ElMessage.warning(t('admin.msg.shiftTimeRequired'))
     return
   }
   shiftSaving.value = true
@@ -895,7 +905,7 @@ async function saveShift() {
     }
     if (shiftForm.id) payload.id = shiftForm.id
     await adminApi.saveShift(payload)
-    ElMessage.success('班次已保存')
+    ElMessage.success(t('admin.msg.shiftSaved'))
     shiftVisible.value = false
     await Promise.all([loadShifts(), meta.load(true)])
   } finally {
@@ -929,7 +939,7 @@ function openDict(type: string, row?: any) {
 
 async function saveDict() {
   if (!dictForm.dict_type || !dictForm.name.trim()) {
-    ElMessage.warning('名称不能为空')
+    ElMessage.warning(t('admin.msg.dictNameRequired'))
     return
   }
   if (!dictForm.id && !dictForm.code) {
@@ -962,7 +972,7 @@ async function saveDict() {
     }
     if (dictForm.id) payload.id = dictForm.id
     await adminApi.saveDict(payload)
-    ElMessage.success('字典已保存，相关下拉框已更新')
+    ElMessage.success(t('admin.msg.dictSaved'))
     dictVisible.value = false
     await Promise.all([loadDicts(), meta.load(true)])
   } finally {
@@ -972,12 +982,12 @@ async function saveDict() {
 
 async function removeDict(row: any) {
   await ElMessageBox.confirm(
-    `确定删除「${row.name}」吗？已被历史数据引用的字典项无法删除。`,
-    `删除${dictPanelTitle(row.dict_type)}`,
-    { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' }
+    t('admin.confirm.deleteDict', { name: row.name }),
+    t('admin.confirm.deleteDictTitle', { title: dictPanelTitle(row.dict_type) }),
+    { type: 'warning', confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel') }
   )
   await adminApi.deleteDict(row.id)
-  ElMessage.success('已删除')
+  ElMessage.success(t('admin.msg.deleted'))
   await Promise.all([loadDicts(), meta.load(true)])
 }
 
@@ -992,7 +1002,7 @@ async function loadSla() {
 
 async function saveSla() {
   if (slaRows.value.some((r) => Number(r.response_minutes) <= 0 || Number(r.resolve_minutes) <= 0)) {
-    ElMessage.warning('响应与解决时限必须大于 0')
+    ElMessage.warning(t('admin.msg.slaMinutesInvalid'))
     return
   }
   slaSaving.value = true
@@ -1005,7 +1015,7 @@ async function saveSla() {
         enabled: r.enabled
       }))
     )
-    ElMessage.success('SLA 配置已保存')
+    ElMessage.success(t('admin.msg.slaSaved'))
     await loadSla()
   } finally {
     slaSaving.value = false
@@ -1073,7 +1083,7 @@ async function refreshScopeCounts() {
 function openHandoverFor(row: any) {
   handoverFromId.value = row.id
   if (!handoverCandidates.value.length) {
-    ElMessage.warning('没有可接收工作的在职人员')
+    ElMessage.warning(t('admin.msg.noCandidate'))
     return
   }
   Object.assign(handoverForm, {
@@ -1092,24 +1102,24 @@ function openHandoverFor(row: any) {
 
 async function executeHandover() {
   if (!handoverForm.from_user_id || !handoverForm.to_user_id) {
-    ElMessage.warning('请选择接收人')
+    ElMessage.warning(t('admin.msg.pickToUser'))
     return
   }
   if (String(handoverForm.from_user_id) === String(handoverForm.to_user_id)) {
-    ElMessage.warning('交接双方不能相同')
+    ElMessage.warning(t('admin.msg.sameUser'))
     return
   }
   if (!handoverForm.effective_date) {
-    ElMessage.warning('请选择生效日期')
+    ElMessage.warning(t('admin.msg.pickEffectiveDate'))
     return
   }
   if (!handoverForm.description.trim()) {
-    ElMessage.warning('请填写交接说明')
+    ElMessage.warning(t('admin.msg.fillDesc'))
     return
   }
   handoverSaving.value = true
   try {
-    const toName = users.value.find((u: any) => String(u.id) === String(handoverForm.to_user_id))?.name || '接收人'
+    const toName = users.value.find((u: any) => String(u.id) === String(handoverForm.to_user_id))?.name || t('admin.handoverForm.defaultToName')
     const result = await adminApi.handoverExecute({
       from_user_id: handoverForm.from_user_id,
       to_user_id: handoverForm.to_user_id,
@@ -1121,7 +1131,14 @@ async function executeHandover() {
     })
     const stat = result?.stat || {}
     ElMessage.success(
-      `交接完成：任务 ${stat.tasks || 0}、故障 ${stat.incidents || 0}、项目 ${stat.projects || 0}、排班计划 ${stat.plans || 0}、改进项 ${stat.improvements || 0} → ${toName}`
+      t('admin.msg.handoverDone', {
+        tasks: stat.tasks || 0,
+        incidents: stat.incidents || 0,
+        projects: stat.projects || 0,
+        plans: stat.plans || 0,
+        improvements: stat.improvements || 0,
+        name: toName
+      })
     )
     handoverVisible.value = false
     handoverFromId.value = ''

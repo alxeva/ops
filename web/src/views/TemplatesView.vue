@@ -2,27 +2,27 @@
   <div class="page">
     <div class="row mb">
       <span class="hint">
-        模板启用后，系统按适用班次自动生成任务：责任人默认为该班次全部当班人（共担），也可指定多个责任人；按周/按月需指定责任人。
+        {{ $t('tasks.tplHeaderHint') }}
       </span>
       <div class="spacer"></div>
-      <button class="btn primary" @click="openCreate">新建模板</button>
+      <button class="btn primary" @click="openCreate">{{ $t('tasks.newTemplate') }}</button>
     </div>
 
     <div class="card">
       <div class="card-body tight">
-        <el-table :data="pagedRows" v-loading="loading" empty-text="暂无巡检模板" row-key="id" style="width: 100%">
-          <el-table-column label="模板" min-width="260">
+        <el-table :data="pagedRows" v-loading="loading" :empty-text="$t('tasks.noTemplates')" row-key="id" style="width: 100%">
+          <el-table-column :label="$t('tasks.colTemplate')" min-width="260">
             <template #default="{ row }">
               <div class="strong">{{ row.name }}</div>
               <div class="muted xs">{{ itemsBrief(row) }}</div>
             </template>
           </el-table-column>
-          <el-table-column label="频次" width="110">
+          <el-table-column :label="$t('tasks.colFreq')" width="110">
             <template #default="{ row }">
-              <span class="badge gray">{{ FREQ_CN[row.freq] || row.freq }}</span>
+              <span class="badge gray">{{ $t('status.freq.' + row.freq) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="适用班次" min-width="120">
+          <el-table-column :label="$t('tasks.colShifts')" min-width="120">
             <template #default="{ row }">
               <template v-if="row.shift_ids?.length">
                 <span
@@ -32,98 +32,98 @@
                   :style="shiftTagStyle(sid)"
                 >{{ shiftNameOf(sid) }}</span>
               </template>
-              <span v-else class="muted">全部班次</span>
+              <span v-else class="muted">{{ $t('tasks.allShifts') }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="所属项目" min-width="140">
+          <el-table-column :label="$t('tasks.formProject')" min-width="140">
             <template #default="{ row }">
               <span v-if="row.project_name" class="badge purple">{{ row.project_name }}</span>
-              <span v-else class="muted xs">未关联项目</span>
+              <span v-else class="muted xs">{{ $t('tasks.noProjectLinked') }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="环境" width="100">
+          <el-table-column :label="$t('tasks.env')" width="100">
             <template #default="{ row }">
               <span v-if="row.env_code" class="badge" :class="ENV_CLS[row.env_code] || 'gray'">{{ meta.envLabel(row.env_code) || row.env_code }}</span>
-              <span v-else class="muted xs">未指定</span>
+              <span v-else class="muted xs">{{ $t('tasks.envUnset') }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="检查项" width="90" align="right">
+          <el-table-column :label="$t('tasks.colItems')" width="90" align="right">
             <template #default="{ row }">{{ row.item_count }}</template>
           </el-table-column>
-          <el-table-column label="责任人" min-width="110">
+          <el-table-column :label="$t('tasks.colOwners')" min-width="110">
             <template #default="{ row }">
               <span
                 v-if="row.owners?.length > 2"
-                :title="row.owners.map((o: any) => o.name).join('、')"
-              >{{ row.owners.slice(0, 2).map((o: any) => o.name).join('、') }} 等{{ row.owners.length }}人</span>
-              <template v-else-if="row.owners?.length">{{ row.owners.map((o: any) => o.name).join('、') }}</template>
-              <span v-else class="muted">当班人</span>
+                :title="row.owners.map((o: any) => o.name).join($t('tasks.separator'))"
+              >{{ row.owners.slice(0, 2).map((o: any) => o.name).join($t('tasks.separator')) }}{{ $t('tasks.andMore', { count: row.owners.length }) }}</span>
+              <template v-else-if="row.owners?.length">{{ row.owners.map((o: any) => o.name).join($t('tasks.separator')) }}</template>
+              <span v-else class="muted">{{ $t('tasks.onDuty') }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="状态" width="90">
+          <el-table-column :label="$t('common.status')" width="90">
             <template #default="{ row }">
-              <span class="badge" :class="row.active ? 'green' : 'gray'">{{ row.active ? '启用' : '停用' }}</span>
+              <span class="badge" :class="row.active ? 'green' : 'gray'">{{ row.active ? $t('tasks.enable') : $t('tasks.disable') }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="190" align="right">
+          <el-table-column :label="$t('common.actions')" width="190" align="right">
             <template #default="{ row }">
               <span class="nowrap">
-                <button class="btn sm" @click="openEdit(row)">编辑</button>
-                <button class="btn sm" @click="createKnowledge(row)">知识</button>
-                <button class="btn sm danger" @click="toggle(row)">{{ row.active ? '停用' : '启用' }}</button>
+                <button class="btn sm" @click="openEdit(row)">{{ $t('common.edit') }}</button>
+                <button class="btn sm" @click="createKnowledge(row)">{{ $t('tasks.knowledgeBtn') }}</button>
+                <button class="btn sm danger" @click="toggle(row)">{{ row.active ? $t('tasks.disable') : $t('tasks.enable') }}</button>
               </span>
             </template>
           </el-table-column>
         </el-table>
       </div>
       <div v-if="rows.length" class="card-foot pager">
-        <span class="pager-info">共 {{ rows.length }} 条 · 第 {{ page }} / {{ pages }} 页</span>
+        <span class="pager-info">{{ $t('tasks.pagerInfo', { total: rows.length, page, pages }) }}</span>
         <span class="spacer"></span>
-        <button class="btn sm" :disabled="page <= 1" @click="page -= 1">上一页</button>
-        <button class="btn sm" :disabled="page >= pages" @click="page += 1">下一页</button>
+        <button class="btn sm" :disabled="page <= 1" @click="page -= 1">{{ $t('tasks.prevPage') }}</button>
+        <button class="btn sm" :disabled="page >= pages" @click="page += 1">{{ $t('tasks.nextPage') }}</button>
       </div>
     </div>
-    <div class="hint mt-s">停用模板不会再生成新实例，已生成的实例保留。</div>
+    <div class="hint mt-s">{{ $t('tasks.disableHint') }}</div>
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? `编辑模板 · ${form.name}` : '新建巡检模板'" width="640px">
+    <el-dialog v-model="dialogVisible" :title="form.id ? $t('tasks.editTemplateTitle', { name: form.name }) : $t('tasks.newInspectionTemplate')" width="640px">
       <div class="field">
-        <label>模板名称<span class="req">*</span></label>
-        <input v-model="form.name" class="input" placeholder="例如：机房与基础环境巡检" />
+        <label>{{ $t('tasks.tplName') }}<span class="req">*</span></label>
+        <input v-model="form.name" class="input" :placeholder="$t('tasks.tplNamePlaceholder')" />
       </div>
       <div class="field-row">
         <div class="field">
-          <label>生成频次</label>
+          <label>{{ $t('tasks.freqLabel') }}</label>
           <select v-model="form.freq" class="select">
-            <option v-for="(label, code) in FREQ_CN" :key="code" :value="code">{{ label }}</option>
+            <option v-for="code in FREQ_CODES" :key="code" :value="code">{{ $t('status.freq.' + code) }}</option>
           </select>
         </div>
         <div class="field">
-          <label>所属项目</label>
+          <label>{{ $t('tasks.formProject') }}</label>
           <select v-model="form.project_id" class="select" @change="onProjectChange">
-            <option value="">不关联项目</option>
+            <option value="">{{ $t('tasks.noProject') }}</option>
             <option v-for="p in meta.projects" :key="p.id" :value="String(p.id)">{{ p.name }}</option>
           </select>
         </div>
       </div>
       <div class="field">
-        <label>适用班次</label>
+        <label>{{ $t('tasks.colShifts') }}</label>
         <el-select
           v-model="form.shift_ids"
           multiple
           collapse-tags
           collapse-tags-tooltip
-          placeholder="不选 = 全部班次"
+          :placeholder="$t('tasks.shiftPlaceholder')"
           style="width: 100%"
         >
           <el-option v-for="s in meta.shifts" :key="s.id" :label="s.name" :value="String(s.id)" />
         </el-select>
-        <div class="hint">可多选；不选 = 全部班次。每个适用班次各生成一条任务。</div>
+        <div class="hint">{{ $t('tasks.shiftHint') }}</div>
       </div>
       <div class="field">
-        <label>责任人</label>
+        <label>{{ $t('tasks.colOwners') }}</label>
         <div class="row" style="gap: 16px; margin-bottom: 6px">
-          <label class="row" style="gap: 4px"><input v-model="form.ownerMode" type="radio" value="duty" /> 当班人</label>
-          <label class="row" style="gap: 4px"><input v-model="form.ownerMode" type="radio" value="assign" /> 指定人员</label>
+          <label class="row" style="gap: 4px"><input v-model="form.ownerMode" type="radio" value="duty" /> {{ $t('tasks.onDuty') }}</label>
+          <label class="row" style="gap: 4px"><input v-model="form.ownerMode" type="radio" value="assign" /> {{ $t('tasks.assignOwners') }}</label>
         </div>
         <el-select
           v-if="form.ownerMode === 'assign'"
@@ -132,32 +132,32 @@
           collapse-tags
           collapse-tags-tooltip
           filterable
-          placeholder="选择责任人"
+          :placeholder="$t('tasks.selectOwners')"
           style="width: 100%"
         >
-          <el-option v-for="u in ownerCandidates" :key="u.id" :label="`${u.name}（${u.emp_no}）`" :value="String(u.id)" />
+          <el-option v-for="u in ownerCandidates" :key="u.id" :label="$t('tasks.nameWithCode', { name: u.name, code: u.emp_no })" :value="String(u.id)" />
         </el-select>
         <div class="hint">
           {{ form.ownerMode === 'assign'
-            ? '可指定多个责任人（不含管理员），各适用班次的任务都派给这些人员。'
-            : '执行对象为该班次全部当班人，随排班/调班自动变化。' }}
+            ? $t('tasks.assignOwnersHint')
+            : $t('tasks.dutyOwnersHint') }}
         </div>
       </div>
       <div class="field">
-        <label>部署环境</label>
+        <label>{{ $t('tasks.formEnv') }}</label>
         <select v-model="form.env_code" class="select" :disabled="!form.project_id">
           <option v-for="d in envOptions" :key="d.code" :value="d.code">{{ d.name }}</option>
         </select>
-        <div class="hint">仅可选择所属项目已启用的环境；不关联项目时无需选择。</div>
+        <div class="hint">{{ $t('tasks.envHint') }}</div>
       </div>
       <div class="field">
-        <label>检查项（每行一条）<span class="req">*</span></label>
+        <label>{{ $t('tasks.itemsLabel') }}<span class="req">*</span></label>
         <textarea v-model="form.itemsText" class="textarea" style="min-height: 110px"></textarea>
       </div>
-      <div class="hint">保存后立即同步今日任务：未开始的生成任务原位刷新，多余槽位自动取消。</div>
+      <div class="hint">{{ $t('tasks.saveSyncHint') }}</div>
       <template #footer>
-        <button class="btn" @click="dialogVisible = false">取消</button>
-        <button class="btn primary" :disabled="saving" @click="submit">保存模板</button>
+        <button class="btn" @click="dialogVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="saving" @click="submit">{{ $t('tasks.saveTemplate') }}</button>
       </template>
     </el-dialog>
   </div>
@@ -166,10 +166,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { templateApi } from '@/api'
 import { useMetaStore } from '@/stores/meta'
 
+const { t } = useI18n()
 const router = useRouter()
 const meta = useMetaStore()
 const rows = ref<any[]>([])
@@ -179,7 +181,8 @@ const saving = ref(false)
 const page = ref(1)
 const size = 10
 
-const FREQ_CN: Record<string, string> = { shift: '按班次', day: '按天', week: '按周', month: '按月' }
+// 频次文案走 status.freq.*（按班次/每日/每周/每月），这里只保留枚举顺序
+const FREQ_CODES = ['shift', 'day', 'week', 'month']
 const ENV_CLS: Record<string, string> = { prod: 'red', staging: 'amber', test: 'blue', dr: 'purple' }
 
 const form = reactive<any>({
@@ -225,7 +228,7 @@ function itemsBrief(row: any) {
   const titles = (row.items || []).map((i: any) => i.title)
   const head = titles.slice(0, 2).join(' · ')
   const n = titles.length
-  return n > 2 ? `${head} 等 ${n} 项` : head
+  return n > 2 ? `${head} ${t('tasks.andNItems', { n })}` : head
 }
 
 function shiftOf(id: any) {
@@ -293,7 +296,7 @@ async function openEdit(row: any) {
 
 async function submit() {
   if (!form.name.trim()) {
-    ElMessage.warning('请填写模板名称')
+    ElMessage.warning(t('tasks.msgNameRequired'))
     return
   }
   const lines = String(form.itemsText || '')
@@ -301,16 +304,16 @@ async function submit() {
     .map((s: string) => s.trim())
     .filter(Boolean)
   if (!lines.length) {
-    ElMessage.warning('至少需要一个检查项')
+    ElMessage.warning(t('tasks.msgNeedItem'))
     return
   }
   if (form.project_id && !form.env_code) {
-    ElMessage.warning('请选择部署环境')
+    ElMessage.warning(t('tasks.msgEnvRequired'))
     return
   }
   if (form.freq === 'week' || form.freq === 'month') {
     if (form.ownerMode !== 'assign' || !form.owner_ids.length) {
-      ElMessage.warning('按周/按月生成需指定至少一个责任人')
+      ElMessage.warning(t('tasks.msgWeeklyOwnerRequired'))
       return
     }
   }
@@ -331,7 +334,7 @@ async function submit() {
   saving.value = true
   try {
     await templateApi.save(payload)
-    ElMessage.success('模板已保存')
+    ElMessage.success(t('tasks.msgTemplateSaved'))
     dialogVisible.value = false
     await load()
   } finally {
@@ -344,7 +347,7 @@ async function toggle(row: any) {
   try {
     await templateApi.status(row.id, next)
     row.active = next
-    ElMessage.success('模板状态已更新')
+    ElMessage.success(t('tasks.msgStatusUpdated'))
   } catch {
     // 请求异常已由拦截器提示，保持原状态
   }

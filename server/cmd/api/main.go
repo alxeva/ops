@@ -58,6 +58,8 @@ func main() {
 	if cfg.JWTSecret == "" || cfg.JWTSecret == config.DefaultJWTSecret {
 		if cfg.Debug {
 			log.Println("[warn] 正在使用默认 JWT 密钥，仅限本地调试")
+		} else if cfg.File == "" {
+			log.Fatalf("拒绝启动：未找到 configs/config.yaml，且环境变量 OPS_AUTH_JWT_SECRET（或命令行 --jwt-secret）未提供有效密钥")
 		} else {
 			log.Fatalf("拒绝启动：auth.jwt-secret 未配置或仍为默认值，请设置为强随机密钥")
 		}

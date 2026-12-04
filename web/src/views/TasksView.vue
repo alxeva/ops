@@ -4,7 +4,7 @@
       <div class="card-head">
         <div class="row" style="gap: 8px; align-items: center; flex-wrap: nowrap">
           <div class="inline-form" style="gap: 4px; flex-wrap: nowrap">
-            <span class="muted small">日期</span>
+            <span class="muted small">{{ $t('common.date') }}</span>
             <el-date-picker
               v-model="filters.date"
               type="date"
@@ -13,24 +13,24 @@
               style="width: 130px"
               @change="search"
             />
-            <button class="btn sm" @click="quickDate(0)">今天</button>
-            <button class="btn sm" @click="quickDate(1)">明天</button>
+            <button class="btn sm" @click="quickDate(0)">{{ $t('common.today') }}</button>
+            <button class="btn sm" @click="quickDate(1)">{{ $t('common.tomorrow') }}</button>
           </div>
           <div class="inline-form" style="gap: 4px; flex-wrap: nowrap">
-            <span class="muted small">状态</span>
+            <span class="muted small">{{ $t('common.status') }}</span>
             <el-select v-model="filters.status" style="width: 100px" @change="search">
-              <el-option label="全部" value="" />
-              <el-option v-for="(v, k) in TASK_STATUS" :key="k" :label="v.label" :value="k" />
+              <el-option :label="$t('common.all')" value="" />
+              <el-option v-for="(v, k) in TASK_STATUS" :key="k" :label="$t('status.task.' + k)" :value="k" />
             </el-select>
-            <span class="muted small">负责人</span>
+            <span class="muted small">{{ $t('tasks.owner') }}</span>
             <el-select :model-value="filters.mine ? 'me' : 'all'" style="width: 96px" @change="onOwnerChange">
-              <el-option label="全部" value="all" />
-              <el-option label="只看我的" value="me" />
+              <el-option :label="$t('common.all')" value="all" />
+              <el-option :label="$t('tasks.mineOnly')" value="me" />
             </el-select>
           </div>
           <div class="inline-form" style="gap: 4px; flex-wrap: nowrap">
-            <span class="muted small">项目</span>
-            <el-select v-model="filters.project_id" clearable filterable placeholder="全部" style="width: 150px" @change="search">
+            <span class="muted small">{{ $t('tasks.project') }}</span>
+            <el-select v-model="filters.project_id" clearable filterable :placeholder="$t('common.all')" style="width: 150px" @change="search">
               <el-option v-for="p in meta.projects" :key="p.id" :label="p.name" :value="p.id" />
             </el-select>
           </div>
@@ -38,27 +38,27 @@
       </div>
       <div class="card-body tight">
         <div class="row wrap" style="padding: 8px 12px; gap: 8px; border-bottom: 1px solid #f1f4f7">
-          <span class="badge gray">当日任务 {{ counts.all }}</span>
-          <span class="badge gray">待执行 {{ counts.todo }}</span>
-          <span class="badge blue">执行中 {{ counts.doing }}</span>
-          <span class="badge green">已完成 {{ counts.done }}</span>
-          <span v-if="counts.cancelled" class="badge gray">已取消 {{ counts.cancelled }}</span>
-          <span v-if="filters.project_id" class="badge purple">项目：<span :class="{ nil: (meta.project(filters.project_id)?.name || '—') === '—' }">{{ meta.project(filters.project_id)?.name || '—' }}</span></span>
+          <span class="badge gray">{{ $t('tasks.badgeAll', { count: counts.all }) }}</span>
+          <span class="badge gray">{{ $t('tasks.badgeTodo', { count: counts.todo }) }}</span>
+          <span class="badge blue">{{ $t('tasks.badgeDoing', { count: counts.doing }) }}</span>
+          <span class="badge green">{{ $t('tasks.badgeDone', { count: counts.done }) }}</span>
+          <span v-if="counts.cancelled" class="badge gray">{{ $t('tasks.badgeCancelled', { count: counts.cancelled }) }}</span>
+          <span v-if="filters.project_id" class="badge purple">{{ $t('tasks.badgeProjectPrefix') }}<span :class="{ nil: (meta.project(filters.project_id)?.name || '—') === '—' }">{{ meta.project(filters.project_id)?.name || '—' }}</span></span>
           <span class="spacer"></span>
-          <button v-if="canCreateTask" class="btn sm primary" @click="openPlanTask">{{ auth.isManager ? '新建计划任务' : '新建任务' }}</button>
+          <button v-if="canCreateTask" class="btn sm primary" @click="openPlanTask">{{ auth.isManager ? $t('tasks.newPlanTask') : $t('tasks.newTask') }}</button>
         </div>
 
         <div class="table-wrap">
           <el-table :data="rows" size="small" v-loading="loading">
             <template #empty>
-              <div class="empty"><div class="big">▦</div>没有符合条件的任务，换一天或调整筛选看看</div>
+              <div class="empty"><div class="big">▦</div>{{ $t('tasks.empty') }}</div>
             </template>
-            <el-table-column label="任务编号" width="140">
+            <el-table-column :label="$t('tasks.colTaskNo')" width="140">
               <template #default="{ row }">
                 <span class="mono muted" :style="row.status === 'cancelled' ? 'text-decoration: line-through' : ''"><span :class="{ nil: (row.task_no || '—') === '—' }">{{ row.task_no || '—' }}</span></span>
               </template>
             </el-table-column>
-            <el-table-column label="任务" min-width="220">
+            <el-table-column :label="$t('tasks.colTask')" min-width="220">
               <template #default="{ row }">
                 <div>
                   <a class="btn-link" @click="$router.push(`/tasks/${row.id}`)">{{ row.title }}</a>
@@ -66,47 +66,47 @@
                 <div v-if="taskExtra(row)" class="muted xs">{{ taskExtra(row) }}</div>
               </template>
             </el-table-column>
-            <el-table-column label="类型" width="80">
+            <el-table-column :label="$t('common.type')" width="80">
               <template #default="{ row }">
                 <span class="badge" :class="row.kind === 'plan' ? 'purple' : 'gray'">
-                  {{ row.kind === 'plan' ? '计划' : '巡检' }}
+                  {{ row.kind === 'plan' ? $t('tasks.kindPlan') : $t('tasks.kindInspection') }}
                 </span>
               </template>
             </el-table-column>
-            <el-table-column label="项目" min-width="150">
+            <el-table-column :label="$t('tasks.project')" min-width="150">
               <template #default="{ row }">
                 <span v-if="row.project_name" class="badge blue">{{ row.project_name }}</span>
                 <span v-else class="muted xs">—</span>
               </template>
             </el-table-column>
-            <el-table-column label="环境" width="90">
+            <el-table-column :label="$t('tasks.env')" width="90">
               <template #default="{ row }">
                 <span class="badge gray"><span :class="{ nil: (meta.envLabel(row.env_code) || row.env_code || '—') === '—' }">{{ meta.envLabel(row.env_code) || row.env_code || '—' }}</span></span>
               </template>
             </el-table-column>
-            <el-table-column label="执行对象" width="130">
+            <el-table-column :label="$t('tasks.colExecutors')" width="130">
               <template #default="{ row }">
                 <span
                   v-if="row.executors?.length > 1"
-                  :title="row.executors.map((e: any) => e.name).join('、')"
-                >{{ row.assignee?.name || '—' }} 等{{ row.executors.length }}人</span>
+                  :title="row.executors.map((e: any) => e.name).join($t('tasks.separator'))"
+                >{{ row.assignee?.name || '—' }}{{ $t('tasks.andMore', { count: row.executors.length }) }}</span>
                 <span v-else :class="{ nil: (row.assignee?.name || '—') === '—' }">{{ row.assignee?.name || '—' }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="日期 / 班次" width="170">
+            <el-table-column :label="$t('tasks.colDateShift')" width="170">
               <template #default="{ row }">
                 <span>{{ row.task_date }}</span>
                 <span class="muted"> / </span>
                 <span class="badge gray"><span :class="{ nil: (row.shift_name || row.task_time || '—') === '—' }">{{ row.shift_name || row.task_time || '—' }}</span></span>
               </template>
             </el-table-column>
-            <el-table-column label="检查项" width="150">
+            <el-table-column :label="$t('tasks.colItems')" width="150">
               <template #default="{ row }">
                 <span class="num">{{ row.progress?.done || 0 }}/{{ row.progress?.total || 0 }}</span>
-                <span v-if="row.abnormal > 0" class="badge red" style="margin-left: 8px;">异常</span>
+                <span v-if="row.abnormal > 0" class="badge red" style="margin-left: 8px;">{{ $t('tasks.itemAbnormal') }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="状态" width="100">
+            <el-table-column :label="$t('common.status')" width="100">
               <template #default="{ row }">
                 <span class="badge" :class="taskCls(row)">{{ taskLabel(row) }}</span>
               </template>
@@ -116,50 +116,50 @@
       </div>
 
       <div v-if="total > 0" class="card-foot pager">
-        <span class="pager-info">共 {{ total }} 条 · 第 {{ page }} / {{ pages }} 页</span>
+        <span class="pager-info">{{ $t('tasks.pagerInfo', { total, page, pages }) }}</span>
         <span class="spacer"></span>
-        <button class="btn sm" :disabled="page <= 1" @click="turn(-1)">上一页</button>
-        <button class="btn sm" :disabled="page >= pages" @click="turn(1)">下一页</button>
+        <button class="btn sm" :disabled="page <= 1" @click="turn(-1)">{{ $t('tasks.prevPage') }}</button>
+        <button class="btn sm" :disabled="page >= pages" @click="turn(1)">{{ $t('tasks.nextPage') }}</button>
       </div>
     </div>
-    <div class="hint mt-s">任务实例由巡检模板在排班生成后自动创建；请假审批通过后，当班任务自动改派给顶班人。</div>
+    <div class="hint mt-s">{{ $t('tasks.listHint') }}</div>
 
-    <el-dialog v-model="planVisible" title="新建计划任务" width="640px">
+    <el-dialog v-model="planVisible" :title="$t('tasks.newPlanTask')" width="640px">
       <el-form :model="planForm" label-width="96px">
-        <el-form-item label="任务标题" required>
-          <el-input v-model="planForm.title" placeholder="例如：核心交易库索引优化实施" />
+        <el-form-item :label="$t('tasks.formTitle')" required>
+          <el-input v-model="planForm.title" :placeholder="$t('tasks.formTitlePlaceholder')" />
         </el-form-item>
-        <el-form-item label="所属项目">
-          <el-select v-model="planForm.project_id" clearable placeholder="不关联项目" style="width: 100%" @change="onPlanProjectChange">
-            <el-option v-for="p in meta.projects" :key="p.id" :label="`${p.name}（${p.code}）`" :value="p.id" />
+        <el-form-item :label="$t('tasks.formProject')">
+          <el-select v-model="planForm.project_id" clearable :placeholder="$t('tasks.noProject')" style="width: 100%" @change="onPlanProjectChange">
+            <el-option v-for="p in meta.projects" :key="p.id" :label="$t('tasks.nameWithCode', { name: p.name, code: p.code })" :value="p.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="部署环境" required>
+        <el-form-item :label="$t('tasks.formEnv')" required>
           <el-select v-model="planForm.env_code" :disabled="!planEnvOptions.length" style="width: 100%">
-            <el-option v-if="!planEnvOptions.length" label="不关联项目" value="" />
+            <el-option v-if="!planEnvOptions.length" :label="$t('tasks.noProject')" value="" />
             <el-option v-for="code in planEnvOptions" :key="code" :label="meta.envLabel(code) || code" :value="code" />
           </el-select>
         </el-form-item>
-        <el-form-item label="负责人" required>
+        <el-form-item :label="$t('tasks.owner')" required>
           <el-select v-model="planForm.assignee_id" filterable :disabled="!auth.isManager" style="width: 100%">
-            <el-option v-for="u in activeUsers" :key="u.id" :label="`${u.name}（${u.emp_no}）`" :value="u.id" />
+            <el-option v-for="u in activeUsers" :key="u.id" :label="$t('tasks.nameWithCode', { name: u.name, code: u.emp_no })" :value="u.id" />
           </el-select>
-          <div v-if="!auth.isManager" class="muted xs" style="margin-top: 4px">值班期间新建任务，责任人固定为本人</div>
+          <div v-if="!auth.isManager" class="muted xs" style="margin-top: 4px">{{ $t('tasks.assigneeHint') }}</div>
         </el-form-item>
-        <el-form-item label="计划日期" required>
+        <el-form-item :label="$t('tasks.formDate')" required>
           <el-date-picker v-model="planForm.task_date" type="date" value-format="YYYY-MM-DD" style="width: 180px" />
-          <el-time-picker v-model="planForm.task_time" value-format="HH:mm" format="HH:mm" placeholder="计划时间" style="width: 150px; margin-left: 8px" />
+          <el-time-picker v-model="planForm.task_time" value-format="HH:mm" format="HH:mm" :placeholder="$t('tasks.formTimePlaceholder')" style="width: 150px; margin-left: 8px" />
         </el-form-item>
-        <el-form-item label="执行项" required>
-          <el-input v-model="planForm.items_text" type="textarea" :rows="4" placeholder="每行一条" />
+        <el-form-item :label="$t('tasks.formItems')" required>
+          <el-input v-model="planForm.items_text" type="textarea" :rows="4" :placeholder="$t('tasks.formItemsPlaceholder')" />
         </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="planForm.description" placeholder="变更单号、协作方等" />
+        <el-form-item :label="$t('common.remark')">
+          <el-input v-model="planForm.description" :placeholder="$t('tasks.formRemarkPlaceholder')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="planVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="submitPlanTask">创建任务</el-button>
+        <el-button @click="planVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="saving" @click="submitPlanTask">{{ $t('tasks.createTask') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -168,12 +168,14 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { taskApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { useMetaStore } from '@/stores/meta'
-import { TASK_STATUS, addDays, today } from '@/utils/format'
+import { TASK_STATUS, statusLabel, addDays, today } from '@/utils/format'
 
+const { t } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
 const meta = useMetaStore()
@@ -211,9 +213,7 @@ const activeUsers = computed(() => meta.users.filter((u) => u.status !== 'disabl
 const canCreateTask = computed(() => auth.isManager || auth.user?.role === 'duty')
 
 function taskLabel(row: any) {
-  if (row.status === 'cancelled') return '已取消'
-  if (row.status === 'done') return '已完成'
-  return (row.progress?.done || 0) > 0 ? '执行中' : '待执行'
+  return statusLabel('task', row.status)
 }
 function taskCls(row: any) {
   if (row.status === 'cancelled') return 'gray'
@@ -224,12 +224,14 @@ function taskCls(row: any) {
 function taskExtra(row: any) {
   const bits: string[] = []
   if (row.status === 'cancelled') {
-    bits.push(`已取消：${row.cancel_reason || '—'}${row.cancelled_by_name ? `（${row.cancelled_by_name}）` : ''}`)
+    let text = t('tasks.extraCancelled', { reason: row.cancel_reason || '—' })
+    if (row.cancelled_by_name) text += t('tasks.extraCancelledBy', { by: row.cancelled_by_name })
+    bits.push(text)
   }
   if (row.reassigned_from || row.origin_assignee) {
-    bits.push(`顶班改派自 ${row.reassigned_from?.name || row.origin_assignee?.name || '—'}`)
+    bits.push(t('tasks.extraReassigned', { name: row.reassigned_from?.name || row.origin_assignee?.name || '—' }))
   }
-  if (row.handovers?.length) bits.push('已转派')
+  if (row.handovers?.length) bits.push(t('tasks.extraHandedOver'))
   return bits.join(' · ')
 }
 
@@ -298,19 +300,19 @@ async function openPlanTask() {
 async function submitPlanTask() {
   if (!auth.isManager) planForm.assignee_id = auth.user?.id || ''
   if (!planForm.title.trim()) {
-    ElMessage.warning('请填写任务标题')
+    ElMessage.warning(t('tasks.msgTitleRequired'))
     return
   }
   if (!planForm.assignee_id) {
-    ElMessage.warning('请选择负责人')
+    ElMessage.warning(t('tasks.msgAssigneeRequired'))
     return
   }
   if (!planForm.task_date) {
-    ElMessage.warning('请选择计划日期')
+    ElMessage.warning(t('tasks.msgDateRequired'))
     return
   }
   if (planEnvOptions.value.length && !planForm.env_code) {
-    ElMessage.warning('请选择部署环境')
+    ElMessage.warning(t('tasks.msgEnvRequired'))
     return
   }
   const items = planForm.items_text
@@ -318,7 +320,7 @@ async function submitPlanTask() {
     .map((v: string) => v.trim())
     .filter(Boolean)
   if (!items.length) {
-    ElMessage.warning('请至少填写一个执行项')
+    ElMessage.warning(t('tasks.msgItemsRequired'))
     return
   }
   saving.value = true
@@ -333,7 +335,7 @@ async function submitPlanTask() {
       assignee_id: planForm.assignee_id,
       items
     })
-    ElMessage.success('计划任务已创建')
+    ElMessage.success(t('tasks.msgPlanCreated'))
     planVisible.value = false
     router.push(`/tasks/${res.id}`)
   } catch {

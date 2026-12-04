@@ -1,10 +1,10 @@
 <template>
   <div class="page">
-    <div v-if="!detail" class="card"><div class="card-body"><div class="empty"><div class="big">▦</div>任务不存在或已被删除</div></div></div>
+    <div v-if="!detail" class="card"><div class="card-body"><div class="empty"><div class="big">▦</div>{{ $t('tasks.notFound') }}</div></div></div>
 
     <template v-else>
       <div class="row mb">
-        <a class="btn-link" @click="$router.push('/tasks')">← 返回任务列表</a>
+        <a class="btn-link" @click="$router.push('/tasks')">{{ $t('tasks.backToList') }}</a>
       </div>
 
       <div class="card">
@@ -18,13 +18,13 @@
               <span class="badge" :class="taskCls" style="margin-left: 8px">{{ taskLabel }}</span>
             </div>
             <div class="detail-meta">
-              <span>{{ task.kind === 'plan' ? '计划任务' : '巡检实例' }}</span>
-              <span>环境：<span class="badge gray">{{ envLabel }}</span></span>
-              <span>日期：{{ task.task_date }} {{ weekdayCN(task.task_date) }}</span>
-              <span>{{ task.shift_name ? `班次：${task.shift_name}` : `时间：${task.task_time || '—'}` }}</span>
-              <span>负责人：<span :class="{ nil: (task.assignee?.name || '—') === '—' }">{{ task.assignee?.name || '—' }}</span></span>
+              <span>{{ task.kind === 'plan' ? $t('tasks.kindPlanFull') : $t('tasks.kindInstance') }}</span>
+              <span>{{ $t('tasks.envLabel') }}<span class="badge gray">{{ envLabel }}</span></span>
+              <span>{{ $t('tasks.dateLabel', { date: task.task_date, weekday: weekdayName(task.task_date) }) }}</span>
+              <span>{{ task.shift_name ? $t('tasks.shiftLabel', { name: task.shift_name }) : $t('tasks.timeLabel', { time: task.task_time || '—' }) }}</span>
+              <span>{{ $t('tasks.ownerLabel') }}<span :class="{ nil: (task.assignee?.name || '—') === '—' }">{{ task.assignee?.name || '—' }}</span></span>
               <span>
-                执行对象：<template v-if="task.executors?.length">
+                {{ $t('tasks.executorsLabel') }}<template v-if="task.executors?.length">
                   <span v-for="e in task.executors" :key="e.id" class="badge gray" style="margin-left: 4px">{{ e.name }}</span>
                 </template>
                 <span v-else class="muted xs">—</span>
@@ -32,37 +32,37 @@
             </div>
           </div>
           <div class="row">
-            <button v-if="canEdit" class="btn sm" @click="openHandover">转派任务</button>
-            <button v-if="canEdit" class="btn sm danger" @click="cancelTask">取消任务</button>
-            <span v-else-if="task.status === 'cancelled'" class="badge gray">已于 {{ fmtTime(task.cancelled_at) }} 取消</span>
-            <span v-else class="badge green">已于 {{ fmtTime(task.completed_at) }} 关单</span>
+            <button v-if="canEdit" class="btn sm" @click="openHandover">{{ $t('tasks.handoverBtn') }}</button>
+            <button v-if="canEdit" class="btn sm danger" @click="cancelTask">{{ $t('tasks.cancelBtn') }}</button>
+            <span v-else-if="task.status === 'cancelled'" class="badge gray">{{ $t('tasks.cancelledAt', { time: fmtTime(task.cancelled_at) }) }}</span>
+            <span v-else class="badge green">{{ $t('tasks.closedAt', { time: fmtTime(task.completed_at) }) }}</span>
           </div>
         </div>
 
         <div v-if="task.status === 'cancelled'" class="card-body" style="padding: 10px 14px">
           <div class="warn-line">
-            取消原因：<span :class="{ nil: (task.cancel_reason || '—') === '—' }">{{ task.cancel_reason || '—' }}</span>（<span :class="{ nil: (task.cancelled_by_name || '—') === '—' }">{{ task.cancelled_by_name || '—' }}</span> · {{ fmtTime(task.cancelled_at) }}）
+            {{ $t('tasks.cancelReasonLabel') }}<span :class="{ nil: (task.cancel_reason || '—') === '—' }">{{ task.cancel_reason || '—' }}</span>{{ $t('tasks.cancelMetaOpen') }}<span :class="{ nil: (task.cancelled_by_name || '—') === '—' }">{{ task.cancelled_by_name || '—' }}</span> · {{ fmtTime(task.cancelled_at) }}{{ $t('tasks.cancelMetaClose') }}
           </div>
         </div>
         <div v-if="task.note" class="card-body" style="padding: 10px 14px">
           <div class="warn-line">{{ task.note }}</div>
         </div>
         <div v-if="task.description" class="card-body" style="padding: 0 14px 10px">
-          <div class="hint">备注：{{ task.description }}</div>
+          <div class="hint">{{ $t('tasks.remarkLabel', { desc: task.description }) }}</div>
         </div>
 
         <div class="card-body tight">
           <div class="row" style="padding: 8px 14px; border-bottom: 1px solid #f1f4f7">
-            <span class="strong">检查项清单</span>
+            <span class="strong">{{ $t('tasks.checklistTitle') }}</span>
             <span class="badge gray">{{ progress.done }} / {{ progress.total }}</span>
             <div class="bar-track" style="max-width: 200px">
               <div class="bar-fill" :style="{ width: `${progressPct}%` }"></div>
             </div>
             <div class="spacer"></div>
-            <span class="muted xs">异常项需转故障单后才能关单</span>
+            <span class="muted xs">{{ $t('tasks.abnormalNeedIncident') }}</span>
           </div>
 
-          <div v-if="!items.length" class="empty"><div class="big">▦</div>该任务没有检查项</div>
+          <div v-if="!items.length" class="empty"><div class="big">▦</div>{{ $t('tasks.noItems') }}</div>
 
           <div
             v-for="(row, idx) in items"
@@ -75,7 +75,7 @@
               <div class="ci-title">{{ row.title }}</div>
 
               <div v-if="knowledgeForItem(row).length" class="ci-kb">
-                <span class="muted xs">相关知识</span>
+                <span class="muted xs">{{ $t('tasks.relatedKnowledge') }}</span>
                 <button
                   v-for="rec in knowledgeForItem(row).slice(0, 2)"
                   :key="rec.article.id"
@@ -85,12 +85,12 @@
                   {{ rec.article.title }}
                 </button>
                 <span v-if="knowledgeForItem(row).length > 2" class="muted xs">
-                  等 {{ knowledgeForItem(row).length }} 条
+                  {{ $t('tasks.moreArticles', { n: knowledgeForItem(row).length }) }}
                 </span>
               </div>
 
               <div v-if="canEdit" class="ci-choice">
-                <label class="ci-radio" :title="committedSel(row) !== '' ? '已提交，请先撤销再重新选择' : ''">
+                <label class="ci-radio" :title="committedSel(row) !== '' ? $t('tasks.committedTitle') : ''">
                   <input
                     type="radio"
                     :name="`ci_${row.id}`"
@@ -99,9 +99,9 @@
                     :disabled="committedSel(row) !== ''"
                     @change="onSelectChange(row, $event)"
                   />
-                  正常
+                  {{ $t('tasks.itemNormal') }}
                 </label>
-                <label class="ci-radio" :title="committedSel(row) !== '' ? '已提交，请先撤销再重新选择' : ''">
+                <label class="ci-radio" :title="committedSel(row) !== '' ? $t('tasks.committedTitle') : ''">
                   <input
                     type="radio"
                     :name="`ci_${row.id}`"
@@ -110,14 +110,14 @@
                     :disabled="committedSel(row) !== ''"
                     @change="onSelectChange(row, $event)"
                   />
-                  异常
+                  {{ $t('tasks.itemAbnormal') }}
                 </label>
                 <span class="badge" :class="committedCls(row)" style="margin-left: 4px">{{ committedLabel(row) }}</span>
-                <span class="muted xs">已提交后需先撤销，才能重新选择</span>
+                <span class="muted xs">{{ $t('tasks.committedHint') }}</span>
               </div>
               <div v-else class="ci-choice">
                 <span class="badge" :class="row.abnormal ? 'red' : 'green'">
-                  {{ row.abnormal ? '异常' : row.done ? '正常' : '未检查' }}
+                  {{ row.abnormal ? $t('tasks.itemAbnormal') : row.done ? $t('tasks.itemNormal') : $t('tasks.itemUnchecked') }}
                 </span>
               </div>
 
@@ -125,44 +125,44 @@
                 <input
                   v-model="row.result"
                   class="input sm tk-result"
-                  placeholder="填写检查结果/读数，例如：温度 24℃，正常"
+                  :placeholder="$t('tasks.resultPlaceholder')"
                 />
                 <div class="spacer"></div>
-                <button class="btn sm primary" @click="saveNormal(row)">保存</button>
-                <button class="btn sm" @click="clearPending(row)">放弃</button>
+                <button class="btn sm primary" @click="saveNormal(row)">{{ $t('common.save') }}</button>
+                <button class="btn sm" @click="clearPending(row)">{{ $t('tasks.discard') }}</button>
               </div>
               <div v-else-if="!row.abnormal && row.done" class="ci-ok">
-                <span class="badge green">正常</span>
+                <span class="badge green">{{ $t('tasks.itemNormal') }}</span>
                 <span class="small"><span :class="{ nil: (row.result || '—') === '—' }">{{ row.result || '—' }}</span></span>
                 <div v-if="canEdit" class="spacer"></div>
-                <button v-if="canEdit" class="btn sm" @click="resetCommit(row)">撤销提交</button>
+                <button v-if="canEdit" class="btn sm" @click="resetCommit(row)">{{ $t('tasks.resetCommitBtn') }}</button>
               </div>
 
               <div v-if="row.abnormal" class="ci-inc">
-                <span class="badge red">异常</span>
+                <span class="badge red">{{ $t('tasks.itemAbnormal') }}</span>
                 <template v-if="row.incident_id">
                   <a class="btn-link xs" @click="$router.push(`/incidents/${row.incident_id}`)">
-                    {{ itemIncident(row)?.incident_no || '查看故障单' }} 已登记故障
+                    {{ itemIncident(row)?.incident_no || $t('tasks.viewIncident') }} {{ $t('tasks.registeredIncident') }}
                   </a>
                   <span v-if="itemIncident(row)" class="badge" :class="incidentCls(itemIncident(row).status)">
                     {{ incidentLabel(itemIncident(row).status) }}
                   </span>
                   <div v-if="canEdit" class="spacer"></div>
-                  <button v-if="canEdit" class="btn sm" @click="cancelAbnormal(row)">取消异常</button>
+                  <button v-if="canEdit" class="btn sm" @click="cancelAbnormal(row)">{{ $t('tasks.cancelAbnormalBtn') }}</button>
                 </template>
                 <template v-else>
-                  <span class="small">尚未关联故障单</span>
+                  <span class="small">{{ $t('tasks.noIncidentLinked') }}</span>
                   <div class="spacer"></div>
-                  <button v-if="canEdit" class="btn sm" @click="openIncidentForItem(row)">补转故障单</button>
-                  <button v-if="canEdit" class="btn sm" @click="cancelAbnormal(row)">取消异常</button>
+                  <button v-if="canEdit" class="btn sm" @click="openIncidentForItem(row)">{{ $t('tasks.linkIncidentBtn') }}</button>
+                  <button v-if="canEdit" class="btn sm" @click="cancelAbnormal(row)">{{ $t('tasks.cancelAbnormalBtn') }}</button>
                 </template>
               </div>
 
               <div v-if="canEdit && pendingSel[row.id] === 'abnormal'" class="ci-inc">
-                <span class="small">已暂存「异常」，登记故障单后生效</span>
+                <span class="small">{{ $t('tasks.pendingAbnormalHint') }}</span>
                 <div class="spacer"></div>
-                <button class="btn sm primary" @click="openIncidentForItem(row)">登记故障单</button>
-                <button class="btn sm" @click="clearPending(row)">放弃</button>
+                <button class="btn sm primary" @click="openIncidentForItem(row)">{{ $t('tasks.createIncidentBtn') }}</button>
+                <button class="btn sm" @click="clearPending(row)">{{ $t('tasks.discard') }}</button>
               </div>
             </div>
           </div>
@@ -175,32 +175,32 @@
             v-if="canEdit"
             class="btn primary"
             :disabled="!canComplete"
-            :title="canComplete ? '' : '请先完成所有检查项的处置（标记正常或异常，异常项需登记故障单）'"
+            :title="canComplete ? '' : $t('tasks.completeDisabledTitle')"
             @click="completeTask"
-          >完成任务并关单</button>
+          >{{ $t('tasks.completeBtn') }}</button>
         </div>
       </div>
 
       <div class="card mt">
         <div class="card-head">
           <div class="card-title">
-            项目相关知识 <span class="muted xs">本项目与全部项目通用知识；检查项相关知识已就近展示</span>
+            {{ $t('tasks.projectKnowledgeTitle') }} <span class="muted xs">{{ $t('tasks.projectKnowledgeSub') }}</span>
           </div>
-          <a class="btn-link xs" @click="$router.push('/knowledge')">知识库 →</a>
+          <a class="btn-link xs" @click="$router.push('/knowledge')">{{ $t('tasks.kbLink') }}</a>
         </div>
         <div class="card-body tight">
           <div class="kb-ref-list">
             <div v-if="!projectKnowledge.length" class="empty">
-              <div class="big">▦</div>暂无项目相关知识，可在知识库沉淀项目架构与处置经验
+              <div class="big">▦</div>{{ $t('tasks.noProjectKnowledge') }}
             </div>
             <template v-else>
               <div class="kb-thead">
-                <span>编号</span>
-                <span>标题</span>
-                <span>类型</span>
-                <span>标签</span>
-                <span>最近更新</span>
-                <span>作者</span>
+                <span>{{ $t('tasks.colNo') }}</span>
+                <span>{{ $t('tasks.colTitle') }}</span>
+                <span>{{ $t('common.type') }}</span>
+                <span>{{ $t('tasks.colTags') }}</span>
+                <span>{{ $t('tasks.colUpdated') }}</span>
+                <span>{{ $t('tasks.colAuthor') }}</span>
               </div>
               <div v-for="rec in projectKnowledge" :key="rec.article.id" class="kb-ref">
                 <div class="kb-ref-head">
@@ -209,7 +209,7 @@
                   <span class="badge" :class="kbTypeCls(rec.article)">{{ kbTypeLabel(rec.article) }}</span>
                   <span class="kb-tags">
                     <template v-if="(rec.article.tags || []).length">
-                      <span v-for="t in rec.article.tags" :key="t" class="tag">{{ t }}</span>
+                      <span v-for="tg in rec.article.tags" :key="tg" class="tag">{{ tg }}</span>
                     </template>
                     <span v-else class="kb-nil">—</span>
                   </span>
@@ -224,8 +224,8 @@
 
       <div class="card mt">
         <div class="card-head">
-          <div class="card-title">关联故障单</div>
-          <span class="muted xs">由本任务异常项生成</span>
+          <div class="card-title">{{ $t('tasks.linkedIncidentsTitle') }}</div>
+          <span class="muted xs">{{ $t('tasks.linkedIncidentsSub') }}</span>
         </div>
         <div class="card-body tight">
           <el-table
@@ -236,20 +236,20 @@
             @row-click="(row: any) => openIncView(row)"
           >
             <template #empty>
-              <div class="empty"><div class="big">✓</div>本任务暂无关联故障单</div>
+              <div class="empty"><div class="big">✓</div>{{ $t('tasks.noLinkedIncidents') }}</div>
             </template>
             <el-table-column width="50">
               <template #default="{ row }">
                 <span class="badge" :class="levelCls(row.level)">{{ row.level }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="故障单" min-width="220">
+            <el-table-column :label="$t('tasks.colIncident')" min-width="220">
               <template #default="{ row }">
                 <div class="strong">{{ row.title }}</div>
                 <div class="muted xs">{{ row.incident_no }} · {{ fmtTime(row.created_at) }}</div>
               </template>
             </el-table-column>
-            <el-table-column label="状态" width="90" align="right">
+            <el-table-column :label="$t('common.status')" width="90" align="right">
               <template #default="{ row }">
                 <span class="badge" :class="incidentCls(row.status)">{{ incidentLabel(row.status) }}</span>
               </template>
@@ -261,17 +261,17 @@
 
     <el-dialog
       v-model="incidentVisible"
-      :title="incidentMode === 'item' ? '异常项转故障单' : '登记故障单'"
+      :title="incidentMode === 'item' ? $t('tasks.itemToIncidentTitle') : $t('tasks.createIncidentBtn')"
       width="640px"
     >
       <div v-if="incidentMode === 'item'" class="warn-line" style="margin-bottom: 12px">
-        异常项转故障单：{{ currentItem?.title }}，创建后自动回写故障单号；如已现场处置完成，可到故障详情中补充处置并关单。
+        {{ $t('tasks.itemToIncidentHint', { title: currentItem?.title }) }}
       </div>
       <el-form :model="incidentForm" label-width="96px">
-        <el-form-item label="故障标题" required>
-          <el-input v-model="incidentForm.title" placeholder="简要描述现象，例如：核心交易库主从延迟超过 60s" />
+        <el-form-item :label="$t('tasks.incTitle')" required>
+          <el-input v-model="incidentForm.title" :placeholder="$t('tasks.incTitlePlaceholder')" />
         </el-form-item>
-        <el-form-item label="故障等级">
+        <el-form-item :label="$t('tasks.incLevel')">
           <el-radio-group v-model="incidentForm.level">
             <el-radio-button value="P1">P1</el-radio-button>
             <el-radio-button value="P2">P2</el-radio-button>
@@ -279,39 +279,39 @@
             <el-radio-button value="P4">P4</el-radio-button>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="故障归类" required>
-          <el-select v-model="incidentForm.category" placeholder="请选择归类" style="width: 100%">
+        <el-form-item :label="$t('tasks.incCategory')" required>
+          <el-select v-model="incidentForm.category" :placeholder="$t('tasks.incCategoryPlaceholder')" style="width: 100%">
             <el-option v-for="d in meta.dictItems('incident_category')" :key="d.code" :label="d.name" :value="d.code" />
           </el-select>
-          <div class="muted xs" style="width: 100%">同项目 + 同归类才会判定为重复发生</div>
+          <div class="muted xs" style="width: 100%">{{ $t('tasks.dedupeHint') }}</div>
         </el-form-item>
-        <el-form-item label="所属项目">
+        <el-form-item :label="$t('tasks.formProject')">
           <el-select
             v-model="incidentForm.project_id"
             :disabled="incidentMode === 'item'"
             clearable
-            placeholder="不关联项目"
+            :placeholder="$t('tasks.noProject')"
             style="width: 100%"
             @change="onIncidentProjectChange"
           >
-            <el-option label="不关联项目" value="" />
-            <el-option v-for="p in meta.projects" :key="p.id" :label="`${p.name}（${p.code}）`" :value="p.id" />
+            <el-option :label="$t('tasks.noProject')" value="" />
+            <el-option v-for="p in meta.projects" :key="p.id" :label="$t('tasks.nameWithCode', { name: p.name, code: p.code })" :value="p.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="部署环境">
+        <el-form-item :label="$t('tasks.formEnv')">
           <el-select
             v-model="incidentForm.env_code"
             :disabled="incidentMode === 'item' || !incidentEnvOptions.length"
             style="width: 100%"
           >
-            <el-option v-if="!incidentEnvOptions.length" label="不关联项目" value="" />
+            <el-option v-if="!incidentEnvOptions.length" :label="$t('tasks.noProject')" value="" />
             <el-option v-for="code in incidentEnvOptions" :key="code" :label="meta.envLabel(code) || code" :value="code" />
           </el-select>
         </el-form-item>
-        <el-form-item label="影响范围">
-          <el-input v-model="incidentForm.scope" placeholder="例如：核心交易 / 支付链路" />
+        <el-form-item :label="$t('tasks.incScope')">
+          <el-input v-model="incidentForm.scope" :placeholder="$t('tasks.incScopePlaceholder')" />
         </el-form-item>
-        <el-form-item label="标签">
+        <el-form-item :label="$t('tasks.incTags')">
           <el-select
             v-model="incidentForm.tags"
             multiple
@@ -319,50 +319,50 @@
             allow-create
             default-first-option
             :reserve-keyword="false"
-            placeholder="选择或输入标签（回车创建），同标签知识会优先推荐"
+            :placeholder="$t('tasks.incTagsPlaceholder')"
             style="width: 100%"
           >
-            <el-option v-for="t in kbTagOptions" :key="t" :label="t" :value="t" />
+            <el-option v-for="tag in kbTagOptions" :key="tag" :label="tag" :value="tag" />
           </el-select>
         </el-form-item>
-        <el-form-item label="现象描述">
-          <el-input v-model="incidentForm.description" type="textarea" :rows="4" placeholder="补充监控指标、影响用户数、已采取的动作" />
+        <el-form-item :label="$t('tasks.incDesc')">
+          <el-input v-model="incidentForm.description" type="textarea" :rows="4" :placeholder="$t('tasks.incDescPlaceholder')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <button class="btn" @click="incidentVisible = false">取消</button>
+        <button class="btn" @click="incidentVisible = false">{{ $t('common.cancel') }}</button>
         <button class="btn primary" :disabled="saving" @click="submitIncident">
-          {{ incidentMode === 'item' ? '创建并关联检查项' : '创建故障单' }}
+          {{ incidentMode === 'item' ? $t('tasks.createAndLinkBtn') : $t('tasks.createIncidentConfirm') }}
         </button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="handoverVisible" title="转派任务" width="560px">
+    <el-dialog v-model="handoverVisible" :title="$t('tasks.handoverBtn')" width="560px">
       <div class="warn-line" style="margin-bottom: 12px">
-        转派后任务负责人 / 故障处置人立即变更；检查项进度、已填结果与时间线全部保留，接收人在自己的任务与故障列表中继续处理。人员离职、调岗等整体交接请到「基础配置 → 人员档案」办理工作交接。
+        {{ $t('tasks.handoverHint') }}
       </div>
       <div style="margin-bottom: 12px; font-size: 13px">
-        <span class="badge gray">任务</span>
-        {{ task.title }}（{{ task.task_date }}，当前负责人 <span :class="{ nil: (task.assignee?.name || '—') === '—' }">{{ task.assignee?.name || '—' }}</span>）
+        <span class="badge gray">{{ $t('tasks.badgeTask') }}</span>
+        {{ task.title }}{{ $t('tasks.cancelMetaOpen') }}{{ task.task_date }}{{ $t('tasks.handoverOwnerMid') }}<span :class="{ nil: (task.assignee?.name || '—') === '—' }">{{ task.assignee?.name || '—' }}</span>{{ $t('tasks.cancelMetaClose') }}
       </div>
       <el-form label-width="90px">
-        <el-form-item label="接收人" required>
+        <el-form-item :label="$t('tasks.handoverReceiver')" required>
           <el-select v-model="handoverForm.to_user_id" filterable style="width: 100%">
             <el-option
               v-for="u in handoverCandidates"
               :key="u.id"
-              :label="`${u.name} · ${ROLE_LABEL[u.role] || u.role}`"
+              :label="`${u.name} · ${roleLabel(u.role)}`"
               :value="u.id"
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="转派说明" required>
-          <el-input v-model="handoverForm.reason" type="textarea" :rows="2" placeholder="例如：原处置人休假，转派同组同事继续跟进" />
+        <el-form-item :label="$t('tasks.handoverReason')" required>
+          <el-input v-model="handoverForm.reason" type="textarea" :rows="2" :placeholder="$t('tasks.handoverReasonPlaceholder')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <button class="btn" @click="handoverVisible = false">取消</button>
-        <button class="btn primary" :disabled="saving" @click="submitHandover">确认转派</button>
+        <button class="btn" @click="handoverVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="saving" @click="submitHandover">{{ $t('tasks.handoverConfirm') }}</button>
       </template>
     </el-dialog>
 
@@ -373,12 +373,12 @@
     >
       <template #header>
         <div class="kb-dialog-head">
-          <span class="kb-dialog-title">{{ kbView?.title || '知识详情' }}</span>
+          <span class="kb-dialog-title">{{ kbView?.title || $t('tasks.kbDetailTitle') }}</span>
           <span class="badge" :class="kbTypeCls(kbView)">{{ kbTypeLabel(kbView) }}</span>
           <div class="spacer"></div>
           <button
             class="btn sm kb-max-btn"
-            :title="kbViewMax ? '还原' : '加宽（加宽后可按 ESC 还原）'"
+            :title="kbViewMax ? $t('tasks.kbRestore') : $t('tasks.kbMaximize')"
             @click="toggleKbMax"
           >
             <el-icon><component :is="kbViewMax ? 'ScaleToOriginal' : 'FullScreen'" /></el-icon>
@@ -391,43 +391,43 @@
     <el-drawer v-model="incViewVisible" size="620px" :close-on-press-escape="true">
       <template #header>
         <div class="kb-dialog-head">
-          <span class="kb-dialog-title">{{ incView?.title || '故障详情' }}</span>
+          <span class="kb-dialog-title">{{ incView?.title || $t('tasks.incDetailTitle') }}</span>
           <span class="badge" :class="levelCls(incView?.level)">{{ incView?.level || '—' }}</span>
           <span class="badge" :class="incidentCls(incView?.status)">{{ incidentLabel(incView?.status) }}</span>
         </div>
       </template>
       <div v-if="incView" v-loading="incViewLoading" class="inc-drawer-body">
         <div class="info-grid mb">
-          <div><div class="k">故障编号</div><div class="v">{{ incView.incident_no || '—' }}</div></div>
-          <div><div class="k">责任人</div><div class="v">{{ incOwnerNames }}</div></div>
-          <div><div class="k">归类</div><div class="v">{{ meta.dictLabel('incident_category', incView.category) || '—' }}</div></div>
-          <div><div class="k">部署环境</div><div class="v">{{ meta.envLabel(incView.env_code) || incView.env_code || '—' }}</div></div>
-          <div><div class="k">影响范围</div><div class="v"><span :class="{ nil: !incView.scope }">{{ incView.scope || '—' }}</span></div></div>
-          <div><div class="k">创建时间</div><div class="v">{{ fmtTime(incView.created_at) }}</div></div>
-          <div><div class="k">关闭时间</div><div class="v"><span :class="{ nil: !incView.closed_at }">{{ fmtTime(incView.closed_at) || '—' }}</span></div></div>
+          <div><div class="k">{{ $t('tasks.incNo') }}</div><div class="v">{{ incView.incident_no || '—' }}</div></div>
+          <div><div class="k">{{ $t('tasks.incOwner') }}</div><div class="v">{{ incOwnerNames }}</div></div>
+          <div><div class="k">{{ $t('tasks.incCategory') }}</div><div class="v">{{ meta.dictLabel('incident_category', incView.category) || '—' }}</div></div>
+          <div><div class="k">{{ $t('tasks.formEnv') }}</div><div class="v">{{ meta.envLabel(incView.env_code) || incView.env_code || '—' }}</div></div>
+          <div><div class="k">{{ $t('tasks.incScope') }}</div><div class="v"><span :class="{ nil: !incView.scope }">{{ incView.scope || '—' }}</span></div></div>
+          <div><div class="k">{{ $t('common.createdAt') }}</div><div class="v">{{ fmtTime(incView.created_at) }}</div></div>
+          <div><div class="k">{{ $t('tasks.closedTime') }}</div><div class="v"><span :class="{ nil: !incView.closed_at }">{{ fmtTime(incView.closed_at) || '—' }}</span></div></div>
         </div>
         <div v-if="(incView.tags || []).length" class="inc-tags-row">
-          <span class="k" style="margin-right: 8px">标签</span>
-          <span v-for="t in incView.tags" :key="t" class="tag">{{ t }}</span>
+          <span class="k" style="margin-right: 8px">{{ $t('tasks.incTags') }}</span>
+          <span v-for="tg in incView.tags" :key="tg" class="tag">{{ tg }}</span>
         </div>
-        <div class="inc-sec-title">现象描述</div>
+        <div class="inc-sec-title">{{ $t('tasks.incDesc') }}</div>
         <div class="inc-desc"><span :class="{ nil: !incView.description }">{{ incView.description || '—' }}</span></div>
-        <div class="inc-sec-title">处置记录（{{ incViewTimeline.length }} 条）</div>
-        <div v-if="!incViewTimeline.length" class="muted xs">暂无处理记录</div>
+        <div class="inc-sec-title">{{ $t('tasks.timelineTitle', { count: incViewTimeline.length }) }}</div>
+        <div v-if="!incViewTimeline.length" class="muted xs">{{ $t('tasks.noTimeline') }}</div>
         <div v-else class="timeline">
           <div v-for="item in incViewTimeline" :key="item.id" class="tl-item" :class="{ accent: item.event_type === 'note' }">
             <div class="tl-head">
-              <span class="tl-text">{{ item.event_type === 'note' ? '处理记录' : item.event_type === 'handover' ? '转派' : item.event_type === 'owner_sync' ? '责任人调整' : item.event_type }}</span>
+              <span class="tl-text">{{ item.event_type === 'note' ? $t('tasks.tlNote') : item.event_type === 'handover' ? $t('tasks.tlHandover') : item.event_type === 'owner_sync' ? $t('tasks.tlOwnerSync') : item.event_type }}</span>
               <span class="tl-time">{{ fmtTime(item.created_at) }}</span>
             </div>
             <div v-if="item.content" class="tl-text">{{ item.content }}</div>
-            <div class="muted xs">操作人：{{ item.actor_name || '—' }}</div>
+            <div class="muted xs">{{ $t('tasks.tlActor', { name: item.actor_name || '—' }) }}</div>
           </div>
         </div>
       </div>
       <template #footer>
-        <button class="btn" @click="incViewVisible = false">关闭</button>
-        <button class="btn primary" @click="$router.push(`/incidents/${incView?.id}`)">进入完整详情页</button>
+        <button class="btn" @click="incViewVisible = false">{{ $t('common.close') }}</button>
+        <button class="btn primary" @click="$router.push(`/incidents/${incView?.id}`)">{{ $t('tasks.openFullIncident') }}</button>
       </template>
     </el-drawer>
   </div>
@@ -436,14 +436,16 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { incidentApi, taskApi, knowledgeApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { useMetaStore } from '@/stores/meta'
-import { ROLE_LABEL, fmtTime } from '@/utils/format'
+import { statusLabel, roleLabel, fmtTime } from '@/utils/format'
 import MarkdownIt from 'markdown-it'
 import DOMPurify from 'dompurify'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const taskId = route.params.id as string
@@ -483,11 +485,10 @@ const handoverCandidates = computed(() =>
 )
 const footerHint = computed(() => {
   if (canEdit.value) {
-    return `完成条件：${items.value.length} 个检查项全部标记为正常或异常${
-      items.value.some((i) => i.abnormal) ? '，异常项需关联故障单' : ''
-    }`
+    const extra = items.value.some((i) => i.abnormal) ? t('tasks.footerAbnormalSuffix') : ''
+    return `${t('tasks.footerCondition', { count: items.value.length })}${extra}`
   }
-  return task.value.status === 'cancelled' ? '任务已取消，记录不可修改' : '任务已关闭，记录不可修改'
+  return task.value.status === 'cancelled' ? t('tasks.footerCancelled') : t('tasks.footerClosed')
 })
 
 // 所有检查项均已处置（标记结果）且异常项已登记故障单后，才允许关单
@@ -496,11 +497,7 @@ const canComplete = computed(() => {
   return items.value.every((i) => i.done) && items.value.every((i) => !i.abnormal || Boolean(i.incident_id))
 })
 
-const taskLabel = computed(() => {
-  if (task.value.status === 'cancelled') return '已取消'
-  if (task.value.status === 'done') return '已完成'
-  return (progress.value.done || 0) > 0 ? '执行中' : '待执行'
-})
+const taskLabel = computed(() => statusLabel('task', task.value.status))
 const taskCls = computed(() => {
   if (task.value.status === 'cancelled') return 'gray'
   if (task.value.status === 'done') return 'green'
@@ -510,14 +507,15 @@ const taskCls = computed(() => {
 const LEVEL_CLS: Record<string, string> = { P1: 'red', P2: 'amber', P3: 'blue', P4: 'gray' }
 const levelCls = (level?: string) => LEVEL_CLS[level || ''] || 'gray'
 
-const INCIDENT_STATUS: Record<string, [string, string]> = {
-  open: ['待处理', 'gray'],
-  processing: ['处理中', 'blue'],
-  resolved: ['已解决', 'purple'],
-  closed: ['已关闭', 'green']
+// 故障状态文案走 status.incident.*（statusLabel），这里只保留颜色语义
+const INCIDENT_STATUS_CLS: Record<string, string> = {
+  open: 'gray',
+  processing: 'blue',
+  resolved: 'purple',
+  closed: 'green'
 }
-const incidentLabel = (st?: string) => INCIDENT_STATUS[st || '']?.[0] || st || '—'
-const incidentCls = (st?: string) => INCIDENT_STATUS[st || '']?.[1] || 'gray'
+const incidentLabel = (st?: string) => statusLabel('incident', st)
+const incidentCls = (st?: string) => INCIDENT_STATUS_CLS[st || ''] || 'gray'
 
 // 故障登记的标签候选：取本页推荐知识已有的标签
 const kbTagOptions = computed(() => {
@@ -545,19 +543,22 @@ const incidentMap = computed(() => {
   return map
 })
 
-function weekdayCN(date?: string) {
+function weekdayName(date?: string) {
   if (!date) return ''
   const day = new Date(`${date}T00:00:00`).getDay()
-  return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][day] || ''
+  return t(`common.weekdays.${day}`) || ''
 }
 
-const KB_TYPES: Record<string, string> = { project: '项目知识', incident: '故障知识', inspection: '巡检知识' }
+// 知识类型文案走 i18n（tasks.kbType*），未知类型回退到接口返回值
+const KB_TYPES: Record<string, string> = { project: 'tasks.kbTypeProject', incident: 'tasks.kbTypeIncident', inspection: 'tasks.kbTypeInspection' }
 // 与知识库页面一致的类型配色
 const KB_TYPE_CLS: Record<string, string> = { project: 'purple', incident: 'red', inspection: 'blue' }
 // 知识编号：KB-0001（按 ID 四位补零）
 const kbNo = (id: any) => `KB-${String(id || '').padStart(4, '0')}`
 function kbTypeLabel(article: any) {
-  return KB_TYPES[article?.article_type] || article?.type_name || article?.article_type || '知识'
+  const key = KB_TYPES[article?.article_type]
+  if (key) return t(key)
+  return article?.type_name || article?.article_type || t('tasks.kbTypeFallback')
 }
 function kbTypeCls(article: any) {
   return KB_TYPE_CLS[article?.article_type] || 'gray'
@@ -572,7 +573,7 @@ const kbViewHtml = computed(() => DOMPurify.sanitize(md.render(kbView.value?.con
 function toggleKbMax() {
   kbViewMax.value = !kbViewMax.value
   if (kbViewMax.value) {
-    ElMessage({ message: '已加宽，按 ESC 键可还原', type: 'info', duration: 2500 })
+    ElMessage({ message: t('tasks.msgKbMaximized'), type: 'info', duration: 2500 })
   }
 }
 async function openKbView(article: any) {
@@ -608,7 +609,7 @@ const incOwnerNames = computed(() => {
   const inc = incView.value || {}
   const list = (inc.owners || []).map((o: any) => o.name).filter(Boolean)
   if (!list.length && inc.owner?.name) list.push(inc.owner.name)
-  return list.join('、') || '—'
+  return list.join(t('tasks.separator')) || '—'
 })
 const incViewVisible = ref(false)
 const incViewLoading = ref(false)
@@ -681,7 +682,7 @@ function selOf(row: any): string {
   return pendingSel[row.id] ?? committedSel(row)
 }
 function committedLabel(row: any) {
-  return row.abnormal ? '异常' : row.done ? '正常' : '未检查'
+  return row.abnormal ? t('tasks.itemAbnormal') : row.done ? t('tasks.itemNormal') : t('tasks.itemUnchecked')
 }
 function committedCls(row: any) {
   return row.abnormal ? 'red' : row.done ? 'green' : 'gray'
@@ -703,16 +704,16 @@ function syncPendingSel() {
 async function saveNormal(row: any) {
   if (!canEdit.value) return
   if (row.incident_id) {
-    ElMessage.warning('该检查项已关联故障单，请先取消异常')
+    ElMessage.warning(t('tasks.msgAlreadyLinked'))
     return
   }
   try {
     await taskApi.updateItem(taskId, row.id, {
       item_id: row.id,
       abnormal: false,
-      result: row.result || '正常'
+      result: row.result || t('tasks.itemNormal')
     })
-    ElMessage.success('已保存为正常')
+    ElMessage.success(t('tasks.msgSavedNormal'))
     delete pendingSel[row.id]
     await load()
   } catch {
@@ -723,11 +724,9 @@ async function saveNormal(row: any) {
 async function cancelAbnormal(row: any) {
   const linked = Boolean(row.incident_id)
   const ok = await ElMessageBox.confirm(
-    linked
-      ? '将取消异常并删除关联的故障单及其处置记录（不可恢复），该检查项将回到未提交状态。确认取消异常？'
-      : '取消后该检查项将回到未提交（未检查）状态。确认取消异常？',
-    '取消异常',
-    { type: 'warning', confirmButtonText: '确认取消', cancelButtonText: '再想想' }
+    linked ? t('tasks.cancelAbnormalLinked') : t('tasks.cancelAbnormalPlain'),
+    t('tasks.cancelAbnormalTitle'),
+    { type: 'warning', confirmButtonText: t('tasks.confirmCancelAbnormal'), cancelButtonText: t('tasks.thinkAgain') }
   )
     .then(() => true)
     .catch(() => false)
@@ -738,7 +737,7 @@ async function cancelAbnormal(row: any) {
     } else {
       await taskApi.resetItem(taskId, row.id)
     }
-    ElMessage.success(linked ? '已取消异常，关联故障单已删除' : '已取消异常标记')
+    ElMessage.success(linked ? t('tasks.msgAbnormalCancelled') : t('tasks.msgAbnormalFlagCancelled'))
     await load()
   } catch {
     // 接口错误已由请求层提示
@@ -747,16 +746,16 @@ async function cancelAbnormal(row: any) {
 
 async function resetCommit(row: any) {
   const ok = await ElMessageBox.confirm(
-    '撤销后该检查项将回到未检查状态，可重新提交。确认撤销提交？',
-    '撤销提交',
-    { type: 'warning', confirmButtonText: '确认撤销', cancelButtonText: '再想想' }
+    t('tasks.resetCommitConfirm'),
+    t('tasks.resetCommitTitle'),
+    { type: 'warning', confirmButtonText: t('tasks.confirmReset'), cancelButtonText: t('tasks.thinkAgain') }
   )
     .then(() => true)
     .catch(() => false)
   if (!ok) return
   try {
     await taskApi.resetItem(taskId, row.id)
-    ElMessage.success('已撤销提交')
+    ElMessage.success(t('tasks.msgCommitReset'))
     await load()
   } catch {
     // 接口错误已由请求层提示
@@ -767,16 +766,18 @@ async function openIncidentForItem(row: any) {
   await meta.load()
   incidentMode.value = 'item'
   currentItem.value = row
-  incidentForm.title = `${task.value.title} - ${row.title} 异常`
+  incidentForm.title = t('tasks.incidentTitleTemplate', { task: task.value.title, item: row.title })
   incidentForm.level = 'P3'
   incidentForm.category = meta.dictItems('incident_category')[0]?.code || ''
   incidentForm.project_id = task.value.project_id || ''
   incidentForm.env_code = task.value.env_code || 'prod'
   incidentForm.scope = ''
   incidentForm.tags = []
-  incidentForm.description = `来源任务：${task.value.title}（${task.value.task_date}，${
-    task.value.assignee?.name || '—'
-  }）\n检查项：${row.title}\n检查结果：${row.result || '—'}`
+  incidentForm.description = [
+    t('tasks.incDescSource', { task: task.value.title, date: task.value.task_date, assignee: task.value.assignee?.name || '—' }),
+    t('tasks.incDescItem', { item: row.title }),
+    t('tasks.incDescResult', { result: row.result || '—' })
+  ].join('\n')
   incidentVisible.value = true
 }
 
@@ -802,11 +803,11 @@ async function openStandaloneIncident() {
 
 async function submitIncident() {
   if (!incidentForm.title.trim()) {
-    ElMessage.warning('请填写故障标题')
+    ElMessage.warning(t('tasks.msgIncTitleRequired'))
     return
   }
   if (!incidentForm.category) {
-    ElMessage.warning('请选择故障归类')
+    ElMessage.warning(t('tasks.msgIncCategoryRequired'))
     return
   }
   saving.value = true
@@ -818,7 +819,7 @@ async function submitIncident() {
         await taskApi.updateItem(taskId, row.id, {
           item_id: row.id,
           abnormal: true,
-          result: row.result || '异常'
+          result: row.result || t('tasks.itemAbnormal')
         })
       }
       await taskApi.createIncident(taskId, row.id, {
@@ -829,12 +830,12 @@ async function submitIncident() {
         tags: incidentForm.tags,
         description: incidentForm.description
       })
-      ElMessage.success('故障已登记并关联检查项')
+      ElMessage.success(t('tasks.msgIncidentLinked'))
       incidentVisible.value = false
       await load()
     } else {
       const res = await incidentApi.create({ ...incidentForm })
-      ElMessage.success('故障单已创建')
+      ElMessage.success(t('tasks.msgIncidentCreated'))
       incidentVisible.value = false
       router.push(`/incidents/${res.id}`)
     }
@@ -849,26 +850,25 @@ async function completeTask() {
   const missing = items.value.filter((i) => i.required && !i.done).length
   const noIncident = items.value.filter((i) => i.abnormal && !i.incident_id).length
   if (missing || noIncident) {
+    const extra = noIncident ? t('tasks.msgNoIncidentSuffix', { count: noIncident }) : ''
     await ElMessageBox.alert(
-      `当前还有 ${missing} 个检查项未完成${
-        noIncident ? `、${noIncident} 个异常项未转故障单` : ''
-      }，系统将拒绝关单。`,
-      '完成任务并关单',
-      { type: 'warning', confirmButtonText: '知道了' }
+      t('tasks.msgIncomplete', { missing, extra }),
+      t('tasks.completeBtn'),
+      { type: 'warning', confirmButtonText: t('tasks.knownBtn') }
     ).catch(() => undefined)
     return
   }
   const ok = await ElMessageBox.confirm(
-    `确认 ${items.value.length} 个检查项均已完成？关单后记录不可修改。`,
-    '完成任务并关单',
-    { type: 'warning', confirmButtonText: '确认关单', cancelButtonText: '再想想' }
+    t('tasks.msgCompleteConfirm', { count: items.value.length }),
+    t('tasks.completeBtn'),
+    { type: 'warning', confirmButtonText: t('tasks.confirmClose'), cancelButtonText: t('tasks.thinkAgain') }
   )
     .then(() => true)
     .catch(() => false)
   if (!ok) return
   try {
     await taskApi.complete(taskId)
-    ElMessage.success('任务已关单')
+    ElMessage.success(t('tasks.msgTaskClosed'))
     await load()
   } catch {
     // 接口错误已由请求层提示
@@ -877,21 +877,21 @@ async function completeTask() {
 
 async function cancelTask() {
   const res = await ElMessageBox.prompt(
-    `任务：${task.value.title}（${task.value.task_date}）\n取消后任务不再计入完成率与漏检统计，且不能恢复；周期巡检任务被取消后不会重新生成。请填写取消原因。`,
-    '取消任务',
+    `${t('tasks.cancelTaskLine1', { title: task.value.title, date: task.value.task_date })}\n${t('tasks.cancelTaskLine2')}`,
+    t('tasks.cancelTaskTitle'),
     {
       inputType: 'textarea',
-      inputPlaceholder: '例如：设备已停用，本次巡检不再需要执行',
-      inputValidator: (v) => Boolean(v && v.trim()) || '取消原因不能为空',
-      confirmButtonText: '确认取消任务',
-      cancelButtonText: '再想想'
+      inputPlaceholder: t('tasks.cancelReasonPlaceholder'),
+      inputValidator: (v) => Boolean(v && v.trim()) || t('tasks.cancelReasonRequired'),
+      confirmButtonText: t('tasks.confirmCancelTask'),
+      cancelButtonText: t('tasks.thinkAgain')
     }
   ).catch(() => null)
   const value = (res as any)?.value
   if (!value) return
   try {
     await taskApi.cancel(taskId, value)
-    ElMessage.success('任务已取消')
+    ElMessage.success(t('tasks.msgTaskCancelled'))
     await load()
   } catch {
     // 接口错误已由请求层提示
@@ -906,17 +906,17 @@ function openHandover() {
 
 async function submitHandover() {
   if (!handoverForm.to_user_id) {
-    ElMessage.warning('请选择接收人')
+    ElMessage.warning(t('tasks.msgReceiverRequired'))
     return
   }
   if (!handoverForm.reason.trim()) {
-    ElMessage.warning('请填写转派说明')
+    ElMessage.warning(t('tasks.msgHandoverReasonRequired'))
     return
   }
   saving.value = true
   try {
     await taskApi.handover(taskId, { ...handoverForm })
-    ElMessage.success('任务已转派')
+    ElMessage.success(t('tasks.msgTaskHandedOver'))
     handoverVisible.value = false
     await load()
   } catch {

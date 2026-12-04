@@ -24,7 +24,7 @@ spec:
     spec:
       containers:
         - name: ops
-          image: registry.example.com/ops/ops:latest   # 替换为你的镜像仓库
+          image: ghcr.io/alxeva/ops:latest   # 替换为你的镜像仓库
           imagePullPolicy: Always
           ports:
             - containerPort: 8080

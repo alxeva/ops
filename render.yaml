@@ -1,0 +1,20 @@
+# Render Blueprint — OPS 演示环境（免费层）
+# 使用：仓库推送到 GitHub 后，在 Render Dashboard → New → Blueprint 选择本仓库，
+# 部署时按提示填入 OPS_DATABASE_DSN（Neon PostgreSQL 连接串，含 sslmode=require）。
+# 详细步骤见 docs/deploy-render-neon.md
+
+services:
+  - type: web
+    name: ops-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: OPS_DATABASE_DRIVER
+        value: postgres
+      - key: OPS_DATABASE_DSN
+        sync: false # 部署时填入 Neon 连接串（敏感信息，不入库）
+      - key: OPS_AUTH_JWT_SECRET
+        generateValue: true
+      - key: OPS_SERVER_TIMEZONE
+        value: Asia/Shanghai

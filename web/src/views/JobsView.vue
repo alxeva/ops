@@ -1,37 +1,37 @@
 <template>
   <div class="page">
     <div class="row mb">
-      <span class="hint">左侧选择任务查看执行计划与最新状态，漏跑或失败会标红；右侧查看该任务的历史记录与错误详情。</span>
+      <span class="hint">{{ $t('system.jobs.hint') }}</span>
       <div class="spacer"></div>
       <div class="field inline">
-        <label>刷新间隔</label>
+        <label>{{ $t('system.jobs.refreshInterval') }}</label>
         <el-select v-model="refreshSec" size="small" style="width: 130px">
           <el-option v-for="o in REFRESH_OPTIONS" :key="o.value" :label="o.label" :value="o.value" />
         </el-select>
       </div>
-      <span v-if="refreshSec > 0" class="muted xs">上次刷新 {{ lastRefresh || '—' }}</span>
+      <span v-if="refreshSec > 0" class="muted xs">{{ $t('system.jobs.lastRefresh', { time: lastRefresh || '—' }) }}</span>
     </div>
 
     <div class="grid g-4 mb">
       <div class="card kpi">
-        <div class="kpi-k">任务类型</div>
+        <div class="kpi-k">{{ $t('system.jobs.jobTypes') }}</div>
         <div class="kpi-v">{{ JOB_TYPES.length }}</div>
-        <div class="kpi-sub">按业务日期调度执行</div>
+        <div class="kpi-sub">{{ $t('system.jobs.jobTypesSub') }}</div>
       </div>
       <div class="card kpi">
-        <div class="kpi-k">最新执行失败</div>
+        <div class="kpi-k">{{ $t('system.jobs.latestFailed') }}</div>
         <div class="kpi-v" :class="{ alert: latestFailed > 0 }">{{ latestFailed }}</div>
-        <div class="kpi-sub">可查看错误并重跑</div>
+        <div class="kpi-sub">{{ $t('system.jobs.latestFailedSub') }}</div>
       </div>
       <div class="card kpi">
-        <div class="kpi-k">待补跑区间</div>
+        <div class="kpi-k">{{ $t('system.jobs.pendingRanges') }}</div>
         <div class="kpi-v">{{ meta?.pending_ranges ?? 0 }}</div>
-        <div class="kpi-sub">数据变更后自动重算</div>
+        <div class="kpi-sub">{{ $t('system.jobs.pendingRangesSub') }}</div>
       </div>
       <div class="card kpi">
-        <div class="kpi-k">最新结算日期</div>
+        <div class="kpi-k">{{ $t('system.jobs.lastSettled') }}</div>
         <div class="kpi-v sm" :class="{ nil: !meta?.last_settled }">{{ meta?.last_settled || '—' }}</div>
-        <div class="kpi-sub">口径版本 {{ meta?.caliber_version ?? '—' }}</div>
+        <div class="kpi-sub">{{ $t('system.jobs.caliberVersion', { version: meta?.caliber_version ?? '—' }) }}</div>
       </div>
     </div>
 
@@ -45,14 +45,14 @@
           @click="selectJob(j.type)"
         >
           <div class="job-item-head">
-            <div class="strong">{{ j.name }}</div>
+            <div class="strong">{{ jobName(j.type) }}</div>
             <span class="badge" :class="statusClass(j.row)">{{ statusText(j.row) }}</span>
           </div>
           <div class="job-item-plan">
-            <span class="muted xs">执行计划</span>
+            <span class="muted xs">{{ $t('system.jobs.schedule') }}</span>
             <span>{{ j.row?.schedule || '—' }}</span>
             <span class="spacer"></span>
-            <span class="muted xs">下次 {{ j.row?.next_run || '—' }}</span>
+            <span class="muted xs">{{ $t('system.jobs.nextRun', { time: j.row?.next_run || '—' }) }}</span>
           </div>
           <div v-if="hasRun(j.row)" class="job-item-meta">
             <span class="mono">{{ j.row.biz_date }}</span>
@@ -61,28 +61,28 @@
             <span class="muted">·</span>
             <span>{{ duration(j.row) }}</span>
             <span class="muted">·</span>
-            <span>{{ j.row.affected_rows }} 行</span>
+            <span>{{ $t('system.jobs.rowsCount', { count: j.row.affected_rows }) }}</span>
           </div>
-          <div v-else class="job-item-meta">尚未执行</div>
+          <div v-else class="job-item-meta">{{ $t('system.jobs.notRun') }}</div>
           <div v-if="j.row?.missed" class="job-item-err">
-            最近一班未按时执行
+            {{ $t('system.jobs.missedTip') }}
           </div>
-          <div v-else-if="j.row?.status === 'failed'" class="job-item-err">{{ j.row.error_msg || '（无错误信息）' }}</div>
+          <div v-else-if="j.row?.status === 'failed'" class="job-item-err">{{ j.row.error_msg || $t('system.jobs.noErrorMsg') }}</div>
         </div>
       </div>
 
       <div class="card job-detail">
         <div class="card-head">
           <div class="card-title">
-            {{ jobName(selectedType) }} · 执行记录
+            {{ jobName(selectedType) }} · {{ $t('system.jobs.records') }}
             <span class="muted xs">{{ selectedLatest?.schedule }}</span>
           </div>
           <div class="row">
             <el-select v-model="recStatus" size="small" style="width: 110px" @change="reloadRecords">
-              <el-option label="全部状态" value="" />
-              <el-option label="成功" value="success" />
-              <el-option label="失败" value="failed" />
-              <el-option label="执行中" value="running" />
+              <el-option :label="$t('system.jobs.allStatus')" value="" />
+              <el-option :label="$t('system.jobs.statusSuccess')" value="success" />
+              <el-option :label="$t('system.jobs.statusFailed')" value="failed" />
+              <el-option :label="$t('system.jobs.statusRunning')" value="running" />
             </el-select>
             <button
               v-if="selectedLatest?.status === 'failed' && auth.isAdmin"
@@ -90,14 +90,14 @@
               :disabled="running"
               @click="rerun(selectedLatest)"
             >
-              重跑最新
+              {{ $t('system.jobs.rerunLatest') }}
             </button>
             <button
               v-if="auth.isAdmin && selectedReplayable"
               class="btn sm"
               @click="openCatchUp"
             >
-              立即补跑
+              {{ $t('system.jobs.catchUpNow') }}
             </button>
           </div>
         </div>
@@ -106,13 +106,13 @@
             <table class="tbl">
               <thead>
                 <tr>
-                  <th style="width: 110px">业务日期</th>
-                  <th style="width: 90px">状态</th>
-                  <th style="width: 70px" class="right">尝试</th>
-                  <th style="width: 90px" class="right">影响行数</th>
-                  <th style="width: 170px">执行时间</th>
-                  <th style="width: 90px" class="right">耗时</th>
-                  <th style="width: 130px" class="right">操作</th>
+                  <th style="width: 110px">{{ $t('system.jobs.bizDate') }}</th>
+                  <th style="width: 90px">{{ $t('common.status') }}</th>
+                  <th style="width: 70px" class="right">{{ $t('system.jobs.attempts') }}</th>
+                  <th style="width: 90px" class="right">{{ $t('system.jobs.affectedRows') }}</th>
+                  <th style="width: 170px">{{ $t('system.jobs.execTime') }}</th>
+                  <th style="width: 90px" class="right">{{ $t('system.jobs.duration') }}</th>
+                  <th style="width: 130px" class="right">{{ $t('common.actions') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -130,27 +130,27 @@
                     <td class="right nowrap"><span :class="{ nil: duration(row) === '—' }">{{ duration(row) }}</span></td>
                     <td class="right nowrap">
                       <button class="btn sm" @click="toggleDetail(row)">
-                        {{ expandedId === row.id ? '收起' : '详情' }}
+                        {{ expandedId === row.id ? $t('common.collapse') : $t('common.detail') }}
                       </button>
-                      <button v-if="row.status === 'failed' && auth.isAdmin" class="btn sm" @click="rerun(row)">重跑</button>
+                      <button v-if="row.status === 'failed' && auth.isAdmin" class="btn sm" @click="rerun(row)">{{ $t('system.jobs.rerun') }}</button>
                     </td>
                   </tr>
                   <tr v-if="expandedId === row.id" class="expand-row">
                     <td colspan="7">
                       <div class="job-expand">
                         <div class="job-expand-meta">
-                          <div><span class="muted xs">任务</span><b>{{ jobName(row.job_type) }}（{{ row.job_type }}）</b></div>
-                          <div><span class="muted xs">业务日期</span><b class="mono">{{ row.biz_date }}</b></div>
-                          <div><span class="muted xs">状态</span><b>第 {{ row.attempt }} 次 · 影响 {{ row.affected_rows }} 行</b></div>
-                          <div><span class="muted xs">耗时</span><b>{{ duration(row) }}<span v-if="row.attempt > 1" class="muted xs">（含重试间隔）</span></b></div>
-                          <div><span class="muted xs">开始时间</span><b class="mono">{{ fmtTime(row.started_at, 'YYYY-MM-DD HH:mm:ss') }}</b></div>
-                          <div><span class="muted xs">结束时间</span><b class="mono">{{ fmtTime(row.finished_at, 'YYYY-MM-DD HH:mm:ss') }}</b></div>
+                          <div><span class="muted xs">{{ $t('system.jobs.task') }}</span><b>{{ $t('system.jobs.typeWithCode', { name: jobName(row.job_type), code: row.job_type }) }}</b></div>
+                          <div><span class="muted xs">{{ $t('system.jobs.bizDate') }}</span><b class="mono">{{ row.biz_date }}</b></div>
+                          <div><span class="muted xs">{{ $t('common.status') }}</span><b>{{ $t('system.jobs.attemptSummary', { n: row.attempt, rows: row.affected_rows }) }}</b></div>
+                          <div><span class="muted xs">{{ $t('system.jobs.duration') }}</span><b>{{ duration(row) }}<span v-if="row.attempt > 1" class="muted xs">{{ $t('system.jobs.withRetryGap') }}</span></b></div>
+                          <div><span class="muted xs">{{ $t('system.jobs.startedAt') }}</span><b class="mono">{{ fmtTime(row.started_at, 'YYYY-MM-DD HH:mm:ss') }}</b></div>
+                          <div><span class="muted xs">{{ $t('system.jobs.finishedAt') }}</span><b class="mono">{{ fmtTime(row.finished_at, 'YYYY-MM-DD HH:mm:ss') }}</b></div>
                         </div>
                         <div class="detail-label">
-                          执行明细
-                          <span class="muted xs">共 {{ row.attempt }} 次尝试，按序号排列</span>
+                          {{ $t('system.jobs.detailLabel') }}
+                          <span class="muted xs">{{ $t('system.jobs.attemptsSummary', { n: row.attempt }) }}</span>
                         </div>
-                        <div v-if="attemptLoading && expandedId === row.id" class="hint sm">加载中…</div>
+                        <div v-if="attemptLoading && expandedId === row.id" class="hint sm">{{ $t('common.loading') }}</div>
                         <div v-else-if="attemptsOf(row).length" class="attempt-list">
                           <div
                             v-for="a in attemptsOf(row)"
@@ -160,64 +160,64 @@
                           >
                             <div class="attempt-head">
                               <span class="badge" :class="a.status === 'failed' ? 'red' : 'green'">
-                                第 {{ a.attempt }} 次 · {{ a.status === 'failed' ? '失败' : '成功' }}
+                                {{ a.status === 'failed' ? $t('system.jobs.attemptFailed', { n: a.attempt }) : $t('system.jobs.attemptSuccess', { n: a.attempt }) }}
                               </span>
                               <span class="muted xs mono">{{ fmtTime(a.started_at, 'YYYY-MM-DD HH:mm:ss') }}</span>
-                              <span class="muted xs">耗时 {{ duration(a) }}</span>
-                              <span class="muted xs">{{ a.affected_rows }} 行</span>
+                              <span class="muted xs">{{ $t('system.jobs.durationWith', { duration: duration(a) }) }}</span>
+                              <span class="muted xs">{{ $t('system.jobs.rowsCount', { count: a.affected_rows }) }}</span>
                             </div>
                             <template v-if="a.status === 'failed'">
-                              <pre class="job-error">{{ a.error_msg || '（无错误信息）' }}</pre>
+                              <pre class="job-error">{{ a.error_msg || $t('system.jobs.noErrorMsg') }}</pre>
                               <pre v-if="a.error_stack" class="job-stack">{{ a.error_stack }}</pre>
                             </template>
-                            <div v-else class="hint sm">执行成功</div>
+                            <div v-else class="hint sm">{{ $t('system.jobs.runSuccess') }}</div>
                           </div>
                         </div>
-                        <div v-else class="empty sm">暂无尝试明细</div>
+                        <div v-else class="empty sm">{{ $t('system.jobs.noAttempts') }}</div>
                       </div>
                     </td>
                   </tr>
                 </template>
                 <tr v-if="!recRows.length">
-                  <td colspan="7"><div class="empty">暂无执行记录</div></td>
+                  <td colspan="7"><div class="empty">{{ $t('system.jobs.emptyRecords') }}</div></td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
         <div v-if="recTotal" class="card-foot pager">
-          <span class="pager-info">共 {{ recTotal }} 条 · 第 {{ recPage }} / {{ recPages }} 页</span>
+          <span class="pager-info">{{ $t('system.pager', { total: recTotal, page: recPage, pages: recPages }) }}</span>
           <span class="spacer"></span>
-          <button class="btn sm" :disabled="recPage <= 1" @click="recPage--; loadRecords()">上一页</button>
-          <button class="btn sm" :disabled="recPage >= recPages" @click="recPage++; loadRecords()">下一页</button>
+          <button class="btn sm" :disabled="recPage <= 1" @click="recPage--; loadRecords()">{{ $t('system.prevPage') }}</button>
+          <button class="btn sm" :disabled="recPage >= recPages" @click="recPage++; loadRecords()">{{ $t('system.nextPage') }}</button>
         </div>
       </div>
     </div>
 
-    <el-dialog v-model="catchUpVisible" :title="`立即补跑 · ${jobName(catchUpForm.jobType)}`" width="560px">
+    <el-dialog v-model="catchUpVisible" :title="$t('system.jobs.catchUpTitle', { name: jobName(catchUpForm.jobType) })" width="560px">
       <div class="field">
-        <label>任务</label>
+        <label>{{ $t('system.jobs.task') }}</label>
         <div class="catchup-task">
           <b>{{ jobName(catchUpForm.jobType) }}</b>
           <span class="muted xs">{{ catchUpForm.jobType }}</span>
         </div>
       </div>
       <div class="field">
-        <label>计划日期<span class="req">*</span></label>
+        <label>{{ $t('system.jobs.planDate') }}<span class="req">*</span></label>
         <el-date-picker
           v-model="catchUpForm.date"
           type="date"
           value-format="YYYY-MM-DD"
-          placeholder="选择计划日期"
+          :placeholder="$t('system.jobs.planDatePlaceholder')"
           style="width: 100%"
           :clearable="false"
           :disabled-date="catchUpDisabledDate"
         />
       </div>
-      <div class="hint">按业务日期逐日执行；已成功执行过的日期会自动跳过，失败记录会重新执行。</div>
+      <div class="hint">{{ $t('system.jobs.catchUpHint') }}</div>
       <template #footer>
-        <button class="btn" @click="catchUpVisible = false">取消</button>
-        <button class="btn primary" :disabled="running" @click="doCatchUp">{{ running ? '执行中…' : '开始补跑' }}</button>
+        <button class="btn" @click="catchUpVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="running" @click="doCatchUp">{{ running ? $t('system.jobs.running') : $t('system.jobs.startCatchUp') }}</button>
       </template>
     </el-dialog>
   </div>
@@ -226,20 +226,23 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { analyticsApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { fmtTime } from '@/utils/format'
 
+const { t } = useI18n()
 const auth = useAuthStore()
 
-const JOB_TYPES: { type: string; name: string; replayable?: boolean }[] = [
-  { type: 'duty_materialize', name: '当班物化' },
-  { type: 'duty_refresh', name: '当班高频刷新', replayable: false },
-  { type: 'task_generate', name: '巡检任务生成' },
-  { type: 'report_settle', name: '报表日统计' },
-  { type: 'kpi_settle', name: 'KPI 周期统计' },
-  { type: 'stat_reconcile', name: '统计对账' }
+// 任务类型清单：展示文案统一走 system.jobs.types.* 文案
+const JOB_TYPES: { type: string; replayable?: boolean }[] = [
+  { type: 'duty_materialize' },
+  { type: 'duty_refresh', replayable: false },
+  { type: 'task_generate' },
+  { type: 'report_settle' },
+  { type: 'kpi_settle' },
+  { type: 'stat_reconcile' }
 ]
 const selectedReplayable = computed(
   () => JOB_TYPES.find((j) => j.type === selectedType.value)?.replayable !== false
@@ -256,14 +259,15 @@ const jobCards = computed(() => JOB_TYPES.map((j) => ({ ...j, row: latest.value[
 
 const meta = ref<any>(null)
 
-const REFRESH_OPTIONS = [
-  { label: '不自动刷新', value: 0 },
-  { label: '5 秒', value: 5 },
-  { label: '10 秒', value: 10 },
-  { label: '30 秒', value: 30 },
-  { label: '1 分钟', value: 60 },
-  { label: '5 分钟', value: 300 }
-]
+// 刷新间隔选项：label 随语言变化，用 computed 保持响应
+const REFRESH_OPTIONS = computed(() => [
+  { label: t('system.jobs.refreshOff'), value: 0 },
+  { label: t('system.jobs.refresh5s'), value: 5 },
+  { label: t('system.jobs.refresh10s'), value: 10 },
+  { label: t('system.jobs.refresh30s'), value: 30 },
+  { label: t('system.jobs.refresh1m'), value: 60 },
+  { label: t('system.jobs.refresh5m'), value: 300 }
+])
 const refreshSec = ref(0)
 const lastRefresh = ref('')
 let refreshTimer: number | undefined
@@ -309,7 +313,10 @@ const catchUpForm = reactive<{ jobType: string; date: string }>({
 })
 
 function jobName(type: string) {
-  return JOB_TYPES.find((j) => j.type === type)?.name || type
+  if (!type) return ''
+  const key = `system.jobs.types.${type}`
+  const text = t(key)
+  return text === key ? type : text
 }
 
 function hasRun(row: any) {
@@ -317,10 +324,10 @@ function hasRun(row: any) {
 }
 
 function statusText(row: any) {
-  if (row?.missed) return '漏跑'
-  if (!hasRun(row)) return '从未执行'
-  if (row.status === 'running') return '执行中'
-  return row.status === 'failed' ? '失败' : '成功'
+  if (row?.missed) return t('system.jobs.statusMissed')
+  if (!hasRun(row)) return t('system.jobs.statusNever')
+  if (row.status === 'running') return t('system.jobs.statusRunning')
+  return row.status === 'failed' ? t('system.jobs.statusFailed') : t('system.jobs.statusSuccess')
 }
 
 function statusClass(row: any) {
@@ -451,7 +458,7 @@ async function loadAttempts(row: any) {
 
 async function rerun(row: any) {
   if (!auth.isAdmin) {
-    ElMessage.warning('仅管理员可重跑任务')
+    ElMessage.warning(t('system.jobs.adminOnlyRerun'))
     return
   }
   running.value = true
@@ -460,7 +467,7 @@ async function rerun(row: any) {
     // 而不是最新执行记录的日期，两者可能错开一天
     const date = row.expected_biz_date || row.biz_date
     await analyticsApi.runJob({ job_type: row.job_type, from: date, to: date })
-    ElMessage.success('重跑完成')
+    ElMessage.success(t('system.jobs.rerunDone'))
   } finally {
     running.value = false
     attempts.value = {}
@@ -470,7 +477,7 @@ async function rerun(row: any) {
 
 function openCatchUp() {
   if (!selectedReplayable.value) {
-    ElMessage.warning('该任务由系统自动运行，不支持手动补跑')
+    ElMessage.warning(t('system.jobs.noManualCatchUp'))
     return
   }
   catchUpForm.jobType = selectedType.value
@@ -497,12 +504,15 @@ function catchUpDisabledDate(d: Date) {
 // 漏跑卡片提示：展示该班的计划执行时刻
 function missedPlanText(row: any): string {
   const schedule = row?.schedule || ''
-  return `计划日期 ${dayjs().format('YYYY-MM-DD')} ${schedule ? schedule.replace(/^每日\s*/, '') : ''}`.trim()
+  return t('system.jobs.missedPlan', {
+    date: dayjs().format('YYYY-MM-DD'),
+    schedule: schedule ? schedule.replace(/^每日\s*/, '') : ''
+  }).trim()
 }
 
 async function doCatchUp() {
   if (!catchUpForm.date) {
-    ElMessage.warning('请选择计划日期')
+    ElMessage.warning(t('system.jobs.planDateRequired'))
     return
   }
   running.value = true
@@ -515,7 +525,7 @@ async function doCatchUp() {
       from: bizDate,
       to: bizDate
     })
-    ElMessage.success('补跑完成')
+    ElMessage.success(t('system.jobs.catchUpDone'))
     catchUpVisible.value = false
   } finally {
     running.value = false

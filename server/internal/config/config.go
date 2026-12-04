@@ -44,32 +44,47 @@ const defaultConfigFile = "configs/config.yaml"
 // DefaultJWTSecret 已知的不安全默认密钥，生产启动时必须替换。
 const DefaultJWTSecret = "ops-dev-secret-please-change"
 
-// 配置键与命令行参数名
+// EnvPrefix 环境变量前缀：键 server.addr → OPS_SERVER_ADDR，database.dsn → OPS_DATABASE_DSN。
+const EnvPrefix = "OPS"
+
+// 配置键与命令行参数名（键统一使用连字符风格，与 configs/config.example.yaml 一致）
 var flagBindings = map[string]string{
-	"server.addr":        "addr",
-	"server.web_url":     "web-url",
-	"server.cors_origin": "cors-origin",
-	"server.timezone":    "tz",
-	"server.debug":       "debug",
-	"database.driver":    "db-driver",
-	"database.dsn":       "db-dsn",
-	"database.user":      "db-user",
-	"database.password":  "db-password",
-	"database.log-sql":   "db-log-sql",
-	"database.max_open":  "db-max-open",
-	"database.max_idle":  "db-max-idle",
-	"auth.jwt_secret":      "jwt-secret",
-	"auth.webhook_secret":  "webhook-secret",
-	"auth.token_hours":     "token-hours",
-	"log.dir":            "log-dir",
-	"log.level":          "log-level",
-	"log.keep_days":      "log-keep-days",
+	"server.addr":           "addr",
+	"server.web-url":        "web-url",
+	"server.cors-origin":    "cors-origin",
+	"server.timezone":       "tz",
+	"server.debug":          "debug",
+	"database.driver":       "db-driver",
+	"database.dsn":          "db-dsn",
+	"database.user":         "db-user",
+	"database.password":     "db-password",
+	"database.log-sql":      "db-log-sql",
+	"database.max-open":     "db-max-open",
+	"database.max-idle":     "db-max-idle",
+	"auth.jwt-secret":       "jwt-secret",
+	"auth.webhook-secret":   "webhook-secret",
+	"auth.token-hours":      "token-hours",
+	"log.dir":               "log-dir",
+	"log.level":             "log-level",
+	"log.keep-days":         "log-keep-days",
 }
 
-// Load 强制读取固定路径的配置文件，并允许命令行参数覆盖其中的值。
+// Load 加载配置。优先级：命令行参数 < OPS_ 环境变量 < 配置文件 < 默认值。
+// 配置文件可选：云端部署可只通过环境变量提供配置（此时 File 为空）。
 func Load(fs *flag.FlagSet) (*Config, error) {
 	v := viper.New()
 	setDefaults(v)
+	// 云端部署支持：OPS_ 前缀环境变量，键中的 "." 与 "-" 均映射为 "_"
+	// （如 auth.jwt-secret → OPS_AUTH_JWT_SECRET）
+	v.SetEnvPrefix(EnvPrefix)
+	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_", "-", "_"))
+	v.AutomaticEnv()
+	// PaaS（如 Render）通过 PORT 指定监听端口
+	if os.Getenv("OPS_SERVER_ADDR") == "" {
+		if port := os.Getenv("PORT"); port != "" {
+			v.SetDefault("server.addr", "0.0.0.0:"+port)
+		}
+	}
 	if fs != nil {
 		// 仅覆盖命令行中显式指定的参数；未指定的仍使用配置文件值
 		fs.Visit(func(f *flag.Flag) {
@@ -86,13 +101,13 @@ func Load(fs *flag.FlagSet) (*Config, error) {
 		})
 	}
 
-	path, err := configFilePath()
-	if err != nil {
-		return nil, err
-	}
-	v.SetConfigFile(path)
-	if err := v.ReadInConfig(); err != nil {
-		return nil, fmt.Errorf("读取配置文件 %s: %w", path, err)
+	// 配置文件可选：找不到时跳过，靠默认值 + 环境变量 + 命令行参数运行
+	path, _ := configFilePath()
+	if path != "" {
+		v.SetConfigFile(path)
+		if err := v.ReadInConfig(); err != nil {
+			return nil, fmt.Errorf("读取配置文件 %s: %w", path, err)
+		}
 	}
 
 	cfg := &Config{
@@ -144,8 +159,8 @@ func configFilePath() (string, error) {
 
 func setDefaults(v *viper.Viper) {
 	v.SetDefault("server.addr", ":8080")
-	v.SetDefault("server.web_url", "http://localhost:5173")
-	v.SetDefault("server.cors_origin", "*")
+	v.SetDefault("server.web-url", "http://localhost:5173")
+	v.SetDefault("server.cors-origin", "*")
 	v.SetDefault("server.timezone", "Asia/Shanghai")
 	v.SetDefault("server.debug", false)
 	v.SetDefault("database.driver", "mysql") // mysql | postgres
@@ -154,15 +169,15 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("database.max-open", 10)              // 连接池上限
 	v.SetDefault("database.max-idle", 5)               // 最大空闲连接
 	v.SetDefault("database.conn-max-lifetime", 3600)   // 连接最长存活（秒）
-	v.SetDefault("database.conn-max-idle-time", 600)   // 空闲连接回收（秒）
+	v.SetDefault("database.conn-max-idle-time", 600)   // 空闲连接回收时间（秒）
 	v.SetDefault("database.dial-timeout", 5)           // 连接建立超时（秒）
 	v.SetDefault("database.read-timeout", 60)          // 单次查询读超时（秒），报表类慢查询按需调大
 	v.SetDefault("database.write-timeout", 15)         // 写超时（秒）
-	v.SetDefault("auth.jwt_secret", "ops-dev-secret-please-change")
-	v.SetDefault("auth.token_hours", 8)
+	v.SetDefault("auth.jwt-secret", "ops-dev-secret-please-change")
+	v.SetDefault("auth.token-hours", 8)
 	v.SetDefault("log.dir", "logs")
 	v.SetDefault("log.level.root", "info")
-	v.SetDefault("log.keep_days", 30)
+	v.SetDefault("log.keep-days", 30)
 }
 
 // logLevels 读取“包路径前缀 → 级别”的映射，未配置 root 时默认 info。

@@ -2,65 +2,65 @@
   <div class="page">
     <div class="card mb">
       <div class="card-head">
-        <div class="card-title">分析范围</div>
-        <span class="muted xs">项目与时间窗口共同决定统计口径</span>
+        <div class="card-title">{{ $t('dashboard.analysisScope') }}</div>
+        <span class="muted xs">{{ $t('dashboard.scopeHint') }}</span>
       </div>
       <div class="card-body">
         <div class="row" style="gap: 12px; align-items: flex-end; flex-wrap: nowrap">
           <div>
-            <div class="xs muted" style="margin-bottom: 4px">项目</div>
-            <el-select v-model="projectId" placeholder="全部项目" clearable filterable style="width: 220px" @change="onFilterChange">
+            <div class="xs muted" style="margin-bottom: 4px">{{ $t('dashboard.colProject') }}</div>
+            <el-select v-model="projectId" :placeholder="$t('dashboard.allProjects')" clearable filterable style="width: 220px" @change="onFilterChange">
               <el-option v-for="p in meta.projects" :key="p.id" :label="p.name" :value="p.id" />
             </el-select>
           </div>
           <div>
-            <div class="xs muted" style="margin-bottom: 4px">时间范围</div>
+            <div class="xs muted" style="margin-bottom: 4px">{{ $t('dashboard.timeRange') }}</div>
             <el-select v-model="win" style="width: 132px" @change="onFilterChange">
               <el-option v-for="o in WINDOWS" :key="o.value" :label="o.label" :value="o.value" />
             </el-select>
           </div>
         </div>
         <div class="hint mt-s">
-          归因取自故障关单结论；同项目 + 同故障归类的故障归为一组，"反复发生"指 30 天内累计 3 次及以上。
+          {{ $t('dashboard.attributionHint') }}
         </div>
       </div>
     </div>
 
     <div class="grid g-3">
       <div class="card kpi">
-        <div class="kpi-label">故障单数（{{ winLabel }}）</div>
-        <div class="kpi-value">{{ data?.total || 0 }}<small>单</small></div>
-        <div class="kpi-sub">其中未闭合 {{ data?.open_count || 0 }} 单</div>
+        <div class="kpi-label">{{ $t('dashboard.incidentCount', { window: winLabel }) }}</div>
+        <div class="kpi-value">{{ data?.total || 0 }}<small>{{ $t('dashboard.unitTicket') }}</small></div>
+        <div class="kpi-sub">{{ $t('dashboard.openCountSub', { count: data?.open_count || 0 }) }}</div>
       </div>
       <div class="card kpi">
-        <div class="kpi-label">运维责任占比</div>
+        <div class="kpi-label">{{ $t('dashboard.opsRate') }}</div>
         <div class="kpi-value" :class="{ alert: (data?.ops_count || 0) > 0 }">
           {{ opsRate }}<small>%</small>
         </div>
-        <div class="kpi-sub">{{ data?.ops_count || 0 }} / {{ data?.total || 0 }} 单归因为运维责任</div>
+        <div class="kpi-sub">{{ $t('dashboard.opsRateSub', { ops: data?.ops_count || 0, total: data?.total || 0 }) }}</div>
       </div>
       <div class="card kpi">
-        <div class="kpi-label">重复故障组</div>
-        <div class="kpi-value">{{ repeats.length }}<small>组</small></div>
-        <div class="kpi-sub">30 天内 3 次及以上 {{ data?.recurring_groups || 0 }} 组</div>
+        <div class="kpi-label">{{ $t('dashboard.repeatedGroups') }}</div>
+        <div class="kpi-value">{{ repeats.length }}<small>{{ $t('dashboard.unitGroup') }}</small></div>
+        <div class="kpi-sub">{{ $t('dashboard.repeatedSub', { count: data?.recurring_groups || 0 }) }}</div>
       </div>
     </div>
 
     <div class="grid g-2 mt">
       <div class="card">
         <div class="card-head">
-          <div class="card-title">归因分布</div>
-          <span class="muted xs">共 {{ data?.total || 0 }} 单</span>
+          <div class="card-title">{{ $t('dashboard.attrDistribution') }}</div>
+          <span class="muted xs">{{ $t('dashboard.totalTickets', { count: data?.total || 0 }) }}</span>
         </div>
         <div class="card-body tight">
           <div class="tbl-wrap">
             <table class="tbl">
               <thead>
                 <tr>
-                  <th>归因结论</th>
-                  <th class="num">数量</th>
-                  <th>占比</th>
-                  <th class="num">比例</th>
+                  <th>{{ $t('dashboard.colAttrConclusion') }}</th>
+                  <th class="num">{{ $t('dashboard.colCount') }}</th>
+                  <th>{{ $t('dashboard.colShare') }}</th>
+                  <th class="num">{{ $t('dashboard.colPercent') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -68,7 +68,7 @@
                   <td>
                     <div class="tbl-cell">
                       <span class="strong">{{ a.name }}</span>
-                      <span v-if="a.ops" class="badge red">运维责任</span>
+                      <span v-if="a.ops" class="badge red">{{ $t('dashboard.opsResponsible') }}</span>
                     </div>
                   </td>
                   <td class="num">{{ a.count }}</td>
@@ -78,7 +78,7 @@
                   <td class="num muted">{{ Math.round(a.percent) }}%</td>
                 </tr>
                 <tr v-if="!(data?.attribution_stats || []).length">
-                  <td colspan="4"><div class="empty"><div class="big">◌</div>当前筛选下没有归因数据</div></td>
+                  <td colspan="4"><div class="empty"><div class="big">◌</div>{{ $t('dashboard.noAttrData') }}</div></td>
                 </tr>
               </tbody>
             </table>
@@ -88,15 +88,15 @@
 
       <div class="card">
         <div class="card-head">
-          <div class="card-title">处置建议</div>
-          <a class="btn-link xs" @click="$router.push('/improvements')">改进计划 →</a>
+          <div class="card-title">{{ $t('dashboard.suggestions') }}</div>
+          <a class="btn-link xs" @click="$router.push('/improvements')">{{ $t('dashboard.improvementPlanLink') }}</a>
         </div>
         <div class="card-body">
           <div class="hint" style="line-height: 1.9">
-            · 运维责任类归因（变更、配置、巡检监控、容量）应在本周内形成改进项，并由管理员审批后执行；<br />
-            · 同一项目、同一归类故障 30 天内出现 3 次及以上即判定为反复发生，需回看前一次改进是否验证通过；<br />
-            · 归因由关单人在关闭故障时填写，管理员发现偏差可在故障详情中修订；<br />
-            · 非运维责任归因（代码、厂商、硬件）需推动研发或供应商闭环，并保留证据。
+            {{ $t('dashboard.suggestion1') }}<br />
+            {{ $t('dashboard.suggestion2') }}<br />
+            {{ $t('dashboard.suggestion3') }}<br />
+            {{ $t('dashboard.suggestion4') }}
           </div>
         </div>
       </div>
@@ -104,21 +104,21 @@
 
     <div class="card mt">
       <div class="card-head">
-        <div class="card-title">重复故障明细</div>
-        <span class="muted xs">按发生次数排序，点击行查看该组全部故障单</span>
+        <div class="card-title">{{ $t('dashboard.repeatDetail') }}</div>
+        <span class="muted xs">{{ $t('dashboard.repeatHint') }}</span>
       </div>
       <div class="card-body tight">
         <div class="tbl-wrap" v-loading="loading">
           <table class="tbl">
             <thead>
               <tr>
-                <th>故障归类</th>
-                <th class="num">次数</th>
-                <th>发生区间</th>
-                <th>平均间隔</th>
-                <th>最近归因</th>
-                <th>判定</th>
-                <th class="right">当前状态</th>
+                <th>{{ $t('dashboard.colIncidentCategory') }}</th>
+                <th class="num">{{ $t('dashboard.colTimes') }}</th>
+                <th>{{ $t('dashboard.colRange') }}</th>
+                <th>{{ $t('dashboard.colAvgGap') }}</th>
+                <th>{{ $t('dashboard.colLatestAttr') }}</th>
+                <th>{{ $t('dashboard.colVerdict') }}</th>
+                <th class="right">{{ $t('dashboard.colCurrentStatus') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -127,74 +127,78 @@
                   <div class="tbl-cell stack">
                     <div class="strong">{{ g.category_name || g.category }}</div>
                     <div class="muted xs">
-                      {{ g.project_name || '未关联项目' }} · 最近：<span :class="{ nil: (g.recent_title || '—') === '—' }">{{ g.recent_title || '—' }}</span> · <span :class="{ nil: (g.recent_code || '—') === '—' }">{{ g.recent_code || '—' }}</span>
+                      {{ g.project_name || $t('dashboard.noProject') }} · {{ $t('dashboard.recentLabel') }}<span :class="{ nil: (g.recent_title || '—') === '—' }">{{ g.recent_title || '—' }}</span> · <span :class="{ nil: (g.recent_code || '—') === '—' }">{{ g.recent_code || '—' }}</span>
                     </div>
                   </div>
                 </td>
-                <td class="num strong" style="white-space: nowrap">{{ g.total }} 次</td>
+                <td class="num strong" style="white-space: nowrap">{{ $t('dashboard.timesCount', { count: g.total }) }}</td>
                 <td class="xs">
                   <div class="tbl-cell">{{ fmtTime(g.first_at, 'MM-DD') }} → {{ fmtTime(g.last_at, 'MM-DD') }}</div>
                 </td>
                 <td class="xs">
                   <div class="tbl-cell" style="white-space: nowrap">
-                    <span :class="{ nil: !g.avg_gap_days }">{{ g.avg_gap_days ? g.avg_gap_days + ' 天/次' : '—' }}</span>
+                    <span :class="{ nil: !g.avg_gap_days }">{{ g.avg_gap_days ? $t('dashboard.daysPerOccurrence', { count: g.avg_gap_days }) : '—' }}</span>
                   </div>
                 </td>
                 <td>
                   <div class="tbl-cell">
                     <span :class="{ nil: (g.latest_attr_name || '—') === '—' }">{{ g.latest_attr_name || '—' }}</span>
-                    <span v-if="g.ops_responsible" class="badge red">运维</span>
+                    <span v-if="g.ops_responsible" class="badge red">{{ $t('dashboard.opsShort') }}</span>
                   </div>
                 </td>
                 <td>
                   <div class="tbl-cell">
-                    <span v-if="g.recurring" class="badge amber">反复发生</span>
-                    <span v-else class="badge gray">未达阈值</span>
+                    <span v-if="g.recurring" class="badge amber">{{ $t('dashboard.recurring') }}</span>
+                    <span v-else class="badge gray">{{ $t('dashboard.belowThreshold') }}</span>
                   </div>
                 </td>
                 <td class="right">
                   <div class="tbl-cell end">
-                    <span v-if="g.open_count" class="badge blue">未闭合 {{ g.open_count }}</span>
-                    <span v-else class="badge green">均已关闭</span>
+                    <span v-if="g.open_count" class="badge blue">{{ $t('dashboard.openCountBadge', { count: g.open_count }) }}</span>
+                    <span v-else class="badge green">{{ $t('dashboard.allClosed') }}</span>
                   </div>
                 </td>
               </tr>
               <tr v-if="!repeats.length">
-                <td colspan="7"><div class="empty"><div class="big">◌</div>窗口内没有重复发生的故障</div></td>
+                <td colspan="7"><div class="empty"><div class="big">◌</div>{{ $t('dashboard.noRepeats') }}</div></td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
       <div v-if="repeats.length" class="card-foot pager">
-        <span class="pager-info">共 {{ repeats.length }} 条 · 第 {{ page }} / {{ totalPages }} 页</span>
+        <span class="pager-info">{{ $t('dashboard.pagerInfo', { total: repeats.length, page, pages: totalPages }) }}</span>
         <span class="spacer"></span>
-        <button class="btn sm" :disabled="page <= 1" @click="step(-1)">上一页</button>
-        <button class="btn sm" :disabled="page >= totalPages" @click="step(1)">下一页</button>
+        <button class="btn sm" :disabled="page <= 1" @click="step(-1)">{{ $t('dashboard.prevPage') }}</button>
+        <button class="btn sm" :disabled="page >= totalPages" @click="step(1)">{{ $t('dashboard.nextPage') }}</button>
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="`${active?.category_name || ''}（${active?.total || 0} 次）`" width="860px">
+    <el-dialog
+      v-model="dialogVisible"
+      :title="$t('dashboard.groupDialogTitle', { name: active?.category_name || '', count: active?.total || 0 })"
+      width="860px"
+    >
       <template v-if="active">
         <div class="detail-meta mb">
-          <span>{{ active.project_name || '未关联项目' }}</span>
-          <span>故障归类：{{ active.category_name || active.category }}</span>
-          <span>首次 {{ fmtTime(active.first_at) }}</span>
-          <span>最近 {{ fmtTime(active.last_at) }}</span>
-          <span>平均间隔 <span :class="{ nil: !active.avg_gap_days }">{{ active.avg_gap_days ? active.avg_gap_days + ' 天' : '—' }}</span></span>
-          <span>最近归因 <span :class="{ nil: (active.latest_attr_name || '—') === '—' }">{{ active.latest_attr_name || '—' }}</span></span>
+          <span>{{ active.project_name || $t('dashboard.noProject') }}</span>
+          <span>{{ $t('dashboard.metaCategory') }}{{ active.category_name || active.category }}</span>
+          <span>{{ $t('dashboard.metaFirst', { time: fmtTime(active.first_at) }) }}</span>
+          <span>{{ $t('dashboard.metaLast', { time: fmtTime(active.last_at) }) }}</span>
+          <span>{{ $t('dashboard.colAvgGap') }} <span :class="{ nil: !active.avg_gap_days }">{{ active.avg_gap_days ? $t('dashboard.gapDays', { count: active.avg_gap_days }) : '—' }}</span></span>
+          <span>{{ $t('dashboard.colLatestAttr') }} <span :class="{ nil: (active.latest_attr_name || '—') === '—' }">{{ active.latest_attr_name || '—' }}</span></span>
         </div>
         <div class="tbl-wrap">
           <table class="tbl">
             <thead>
               <tr>
-                <th>编号</th>
-                <th>故障标题</th>
-                <th>级别</th>
-                <th>发生时间</th>
-                <th>归因</th>
-                <th>状态</th>
-                <th class="right">操作</th>
+                <th>{{ $t('dashboard.colNo') }}</th>
+                <th>{{ $t('dashboard.incidentTitle') }}</th>
+                <th>{{ $t('dashboard.colGrade') }}</th>
+                <th>{{ $t('dashboard.colOccurredAt') }}</th>
+                <th>{{ $t('dashboard.colAttribution') }}</th>
+                <th>{{ $t('common.status') }}</th>
+                <th class="right">{{ $t('common.actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -206,7 +210,7 @@
                 <td class="xs"><span :class="{ nil: (inc.attribution_name || '—') === '—' }">{{ inc.attribution_name || '—' }}</span></td>
                 <td><span class="badge" :class="statusBadge(inc.status)">{{ statusLabel(inc.status) }}</span></td>
                 <td class="right">
-                  <button class="btn sm" @click="goDetail(inc.id)">详情</button>
+                  <button class="btn sm" @click="goDetail(inc.id)">{{ $t('common.detail') }}</button>
                 </td>
               </tr>
             </tbody>
@@ -214,7 +218,7 @@
         </div>
       </template>
       <template #footer>
-        <button class="btn" @click="dialogVisible = false">关闭</button>
+        <button class="btn" @click="dialogVisible = false">{{ $t('common.close') }}</button>
       </template>
     </el-dialog>
   </div>
@@ -223,19 +227,22 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { analyticsApi } from '@/api'
 import { useMetaStore } from '@/stores/meta'
-import { fmtTime } from '@/utils/format'
+import { fmtTime, statusLabel } from '@/utils/format'
 
-const WINDOWS = [
-  { value: '30', label: '近 30 天' },
-  { value: '90', label: '近 90 天' },
-  { value: '180', label: '近 180 天' },
-  { value: 'all', label: '全部时间' }
-]
-
+const { t } = useI18n()
 const router = useRouter()
 const meta = useMetaStore()
+
+// 时间窗口选项文案走 i18n
+const WINDOWS = computed(() => [
+  { value: '30', label: t('dashboard.last30') },
+  { value: '90', label: t('dashboard.last90') },
+  { value: '180', label: t('dashboard.last180') },
+  { value: 'all', label: t('dashboard.allTime') }
+])
 
 const win = ref('90')
 const projectId = ref<number | string>('')
@@ -245,7 +252,7 @@ const page = ref(1)
 const dialogVisible = ref(false)
 const active = ref<any>(null)
 
-const winLabel = computed(() => (win.value === 'all' ? '全部时间' : `近 ${win.value} 天`))
+const winLabel = computed(() => (win.value === 'all' ? t('dashboard.allTime') : t('dashboard.lastNDays', { days: win.value })))
 const opsRate = computed(() => {
   const total = data.value?.total || 0
   if (!total) return 0
@@ -289,9 +296,9 @@ function goDetail(id: string) {
   router.push(`/incidents/${id}`)
 }
 
+// 等级/状态 badge 只保留颜色语义，文案走 status.incident
 const levelBadge = (level: string) => ({ P1: 'red', P2: 'amber', P3: 'blue', P4: 'gray' } as Record<string, string>)[level] || 'gray'
 const statusBadge = (status: string) => ({ open: 'gray', processing: 'blue', resolved: 'purple', closed: 'green' } as Record<string, string>)[status] || 'gray'
-const statusLabel = (status: string) => ({ open: '待处理', processing: '处理中', resolved: '已解决', closed: '已关闭', reopened: '已重开' } as Record<string, string>)[status] || status
 
 onMounted(async () => {
   // 与原型一致：默认全部项目 + 近 90 天，不沿用上次的筛选。

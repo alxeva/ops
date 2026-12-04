@@ -1,7 +1,18 @@
 # OPS — 运维值班与故障管理平台
 
+> 简体中文 | [English](README.en.md)
+
 > 面向中小运维团队的值班管理、故障闭环与考核统计一体化平台。
 > Go (Gin + sqlx) + Vue 3 (Element Plus + ECharts)，支持 MySQL / PostgreSQL。
+
+## 在线体验
+
+<!-- 部署后将下方占位地址替换为 Render 实际分配的地址，如 https://ops-demo-xxxx.onrender.com -->
+
+- **体验地址**：<暂未部署，部署后在此填写>
+- **管理员账号**：`admin` / `admin123`（内置演示数据）
+- 登录后可在右上角切换界面语言（简体中文 / English / 日本語 / 한국어 / Español）
+- 免费托管实例 15 分钟无访问会休眠，首次访问需等待约 1 分钟冷启动，属正常现象
 
 ## 功能特性
 
@@ -14,6 +25,7 @@
 - **后台任务调度**：按业务日期调度的定时任务（T+1 结算、对账、清理），分布式锁 + 租约续期，失败自动重试，漏跑自愈补跑，执行记录与尝试明细可视
 - **仪表盘**：值班台、趋势、归属分析、KPI 详情与走势
 - **告警接入**：Webhook + JWT 签名 Token，自动建单
+- **多语言**：界面与后端错误信息支持简体中文 / English / 日本語 / 한국어 / Español，顶栏一键切换
 
 ## 技术栈
 
@@ -23,6 +35,35 @@
 | 前端 | Vue 3、TypeScript、Vite、Element Plus、ECharts、Pinia、dayjs |
 | 数据库 | MySQL 8 或 PostgreSQL 14+ |
 | 部署 | 单二进制（后端托管前端静态资源）或 Docker / Kubernetes |
+
+## Docker 快速部署
+
+已发布镜像（`ghcr.io/alxeva/ops:latest`，amd64/arm64），无需本地构建：
+
+```bash
+# 1. 创建容器网络（容器间按名称互访）
+docker network create ops-net
+
+# 2. 启动 MySQL（已有数据库可跳过；密码示例请换成自己的）
+docker run -d --name ops-mysql --network ops-net \
+  -e MYSQL_ROOT_PASSWORD=请替换root密码 \
+  -e MYSQL_DATABASE=ops -e MYSQL_USER=ops -e MYSQL_PASSWORD=请替换应用密码 \
+  -v ops-mysql-data:/var/lib/mysql \
+  --restart unless-stopped mysql:8.4 \
+  --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+
+# 3. 启动 OPS（JWT 密钥用 openssl rand -hex 24 生成）
+docker run -d --name ops-app --network ops-net -p 8080:8080 \
+  -e OPS_DATABASE_DRIVER=mysql \
+  -e OPS_DATABASE_DSN="ops:请替换应用密码@tcp(ops-mysql:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local" \
+  -e OPS_AUTH_JWT_SECRET=请替换为openssl生成的强随机密钥 \
+  -v ops-data:/app/server/data -v ops-logs:/app/server/logs \
+  --restart unless-stopped ghcr.io/alxeva/ops:latest
+```
+
+完成后访问 `http://localhost:8080`，默认管理员 `admin / admin123`，**首次登录请立即修改密码**。数据持久化在 named volumes 中，`docker rm` 不丢数据（`docker volume rm` 才会清除）。
+
+> 使用 PostgreSQL：将第 2 步替换为 `postgres:16`（`-e POSTGRES_DB=ops -e POSTGRES_USER=ops -e POSTGRES_PASSWORD=...`），第 3 步改为 `-e OPS_DATABASE_DRIVER=postgres -e OPS_DATABASE_DSN="postgres://ops:密码@ops-postgres:5432/ops?sslmode=disable"`。
 
 ## 快速开始
 
@@ -56,11 +97,22 @@ npm run dev   # http://localhost:5173，/api 已代理到 127.0.0.1:8080
 cd server && npm --prefix ../web run build
 go build -trimpath -ldflags="-s -w" -o ops ./cmd/api
 
-# Docker（前端构建 + 后端编译在同一镜像内完成）
+# Docker Compose 一键部署（应用 + MySQL 8，含数据卷与健康检查）
+cp .env.example .env   # 编辑 JWT_SECRET（openssl rand -hex 24 生成）与 MySQL 密码
+docker compose up -d --build
+
+# Docker（仅构建镜像，前端构建 + 后端编译在同一镜像内完成）
 docker build -t ops:latest .
+
+# Linux 服务器：交叉编译单二进制并打包（默认 amd64，arm64 可选）
+./build-linux.sh
+# 产物 build/ops-linux-amd64.tar.gz：上传解压后填写 server/configs/config.yaml，
+# cd server && ./ops 启动
 ```
 
-Kubernetes 部署参考 `docker/` 下的示例清单。
+> Windows 本地构建使用 [build-local.ps1](build-local.ps1)。
+
+Kubernetes 部署参考 `docker/` 下的示例清单；免费云端演示环境（Render + Neon）部署步骤见 [`docs/deploy-render-neon.md`](docs/deploy-render-neon.md)。
 
 ## 项目结构
 
@@ -84,7 +136,15 @@ docker/                 K8s 部署示例
 
 服务按固定路径查找配置文件（工作目录或可执行文件目录下的 `configs/config.yaml`），命令行参数可覆盖任意项（`--db-dsn`、`--jwt-secret`、`--log-level` 等）。完整字段见 [`server/configs/config.example.yaml`](server/configs/config.example.yaml)。
 
+配置优先级：命令行参数 > `OPS_` 前缀环境变量（如 `OPS_DATABASE_DSN`） > 配置文件 > 默认值。Docker 镜像内置了数据库相关的环境变量默认值（见 Dockerfile `ENV` 段），运行时可直接 `-e` 覆盖；配置文件在容器/云端部署中可省略。
+
 > 真实配置包含数据库凭据与签名密钥，已被 `.gitignore` 排除，请勿提交。
+
+## 多语言
+
+前端基于 vue-i18n，语言文件位于 `web/src/i18n/locales/groups/`（按业务域分组，每种语言一份）；默认跟随浏览器语言，可在顶栏手动切换，选择持久化到 localStorage。
+
+后端错误信息按请求头 `X-Language`（其次 `Accept-Language`）返回对应语言，译文目录在 `server/internal/pkg/i18n/catalog/`，键为中文源文案。
 
 ## 后台任务
 
@@ -104,3 +164,11 @@ docker/                 K8s 部署示例
 ## License
 
 [MIT](LICENSE)
+
+## 支持这个项目
+
+如果 OPS 对你的团队有帮助，欢迎请作者喝杯咖啡 ☕
+
+<p align="center">
+  <img src="docs/sponsor/donate.jpg" alt="支付宝收款码" width="240" />
+</p>

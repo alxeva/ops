@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"ops-server/internal/pkg/apperr"
+	"ops-server/internal/pkg/i18n"
 	"ops-server/internal/pkg/logger"
 )
 
@@ -46,9 +47,13 @@ func Fail(c *gin.Context, err error) {
 			"code":       ae.Code,
 		}).Errorf("请求处理失败: %v", err)
 	}
+	lang := c.GetString("lang")
+	if lang == "" {
+		lang = i18n.ZhCN
+	}
 	c.AbortWithStatusJSON(ae.HTTP, Body{
 		Code:      ae.Code,
-		Message:   ae.Message,
+		Message:   i18n.T(lang, ae.Message),
 		Details:   ae.Details,
 		RequestID: requestID(c),
 	})

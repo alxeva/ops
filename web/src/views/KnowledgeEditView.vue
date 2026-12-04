@@ -4,81 +4,81 @@
       <div class="card-head">
         <div class="card-title">
           {{ headTitle }}
-          <span v-if="editing && !editingDraft" class="badge gray">保存草稿不影响已发布内容</span>
+          <span v-if="editing && !editingDraft" class="badge gray">{{ $t('knowledge.draftSafeBadge') }}</span>
         </div>
         <div class="btn-row">
-          <button class="btn sm" @click="cancel">取消</button>
-          <button class="btn sm" :disabled="saving" @click="submit(false)">保存草稿</button>
-          <button class="btn sm primary" :disabled="saving" @click="publish">发布</button>
+          <button class="btn sm" @click="cancel">{{ $t('common.cancel') }}</button>
+          <button class="btn sm" :disabled="saving" @click="submit(false)">{{ $t('knowledge.saveDraft') }}</button>
+          <button class="btn sm primary" :disabled="saving" @click="publish">{{ $t('knowledge.publish') }}</button>
         </div>
       </div>
       <div class="card-body">
         <div class="form-grid">
           <label class="field">
-            <span>类型<span class="req">*</span></span>
+            <span>{{ $t('common.type') }}<span class="req">*</span></span>
             <select v-model="form.article_type" class="select" @change="onTypeChange">
               <option v-for="(label, code) in KB_TYPES" :key="code" :value="code">{{ label }}</option>
             </select>
           </label>
           <label class="field">
-            <span>标题<span class="req">*</span></span>
-            <input v-model="form.title" class="input" placeholder="例如：核心交易系统巡检与应急手册" />
+            <span>{{ $t('knowledge.title') }}<span class="req">*</span></span>
+            <input v-model="form.title" class="input" :placeholder="$t('knowledge.titlePlaceholder')" />
           </label>
           <div class="field">
-            <span>标签</span>
+            <span>{{ $t('knowledge.tags') }}</span>
             <div class="tag-input">
               <span v-for="(t, idx) in form.tags" :key="t" class="tag-input-chip">
-                {{ t }}<button type="button" class="tag-x" title="移除" @click="removeTag(idx)">×</button>
+                {{ t }}<button type="button" class="tag-x" :title="$t('knowledge.removeTag')" @click="removeTag(idx)">×</button>
               </span>
               <input
                 v-model="tagDraft"
                 class="tag-input-el"
-                placeholder="输入后回车添加"
+                :placeholder="$t('knowledge.tagInputPlaceholder')"
                 @keydown="onTagKeydown"
                 @blur="addTag"
               />
             </div>
-            <div class="hint mt-s">回车或逗号添加，点击 × 删除，最多 10 个</div>
+            <div class="hint mt-s">{{ $t('knowledge.tagHint') }}</div>
           </div>
           <label class="field">
-            <span>关联项目</span>
+            <span>{{ $t('knowledge.linkProject') }}</span>
             <select v-model="form.project_id" class="select">
-              <option value="">全部项目（所有项目适用）</option>
+              <option value="">{{ $t('knowledge.allProjectsScope') }}</option>
               <option v-for="p in meta.projects" :key="p.id" :value="String(p.id)">{{ p.name }}</option>
             </select>
           </label>
           <label v-if="form.article_type === 'incident'" class="field">
-            <span>关联故障归类<span class="req">*</span></span>
+            <span>{{ $t('knowledge.linkCategory') }}<span class="req">*</span></span>
             <select v-model="form.category" class="select">
-              <option value="">请选择故障归类</option>
+              <option value="">{{ $t('knowledge.selectCategory') }}</option>
               <option v-for="d in meta.dictItems('incident_category')" :key="d.code" :value="d.code">{{ d.name }}</option>
             </select>
-            <div class="hint mt-s">处置同归类故障时，会自动带出本条知识</div>
+            <div class="hint mt-s">{{ $t('knowledge.categoryHint') }}</div>
           </label>
           <label v-if="form.article_type === 'inspection'" class="field">
-            <span>巡检模板<span class="req">*</span></span>
+            <span>{{ $t('knowledge.inspectionTemplate') }}<span class="req">*</span></span>
             <select v-model="form.template_id" class="select" @change="form.template_item_id = ''">
-              <option value="">请选择巡检模板</option>
+              <option value="">{{ $t('knowledge.selectTemplate') }}</option>
               <option v-for="t in templates" :key="t.id" :value="String(t.id)">{{ t.name }}</option>
             </select>
           </label>
           <label v-if="form.article_type === 'inspection'" class="field">
-            <span>关联巡检条目<span class="req">*</span></span>
+            <span>{{ $t('knowledge.linkItem') }}<span class="req">*</span></span>
             <select v-model="form.template_item_id" class="select" :disabled="!form.template_id">
-              <option value="">请选择巡检条目</option>
+              <option value="">{{ $t('knowledge.selectItem') }}</option>
               <option v-for="it in currentItems" :key="it.id" :value="String(it.id)">{{ it.title }}</option>
             </select>
-            <div class="hint mt-s">仅可选择当前巡检模板下的条目；执行该条目时自动展示本条知识</div>
+            <div class="hint mt-s">{{ $t('knowledge.itemHint') }}</div>
           </label>
         </div>
 
         <div class="field">
-          <span>正文<span class="req">*</span></span>
-          <MarkdownEditor v-model="form.content" placeholder="用 Markdown 记录步骤、判断依据、常见坑与处置经验" />
-          <div class="hint mt-s">支持 Markdown（标题、列表、代码、链接、图片）；图片会压缩后随正文保存在本地。</div>
+          <span>{{ $t('knowledge.content') }}<span class="req">*</span></span>
+          <MarkdownEditor v-model="form.content" :placeholder="$t('knowledge.editorPlaceholder')" />
+          <div class="hint mt-s">{{ $t('knowledge.markdownHint') }}</div>
         </div>
 
-        <div class="hint">保存草稿仅自己可见，不会影响其他同事看到的已发布内容；发布后才正式生效并生成版本快照。</div>
+        <div class="hint">{{ $t('knowledge.saveDraftHint') }}</div>
       </div>
     </div>
   </div>
@@ -86,6 +86,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { knowledgeApi, templateApi } from '@/api'
@@ -94,6 +95,7 @@ import MarkdownEditor from '@/components/MarkdownEditor.vue'
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const meta = useMetaStore()
 const loading = ref(false)
 const saving = ref(false)
@@ -103,7 +105,12 @@ const originTitle = ref('')
 const templates = ref<any[]>([])
 const tagDraft = ref('')
 
-const KB_TYPES: Record<string, string> = { project: '项目知识', incident: '故障知识', inspection: '巡检知识' }
+// 知识类型展示名走 i18n
+const KB_TYPES = computed<Record<string, string>>(() => ({
+  project: t('knowledge.typeProject'),
+  incident: t('knowledge.typeIncident'),
+  inspection: t('knowledge.typeInspection')
+}))
 
 const form = reactive<any>({
   id: '',
@@ -128,8 +135,8 @@ function templateIdOfItem(itemId: string) {
 }
 
 const headTitle = computed(() => {
-  if (!editing.value) return '新建知识条目'
-  return (editingDraft.value ? '编辑草稿 · ' : '编辑知识 · ') + originTitle.value
+  if (!editing.value) return t('knowledge.newEntry')
+  return editingDraft.value ? t('knowledge.editDraftTitle', { title: originTitle.value }) : t('knowledge.editEntryTitle', { title: originTitle.value })
 })
 
 function addTag() {
@@ -218,19 +225,19 @@ function cancel() {
 
 function validate() {
   if (editing.value && !form.id) {
-    ElMessage.warning('知识信息未加载完成，请返回后重试')
+    ElMessage.warning(t('knowledge.notLoadedWarn'))
     return false
   }
   if (!form.title.trim()) {
-    ElMessage.warning('请填写知识标题')
+    ElMessage.warning(t('knowledge.titleRequired'))
     return false
   }
   if (!form.content.trim()) {
-    ElMessage.warning('请填写正文内容')
+    ElMessage.warning(t('knowledge.contentRequired'))
     return false
   }
   if (form.article_type === 'incident' && !form.category) {
-    ElMessage.warning('故障处置知识请选择故障归类')
+    ElMessage.warning(t('knowledge.categoryRequired'))
     return false
   }
   return true
@@ -255,9 +262,9 @@ async function submit(publishAfter: boolean, note = '') {
     const id = res?.id || form.id
     if (publishAfter) {
       await knowledgeApi.publish(id, note)
-      ElMessage.success('已发布，所有同事现在都能看到')
+      ElMessage.success(t('knowledge.publishedAll'))
     } else {
-      ElMessage.success('草稿已保存，仅你自己可见')
+      ElMessage.success(t('knowledge.draftSaved'))
     }
     router.push(`/knowledge/${id}`)
   } finally {
@@ -268,13 +275,13 @@ async function submit(publishAfter: boolean, note = '') {
 async function publish() {
   if (!validate()) return
   const res = await ElMessageBox.prompt(
-    '发布后将立即对所有同事可见，并生成版本快照。可填写本次发布说明：',
-    '发布知识条目',
+    t('knowledge.publishPrompt'),
+    t('knowledge.publishTitle'),
     {
       inputType: 'textarea',
-      inputPlaceholder: '例如：补充主从延迟排查步骤（可选）',
-      confirmButtonText: '确认发布',
-      cancelButtonText: '取消'
+      inputPlaceholder: t('knowledge.publishNotePlaceholder'),
+      confirmButtonText: t('knowledge.confirmPublish'),
+      cancelButtonText: t('common.cancel')
     }
   ).catch(() => null)
   if (!res) return

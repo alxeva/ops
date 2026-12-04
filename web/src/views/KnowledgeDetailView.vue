@@ -8,36 +8,36 @@
             <span class="badge" :class="KB_TYPE_CLS[article.article_type] || 'gray'">
               {{ KB_TYPES[article.article_type] || article.article_type }}
             </span>
-            <span v-if="isDraft" class="badge amber">草稿</span>
+            <span v-if="isDraft" class="badge amber">{{ $t('status.kb.draft') }}</span>
           </div>
           <div class="btn-row">
-            <button class="btn sm" @click="router.push('/knowledge')">返回列表</button>
+            <button class="btn sm" @click="router.push('/knowledge')">{{ $t('knowledge.backToList') }}</button>
             <button class="btn sm primary" @click="router.push(`/knowledge/${article.id}/edit`)">{{ editLabel }}</button>
-            <button v-if="canDelete" class="btn sm danger" @click="remove">删除</button>
+            <button v-if="canDelete" class="btn sm danger" @click="remove">{{ $t('common.delete') }}</button>
           </div>
         </div>
         <div class="card-body">
-          <div v-if="isDraft" class="kb-banner amber mb">这是你的草稿，仅你可见。发布后其他同事才能看到与引用。</div>
+          <div v-if="isDraft" class="kb-banner amber mb">{{ $t('knowledge.draftBanner') }}</div>
           <div v-else-if="draft" class="kb-banner blue mb">
-            你有未发布的修改（{{ fmtTime(draft.updated_at) }}），下方展示的仍是已发布版本。
+            {{ $t('knowledge.unpublishedBanner', { time: fmtTime(draft.updated_at) }) }}
             <div class="spacer"></div>
-            <button class="btn sm" @click="router.push(`/knowledge/${article.id}/edit`)">继续编辑</button>
+            <button class="btn sm" @click="router.push(`/knowledge/${article.id}/edit`)">{{ $t('knowledge.continueEdit') }}</button>
           </div>
           <div class="detail-meta mb">
-            <span>创建：{{ fmtTime(createdAt) }} · <span :class="{ nil: (article.author?.name || '—') === '—' }">{{ article.author?.name || '—' }}</span></span>
-            <span>更新：{{ fmtTime(article.updated_at) }}</span>
-            <span>版本：v{{ versions.length }}</span>
+            <span>{{ $t('knowledge.createdLabel') }}{{ fmtTime(createdAt) }} · <span :class="{ nil: (article.author?.name || '—') === '—' }">{{ article.author?.name || '—' }}</span></span>
+            <span>{{ $t('knowledge.updatedLabel') }}{{ fmtTime(article.updated_at) }}</span>
+            <span>{{ $t('knowledge.versionLabel') }}v{{ versions.length }}</span>
           </div>
           <div class="mb">
             <template v-if="article.project_name">
-              <a class="link" @click="router.push(`/projects/${article.project_id}`)">项目：{{ article.project_name }}</a>
+              <a class="link" @click="router.push(`/projects/${article.project_id}`)">{{ $t('knowledge.projectColon', { name: article.project_name }) }}</a>
             </template>
-            <span v-else class="badge gray">全部项目</span>
+            <span v-else class="badge gray">{{ $t('knowledge.allProjects') }}</span>
             <template v-if="article.article_type === 'incident' && categoryName">
-              &emsp;<span class="badge red">归类：{{ categoryName }}</span>
+              &emsp;<span class="badge red">{{ $t('knowledge.categoryOf', { name: categoryName }) }}</span>
             </template>
             <template v-if="article.template_item_id">
-              &emsp;<a class="link" @click="router.push('/templates')">巡检条目 #{{ article.template_item_id }}</a>
+              &emsp;<a class="link" @click="router.push('/templates')">{{ $t('knowledge.inspectionItemNo', { no: article.template_item_id }) }}</a>
             </template>
           </div>
           <div class="mb">
@@ -49,25 +49,25 @@
 
       <div class="card mt">
         <div class="card-head">
-          <div class="card-title">修改历史</div>
+          <div class="card-title">{{ $t('knowledge.revisionHistory') }}</div>
         </div>
-        <el-table :data="versions" empty-text="草稿发布后会生成首个版本快照" style="width: 100%">
-          <el-table-column label="版本" width="60">
+        <el-table :data="versions" :empty-text="$t('knowledge.revisionsEmpty')" style="width: 100%">
+          <el-table-column :label="$t('knowledge.colVersion')" width="60">
             <template #default="{ row }">v{{ row.version_no }}</template>
           </el-table-column>
-          <el-table-column label="时间" width="150">
+          <el-table-column :label="$t('common.time')" width="150">
             <template #default="{ row }"><span class="xs">{{ fmtTime(row.created_at) }}</span></template>
           </el-table-column>
-          <el-table-column label="修改人" width="100">
+          <el-table-column :label="$t('knowledge.colRevisor')" width="100">
             <template #default="{ row }"><span class="xs"><span :class="{ nil: (row.actor_name || '—') === '—' }">{{ row.actor_name || '—' }}</span></span></template>
           </el-table-column>
-          <el-table-column label="说明" min-width="220">
+          <el-table-column :label="$t('knowledge.colSummary')" min-width="220">
             <template #default="{ row }"><span class="xs">{{ row.summary || '' }}</span></template>
           </el-table-column>
-          <el-table-column label="操作" width="180">
+          <el-table-column :label="$t('common.actions')" width="180">
             <template #default="{ row }">
-              <button class="btn-link xs" @click="openSnapshot(row)">查看快照</button>
-              <button v-if="canRestore" class="btn-link xs" @click="restore(row)">恢复此版本</button>
+              <button class="btn-link xs" @click="openSnapshot(row)">{{ $t('knowledge.viewSnapshot') }}</button>
+              <button v-if="canRestore" class="btn-link xs" @click="restore(row)">{{ $t('knowledge.restoreVersion') }}</button>
             </template>
           </el-table-column>
         </el-table>
@@ -91,8 +91,8 @@
 
     <div v-else-if="!loading" class="card">
       <div class="card-body">
-        <div class="empty">知识条目不存在或尚未发布</div>
-        <div class="tc mt"><button class="btn" @click="router.push('/knowledge')">返回知识库</button></div>
+        <div class="empty">{{ $t('knowledge.notFound') }}</div>
+        <div class="tc mt"><button class="btn" @click="router.push('/knowledge')">{{ $t('knowledge.backToKb') }}</button></div>
       </div>
     </div>
   </div>
@@ -100,6 +100,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import MarkdownIt from 'markdown-it'
@@ -111,6 +112,7 @@ import { fmtTime } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const articleId = route.params.id as string
 const auth = useAuthStore()
 const meta = useMetaStore()
@@ -119,7 +121,12 @@ const loading = ref(false)
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true })
 
-const KB_TYPES: Record<string, string> = { project: '项目知识', incident: '故障知识', inspection: '巡检知识' }
+// 知识类型展示名走 i18n
+const KB_TYPES = computed<Record<string, string>>(() => ({
+  project: t('knowledge.typeProject'),
+  incident: t('knowledge.typeIncident'),
+  inspection: t('knowledge.typeInspection')
+}))
 const KB_TYPE_CLS: Record<string, string> = { project: 'purple', incident: 'red', inspection: 'blue' }
 
 const article = computed(() => detail.value?.article || {})
@@ -128,7 +135,7 @@ const versions = computed<any[]>(() => detail.value?.versions || [])
 const isDraft = computed(() => article.value.status === 'draft')
 const isAuthor = computed(() => Boolean(article.value.author?.id && String(article.value.author.id) === String(auth.user?.id)))
 const createdAt = computed(() => article.value.created_at || versions.value[versions.value.length - 1]?.created_at)
-const editLabel = computed(() => (isDraft.value ? '继续编辑草稿' : isAuthor.value ? '编辑' : '参与编辑'))
+const editLabel = computed(() => (isDraft.value ? t('knowledge.continueDraft') : isAuthor.value ? t('common.edit') : t('knowledge.contributeEdit')))
 const canDelete = computed(() => auth.isManager)
 const canRestore = computed(() => !isDraft.value && (auth.isManager || isAuthor.value))
 const categoryName = computed(() => article.value.category_name || meta.dictLabel('incident_category', article.value.category) || '')
@@ -137,7 +144,7 @@ const rendered = computed(() => DOMPurify.sanitize(md.render(article.value.conte
 const snapshotVisible = ref(false)
 const snapshot = ref<any>(null)
 const snapshotTitle = computed(() =>
-  snapshot.value ? `v${snapshot.value.version_no} 快照 · ${fmtTime(snapshot.value.created_at)}` : '版本快照'
+  snapshot.value ? t('knowledge.snapshotTitle', { no: snapshot.value.version_no, time: fmtTime(snapshot.value.created_at) }) : t('knowledge.snapshotDefault')
 )
 const snapshotHtml = computed(() => DOMPurify.sanitize(md.render(snapshot.value?.content || '')))
 const snapshotTags = computed(() => parseTags(snapshot.value?.tags))
@@ -168,15 +175,15 @@ async function load() {
 async function restore(v: any) {
   try {
     await ElMessageBox.confirm(
-      `将把当前内容另存为新版本，并把正文恢复为 v${v.version_no} 的快照。恢复后如需再回退，仍可在修改历史中找到当前版本。确认恢复？`,
-      '恢复历史版本',
-      { type: 'warning', confirmButtonText: `恢复 v${v.version_no}` }
+      t('knowledge.restoreConfirm', { no: v.version_no }),
+      t('knowledge.restoreTitle'),
+      { type: 'warning', confirmButtonText: t('knowledge.restoreConfirmBtn', { no: v.version_no }) }
     )
   } catch {
     return
   }
   await knowledgeApi.restore(article.value.id, v.version_no)
-  ElMessage.success(`已恢复至 v${v.version_no}`)
+  ElMessage.success(t('knowledge.restoredTo', { no: v.version_no }))
   await load()
 }
 
@@ -187,15 +194,15 @@ function openSnapshot(v: any) {
 
 async function remove() {
   try {
-    await ElMessageBox.confirm(`删除「${article.value.title}」后不可恢复，确认删除？`, isDraft.value ? '删除草稿' : '删除知识条目', {
+    await ElMessageBox.confirm(t('knowledge.deleteConfirm', { title: article.value.title }), isDraft.value ? t('knowledge.deleteDraftTitle') : t('knowledge.deleteEntryTitle'), {
       type: 'warning',
-      confirmButtonText: '删除'
+      confirmButtonText: t('common.delete')
     })
   } catch {
     return
   }
   await knowledgeApi.remove(article.value.id)
-  ElMessage.success('已删除')
+  ElMessage.success(t('common.deleteSuccess'))
   router.push('/knowledge')
 }
 

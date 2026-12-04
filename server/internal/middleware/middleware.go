@@ -59,7 +59,7 @@ func CORS(origin string) gin.HandlerFunc {
 		}
 		c.Header("Access-Control-Allow-Origin", allow)
 		c.Header("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
-		c.Header("Access-Control-Allow-Headers", "Authorization,Content-Type,X-Ops-Token,X-Request-Id")
+		c.Header("Access-Control-Allow-Headers", "Authorization,Content-Type,X-Language,X-Ops-Token,X-Request-Id")
 		c.Header("Access-Control-Expose-Headers", "X-Request-Id")
 		if allow != "*" {
 			c.Header("Access-Control-Allow-Credentials", "true")

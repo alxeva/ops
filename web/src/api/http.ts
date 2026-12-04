@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import { LOCALE_KEY, i18n } from '@/i18n'
 
 export const TOKEN_KEY = 'ops_token'
 
@@ -11,6 +12,9 @@ http.interceptors.request.use((config) => {
     config.headers = config.headers || {}
     config.headers.Authorization = `Bearer ${token}`
   }
+  // 后端按此头返回对应语言的错误信息
+  config.headers = config.headers || {}
+  config.headers['X-Language'] = localStorage.getItem(LOCALE_KEY) || i18n.global.locale.value
   return config
 })
 
@@ -18,14 +22,16 @@ http.interceptors.response.use(
   (res) => {
     const body = res.data
     if (body && typeof body.code === 'number' && body.code !== 0) {
-      showError(body.message || '请求失败')
-      return Promise.reject(new Error(body.message || '请求失败'))
+      showError(body.message || i18n.global.t('common.requestFailed'))
+      return Promise.reject(new Error(body.message || i18n.global.t('common.requestFailed')))
     }
     return body ? body.data : null
   },
   (error) => {
     const status = error.response?.status
-    const message = error.response?.data?.message || (status ? `请求失败（${status}）` : '网络异常，请稍后重试')
+    const message =
+      error.response?.data?.message ||
+      (status ? i18n.global.t('common.requestFailedWithStatus', { status }) : i18n.global.t('common.networkError'))
     // 记录失败详情并用后端返回的 X-Request-Id 与后端日志对照
     console.error(
       `[http] ${(error.config?.method || 'get').toUpperCase()} ${error.config?.url || ''} 失败`,

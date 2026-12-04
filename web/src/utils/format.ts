@@ -1,4 +1,5 @@
 import dayjs from 'dayjs'
+import { t } from '@/i18n'
 
 export const fmtTime = (v?: string | null, pattern = 'YYYY-MM-DD HH:mm') => (v ? dayjs(v).format(pattern) : '—')
 export const fmtDate = (v?: string | null) => (v ? dayjs(v).format('YYYY-MM-DD') : '—')
@@ -10,56 +11,63 @@ export const weekStart = (base = dayjs()) => {
 export const addDays = (date: string, n: number) => dayjs(date).add(n, 'day').format('YYYY-MM-DD')
 export const pct = (v?: number | null) => (v === null || v === undefined ? '—' : `${v}%`)
 
-export const ROLE_LABEL: Record<string, string> = { admin: '管理员', supervisor: '主管', duty: '值班员' }
-
-export const TASK_STATUS: Record<string, { label: string; type: string }> = {
-  todo: { label: '待执行', type: 'info' },
-  doing: { label: '执行中', type: 'warning' },
-  done: { label: '已完成', type: 'success' },
-  cancelled: { label: '已取消', type: 'info' }
+// 状态/枚举的展示文案统一走 i18n（status.* 命名空间），这里只保留颜色语义
+export const TASK_STATUS: Record<string, { type: string }> = {
+  todo: { type: 'info' },
+  doing: { type: 'warning' },
+  done: { type: 'success' },
+  cancelled: { type: 'info' }
 }
 
-export const INCIDENT_STATUS: Record<string, { label: string; type: string }> = {
-  open: { label: '待响应', type: 'danger' },
-  processing: { label: '处理中', type: 'warning' },
-  resolved: { label: '已解决', type: 'primary' },
-  closed: { label: '已关闭', type: 'success' },
-  reopened: { label: '已重开', type: 'danger' }
+export const INCIDENT_STATUS: Record<string, { type: string }> = {
+  open: { type: 'danger' },
+  processing: { type: 'warning' },
+  resolved: { type: 'primary' },
+  closed: { type: 'success' },
+  reopened: { type: 'danger' }
 }
 
 export const LEVEL_TYPE: Record<string, string> = { P1: 'danger', P2: 'warning', P3: 'primary', P4: 'info' }
 
-export const IMPROVEMENT_STATUS: Record<string, { label: string; type: string }> = {
-  pending: { label: '待审批', type: 'warning' },
-  rejected: { label: '已驳回', type: 'danger' },
-  ongoing: { label: '推进中', type: 'warning' },
-  evaluating: { label: '待验证', type: 'primary' },
-  verified: { label: '已验证', type: 'success' },
-  closed: { label: '已关闭', type: 'info' }
+export const IMPROVEMENT_STATUS: Record<string, { type: string }> = {
+  pending: { type: 'warning' },
+  rejected: { type: 'danger' },
+  ongoing: { type: 'warning' },
+  evaluating: { type: 'primary' },
+  verified: { type: 'success' },
+  closed: { type: 'info' }
 }
 
-export const LEAVE_STATUS: Record<string, { label: string; type: string }> = {
-  pending: { label: '待审批', type: 'warning' },
-  approved: { label: '已批准', type: 'success' },
-  rejected: { label: '已驳回', type: 'danger' },
-  withdrawn: { label: '已撤回', type: 'info' },
-  revoked: { label: '已销假', type: 'info' }
+export const LEAVE_STATUS: Record<string, { type: string }> = {
+  pending: { type: 'warning' },
+  approved: { type: 'success' },
+  rejected: { type: 'danger' },
+  withdrawn: { type: 'info' },
+  revoked: { type: 'info' }
 }
 
-export const PLAN_STATUS: Record<string, { label: string; type: string }> = {
-  disabled: { label: '已停用', type: 'info' },
-  pending: { label: '未生效', type: 'warning' },
-  expired: { label: '已过期', type: 'info' },
-  active: { label: '生效中', type: 'success' }
+export const PLAN_STATUS: Record<string, { type: string }> = {
+  disabled: { type: 'info' },
+  pending: { type: 'warning' },
+  expired: { type: 'info' },
+  active: { type: 'success' }
 }
 
-export const KB_STATUS: Record<string, { label: string; type: string }> = {
-  draft: { label: '草稿', type: 'info' },
-  pending: { label: '待审核', type: 'warning' },
-  published: { label: '已发布', type: 'success' },
-  offline: { label: '已下线', type: 'info' }
+export const KB_STATUS: Record<string, { type: string }> = {
+  draft: { type: 'info' },
+  pending: { type: 'warning' },
+  published: { type: 'success' },
+  offline: { type: 'info' }
 }
 
-export const PRIORITY_LABEL: Record<string, string> = { high: '高', medium: '中', low: '低' }
-export const FREQ_LABEL: Record<string, string> = { shift: '按班次', day: '每日', week: '每周', month: '每月' }
-export const PLAN_KIND_LABEL: Record<string, string> = { cycle: '周期任务', plan: '计划任务' }
+export const statusLabel = (kind: string, value?: string | null) => {
+  if (!value) return '—'
+  const key = `status.${kind}.${value}`
+  const text = t(key)
+  return text === key ? value : text
+}
+
+export const roleLabel = (role?: string) => (role ? t(`status.role.${role}`) : '—')
+export const priorityLabel = (p?: string | null) => (p ? t(`status.priority.${p}`) : '—')
+export const freqLabel = (f?: string | null) => (f ? t(`status.freq.${f}`) : '—')
+export const planKindLabel = (k?: string | null) => (k ? t(`status.planKind.${k}`) : '—')

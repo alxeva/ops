@@ -1,41 +1,42 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { t } from '@/i18n'
 
 const routes: RouteRecordRaw[] = [
-  { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true, title: '登录' } },
+  { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true, title: 'nav.login' } },
   {
     path: '/',
     component: () => import('@/layouts/MainLayout.vue'),
     redirect: '/dashboard',
     children: [
-      { path: 'dashboard', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { title: '值班台' } },
-      { path: 'schedule', name: 'schedule', component: () => import('@/views/ScheduleView.vue'), meta: { title: '排班管理' } },
-      { path: 'tasks', name: 'tasks', component: () => import('@/views/TasksView.vue'), meta: { title: '任务中心' } },
-      { path: 'tasks/:id', name: 'task-detail', component: () => import('@/views/TaskDetailView.vue'), meta: { title: '任务详情', activeMenu: '/tasks' } },
-      { path: 'incidents', name: 'incidents', component: () => import('@/views/IncidentsView.vue'), meta: { title: '故障管理' } },
-      { path: 'incidents/:id', name: 'incident-detail', component: () => import('@/views/IncidentDetailView.vue'), meta: { title: '故障详情', activeMenu: '/incidents' } },
-      { path: 'attribution', name: 'attribution', component: () => import('@/views/AttributionView.vue'), meta: { title: '归因分析' } },
-      { path: 'approvals', name: 'approvals', component: () => import('@/views/ApprovalsView.vue'), meta: { title: '审批中心', roles: ['admin', 'supervisor'] } },
-      { path: 'projects', name: 'projects', component: () => import('@/views/ProjectsView.vue'), meta: { title: '项目管理' } },
-      { path: 'projects/:id', name: 'project-detail', component: () => import('@/views/ProjectDetailView.vue'), meta: { title: '项目详情', activeMenu: '/projects' } },
-      { path: 'improvements', name: 'improvements', component: () => import('@/views/ImprovementsView.vue'), meta: { title: '改进计划' } },
-      { path: 'improvements/:id', name: 'improvement-detail', component: () => import('@/views/ImprovementDetailView.vue'), meta: { title: '改进详情', activeMenu: '/improvements' } },
-      { path: 'templates', name: 'templates', component: () => import('@/views/TemplatesView.vue'), meta: { title: '巡检模板', roles: ['admin', 'supervisor'] } },
-      { path: 'knowledge', name: 'knowledge', component: () => import('@/views/KnowledgeView.vue'), meta: { title: '知识库' } },
-      { path: 'knowledge/new', name: 'knowledge-new', component: () => import('@/views/KnowledgeEditView.vue'), meta: { title: '新建知识', activeMenu: '/knowledge' } },
-      { path: 'knowledge/workbench', name: 'knowledge-workbench', component: () => import('@/views/KnowledgeWorkbenchView.vue'), meta: { title: '巡检知识', activeMenu: '/templates', roles: ['admin', 'supervisor'] } },
-      { path: 'knowledge/:id', name: 'knowledge-detail', component: () => import('@/views/KnowledgeDetailView.vue'), meta: { title: '知识详情', activeMenu: '/knowledge' } },
-      { path: 'knowledge/:id/edit', name: 'knowledge-edit', component: () => import('@/views/KnowledgeEditView.vue'), meta: { title: '编辑知识', activeMenu: '/knowledge' } },
-      { path: 'reports', name: 'reports', component: () => import('@/views/ReportsView.vue'), meta: { title: '统计报表', roles: ['admin', 'supervisor'] } },
-      { path: 'jobs', name: 'jobs', component: () => import('@/views/JobsView.vue'), meta: { title: '后台任务', roles: ['admin', 'supervisor'] } },
-      { path: 'kpi', name: 'kpi', component: () => import('@/views/KpiView.vue'), meta: { title: 'KPI 考核', roles: ['admin', 'supervisor'] } },
-      { path: 'webhook', name: 'webhook', component: () => import('@/views/WebhookView.vue'), meta: { title: '告警接入', roles: ['admin'] } },
-      { path: 'admin', name: 'admin', component: () => import('@/views/AdminView.vue'), meta: { title: '基础配置', roles: ['admin'] } },
-      { path: 'audit', name: 'audit', component: () => import('@/views/AuditView.vue'), meta: { title: '审计日志', roles: ['admin', 'supervisor'] } }
+      { path: 'dashboard', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { title: 'nav.dashboard' } },
+      { path: 'schedule', name: 'schedule', component: () => import('@/views/ScheduleView.vue'), meta: { title: 'nav.schedule' } },
+      { path: 'tasks', name: 'tasks', component: () => import('@/views/TasksView.vue'), meta: { title: 'nav.tasks' } },
+      { path: 'tasks/:id', name: 'task-detail', component: () => import('@/views/TaskDetailView.vue'), meta: { title: 'nav.taskDetail', activeMenu: '/tasks' } },
+      { path: 'incidents', name: 'incidents', component: () => import('@/views/IncidentsView.vue'), meta: { title: 'nav.incidents' } },
+      { path: 'incidents/:id', name: 'incident-detail', component: () => import('@/views/IncidentDetailView.vue'), meta: { title: 'nav.incidentDetail', activeMenu: '/incidents' } },
+      { path: 'attribution', name: 'attribution', component: () => import('@/views/AttributionView.vue'), meta: { title: 'nav.attribution' } },
+      { path: 'approvals', name: 'approvals', component: () => import('@/views/ApprovalsView.vue'), meta: { title: 'nav.approvals', roles: ['admin', 'supervisor'] } },
+      { path: 'projects', name: 'projects', component: () => import('@/views/ProjectsView.vue'), meta: { title: 'nav.projects' } },
+      { path: 'projects/:id', name: 'project-detail', component: () => import('@/views/ProjectDetailView.vue'), meta: { title: 'nav.projectDetail', activeMenu: '/projects' } },
+      { path: 'improvements', name: 'improvements', component: () => import('@/views/ImprovementsView.vue'), meta: { title: 'nav.improvements' } },
+      { path: 'improvements/:id', name: 'improvement-detail', component: () => import('@/views/ImprovementDetailView.vue'), meta: { title: 'nav.improvementDetail', activeMenu: '/improvements' } },
+      { path: 'templates', name: 'templates', component: () => import('@/views/TemplatesView.vue'), meta: { title: 'nav.templates', roles: ['admin', 'supervisor'] } },
+      { path: 'knowledge', name: 'knowledge', component: () => import('@/views/KnowledgeView.vue'), meta: { title: 'nav.knowledge' } },
+      { path: 'knowledge/new', name: 'knowledge-new', component: () => import('@/views/KnowledgeEditView.vue'), meta: { title: 'nav.knowledgeNew', activeMenu: '/knowledge' } },
+      { path: 'knowledge/workbench', name: 'knowledge-workbench', component: () => import('@/views/KnowledgeWorkbenchView.vue'), meta: { title: 'nav.knowledgeWorkbench', activeMenu: '/templates', roles: ['admin', 'supervisor'] } },
+      { path: 'knowledge/:id', name: 'knowledge-detail', component: () => import('@/views/KnowledgeDetailView.vue'), meta: { title: 'nav.knowledgeDetail', activeMenu: '/knowledge' } },
+      { path: 'knowledge/:id/edit', name: 'knowledge-edit', component: () => import('@/views/KnowledgeEditView.vue'), meta: { title: 'nav.knowledgeEdit', activeMenu: '/knowledge' } },
+      { path: 'reports', name: 'reports', component: () => import('@/views/ReportsView.vue'), meta: { title: 'nav.reports', roles: ['admin', 'supervisor'] } },
+      { path: 'jobs', name: 'jobs', component: () => import('@/views/JobsView.vue'), meta: { title: 'nav.jobs', roles: ['admin', 'supervisor'] } },
+      { path: 'kpi', name: 'kpi', component: () => import('@/views/KpiView.vue'), meta: { title: 'nav.kpi', roles: ['admin', 'supervisor'] } },
+      { path: 'webhook', name: 'webhook', component: () => import('@/views/WebhookView.vue'), meta: { title: 'nav.webhook', roles: ['admin'] } },
+      { path: 'admin', name: 'admin', component: () => import('@/views/AdminView.vue'), meta: { title: 'nav.admin', roles: ['admin'] } },
+      { path: 'audit', name: 'audit', component: () => import('@/views/AuditView.vue'), meta: { title: 'nav.audit', roles: ['admin', 'supervisor'] } }
     ]
   },
-  { path: '/403', name: 'forbidden', component: () => import('@/views/ForbiddenView.vue'), meta: { public: true, title: '无访问权限' } },
-  { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue'), meta: { public: true, title: '页面不存在' } }
+  { path: '/403', name: 'forbidden', component: () => import('@/views/ForbiddenView.vue'), meta: { public: true, title: 'nav.forbidden' } },
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue'), meta: { public: true, title: 'nav.notFound' } }
 ]
 
 const router = createRouter({
@@ -62,7 +63,9 @@ router.beforeEach(async (to) => {
   if (roles && auth.user && !roles.includes(auth.user.role)) {
     return { path: '/403' }
   }
-  document.title = `${to.meta.title || 'OPS'} · OPS`
+  const titleKey = to.meta.title as string | undefined
+  const title = titleKey ? t(titleKey) : 'OPS'
+  document.title = title === titleKey ? 'OPS' : `${title} · OPS`
   return true
 })
 

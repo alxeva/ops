@@ -1,28 +1,28 @@
 <template>
   <div class="page">
     <div class="tabs">
-      <div class="tab" :class="{ active: tab === 'calendar' }" @click="switchTab('calendar')">排班日历</div>
-      <div class="tab" :class="{ active: tab === 'plans' }" @click="switchTab('plans')">排班计划</div>
-      <div class="tab" :class="{ active: tab === 'holidays' }" @click="switchTab('holidays')">节假日配置</div>
+      <div class="tab" :class="{ active: tab === 'calendar' }" @click="switchTab('calendar')">{{ $t('schedule.tab.calendar') }}</div>
+      <div class="tab" :class="{ active: tab === 'plans' }" @click="switchTab('plans')">{{ $t('schedule.tab.plans') }}</div>
+      <div class="tab" :class="{ active: tab === 'holidays' }" @click="switchTab('holidays')">{{ $t('schedule.tab.holidays') }}</div>
     </div>
     <div class="mb-s muted xs">
-      当前周：{{ weekRange }}{{ auth.isManager ? '' : ' · 当前角色为只读，可查看排班并发起本人请假' }}
+      {{ $t('schedule.currentWeek', { range: weekRange }) }}{{ auth.isManager ? '' : $t('schedule.readonlyHint') }}
     </div>
 
     <div v-if="tab === 'calendar'" class="card sched-lg">
       <div class="card-head">
         <div class="card-title">
-          排班日历
+          {{ $t('schedule.tab.calendar') }}
           <span class="muted xs" style="margin-left: 8px">
-            {{ weekRange }} · 未来按计划投影，今天及历史为实际当班记录
+            {{ weekRange }} · {{ $t('schedule.calendar.projectionHint') }}
           </span>
         </div>
         <div class="btn-row">
-          <button class="btn sm" @click="shiftWeek(-1)">上一周</button>
-          <button class="btn sm" @click="currentWeek">本周</button>
-          <button class="btn sm" @click="shiftWeek(1)">下一周</button>
-          <button v-if="auth.isManager" class="btn sm primary" @click="openPlan()">新建排班计划</button>
-          <button class="btn sm" @click="openLeaveGlobal">发起请假</button>
+          <button class="btn sm" @click="shiftWeek(-1)">{{ $t('schedule.prevWeek') }}</button>
+          <button class="btn sm" @click="currentWeek">{{ $t('common.thisWeek') }}</button>
+          <button class="btn sm" @click="shiftWeek(1)">{{ $t('schedule.nextWeek') }}</button>
+          <button v-if="auth.isManager" class="btn sm primary" @click="openPlan()">{{ $t('schedule.newPlan') }}</button>
+          <button class="btn sm" @click="openLeaveGlobal">{{ $t('schedule.requestLeave') }}</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -35,9 +35,9 @@
           :cell-class-name="dayCellClass"
         >
           <template #empty>
-            <div class="empty"><div class="big">▦</div>本周没有排班，请先新建排班计划</div>
+            <div class="empty"><div class="big">▦</div>{{ $t('schedule.calendar.empty') }}</div>
           </template>
-          <el-table-column label="人员 / 班组" width="168">
+          <el-table-column :label="$t('schedule.staffTeam')" width="168">
             <template #default="{ row }">
               <div class="staff-name">{{ row.user.name }}</div>
               <div class="staff-meta"><span :class="{ nil: (row.user.team || '—') === '—' }">{{ row.user.team || '—' }}</span> · {{ roleLabel(row.user.role) }}</div>
@@ -63,10 +63,10 @@
                   </div>
                   <div class="shift-time">{{ shiftTimesOf(row, day.date) }}</div>
                   <div v-if="hasUnfilled(day.date, row)" class="leave-flag" style="color: #b91c1c; font-weight: 600">
-                    请假 · 无人顶班
+                    {{ $t('schedule.leaveNoBackup') }}
                   </div>
-                  <div v-else-if="backupNames(day.date, row)" class="backup-flag">顶班 {{ backupNames(day.date, row) }}</div>
-                  <div v-if="hasManual(day.date, row)" class="backup-flag">手工调整</div>
+                  <div v-else-if="backupNames(day.date, row)" class="backup-flag">{{ $t('schedule.coverBy', { names: backupNames(day.date, row) }) }}</div>
+                  <div v-if="hasManual(day.date, row)" class="backup-flag">{{ $t('schedule.manualAdjusted') }}</div>
                 </template>
                 <div v-else class="empty-plus"><span :class="{ nil: (day.holiday_name || '—') === '—' }">{{ day.holiday_name || '—' }}</span></div>
               </div>
@@ -76,10 +76,10 @@
       </div>
       <div class="card-body">
         <div class="legend">
-          <span>点击单元格：查看班次详情 / 发起请假 / 调整当班</span>
-          <span>顶班：请假已批准，当班任务由顶班人执行</span>
-          <span>空缺：请假且无人顶班，任务不生成</span>
-          <span>斜纹：节假日或周末且无排班</span>
+          <span>{{ $t('schedule.calendar.legendClick') }}</span>
+          <span>{{ $t('schedule.calendar.legendCover') }}</span>
+          <span>{{ $t('schedule.calendar.legendUnfilled') }}</span>
+          <span>{{ $t('schedule.calendar.legendOff') }}</span>
         </div>
       </div>
     </div>
@@ -87,72 +87,72 @@
     <div v-else-if="tab === 'plans'" class="card">
       <div class="card-head">
         <div class="card-title">
-          排班计划
+          {{ $t('schedule.tab.plans') }}
           <span class="muted xs" style="margin-left: 8px">
-            共 {{ plans.length }} 条 · 变更后同步未来排班与今天当班记录，昨天及以前不变
+            {{ $t('schedule.plans.syncHint', { total: plans.length }) }}
           </span>
         </div>
         <div class="btn-row">
           <template v-if="auth.isManager">
-            <button class="btn sm" @click="openHistory">变更历史</button>
-            <button class="btn sm primary" @click="openPlan()">新建排班计划</button>
+            <button class="btn sm" @click="openHistory">{{ $t('schedule.changeHistory') }}</button>
+            <button class="btn sm primary" @click="openPlan()">{{ $t('schedule.newPlan') }}</button>
           </template>
-          <span v-else class="badge gray">只读 · 仅主管/管理员可维护计划</span>
+          <span v-else class="badge gray">{{ $t('schedule.plans.readonlyBadge') }}</span>
         </div>
       </div>
       <div class="table-wrap">
         <el-table :data="plans" size="small">
           <template #empty>
-            <div class="empty"><div class="big">▦</div>还没有排班计划，新建一条后日历会自动生成</div>
+            <div class="empty"><div class="big">▦</div>{{ $t('schedule.plans.empty') }}</div>
           </template>
-          <el-table-column prop="name" label="计划名称" min-width="170" />
-          <el-table-column label="人员" width="160">
+          <el-table-column prop="name" :label="$t('schedule.planName')" min-width="170" />
+          <el-table-column :label="$t('schedule.staff')" width="160">
             <template #default="{ row }">
               <span :class="{ nil: !planMemberNames(row) }" :title="planMemberNames(row)">{{ planMemberNames(row) || '—' }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="班次" width="170">
+          <el-table-column :label="$t('schedule.shift')" width="170">
             <template #default="{ row }">
               <span class="chip" :style="shiftChipStyle(row.shift)">
                 {{ row.shift?.name }} {{ row.shift?.start_time }}-{{ row.shift?.end_time }}
               </span>
             </template>
           </el-table-column>
-          <el-table-column label="重复" width="170">
+          <el-table-column :label="$t('schedule.repeat')" width="170">
             <template #default="{ row }">
               <span>{{ freqText(row) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="生效日期" width="190">
+          <el-table-column :label="$t('schedule.effectiveDate')" width="190">
             <template #default="{ row }">
-              <span class="xs">{{ row.start_date }}<br />{{ row.end_date || '长期' }}</span>
+              <span class="xs">{{ row.start_date }}<br />{{ row.end_date || $t('schedule.longTerm') }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="跳过" width="110">
+          <el-table-column :label="$t('schedule.skip')" width="110">
             <template #default="{ row }">
-              <span v-if="row.skip_holiday && row.skip_weekend" class="xs">节假日 + 周末</span>
-              <span v-else-if="row.skip_holiday" class="xs">节假日</span>
-              <span v-else-if="row.skip_weekend" class="xs">周末</span>
-              <span v-else class="xs">不跳过</span>
+              <span v-if="row.skip_holiday && row.skip_weekend" class="xs">{{ $t('schedule.skipBoth') }}</span>
+              <span v-else-if="row.skip_holiday" class="xs">{{ $t('schedule.skipHoliday') }}</span>
+              <span v-else-if="row.skip_weekend" class="xs">{{ $t('schedule.skipWeekend') }}</span>
+              <span v-else class="xs">{{ $t('schedule.skipNone') }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="状态" width="88">
+          <el-table-column :label="$t('common.status')" width="88">
             <template #default="{ row }">
               <span class="badge" :class="planBadge(row)[1]">{{ planBadge(row)[0] }}</span>
             </template>
           </el-table-column>
-          <el-table-column v-if="auth.isManager" label="操作" width="190" align="right">
+          <el-table-column v-if="auth.isManager" :label="$t('common.actions')" width="190" align="right">
             <template #default="{ row }">
-              <button class="btn sm" @click="openPlan(row)">编辑</button>
-              <button class="btn sm" @click="togglePlan(row)">{{ row.enabled ? '停用' : '启用' }}</button>
-              <button class="btn sm danger" @click="removePlan(row)">删除</button>
+              <button class="btn sm" @click="openPlan(row)">{{ $t('common.edit') }}</button>
+              <button class="btn sm" @click="togglePlan(row)">{{ row.enabled ? $t('common.disable') : $t('common.enable') }}</button>
+              <button class="btn sm danger" @click="removePlan(row)">{{ $t('common.delete') }}</button>
             </template>
           </el-table-column>
         </el-table>
       </div>
       <div class="card-body">
         <div class="hint">
-          规则说明：未来排班 = 所有“启用中”计划按生效区间逐日投影，再叠加手工换班/取消/加派；今天展示实际当班记录并随计划变更同步，昨天及以前为不可变的历史实际记录（请假时记录顶班人，无人顶班记为空缺）。
+          {{ $t('schedule.plans.ruleHint') }}
         </div>
       </div>
     </div>
@@ -160,302 +160,302 @@
     <div v-else class="card">
       <div class="card-head">
         <div class="card-title">
-          节假日配置
-          <span class="muted xs" style="margin-left: 8px">共 {{ holidays.length }} 条 · 勾选“节假日跳过”的排班计划不会排在这些日期</span>
+          {{ $t('schedule.tab.holidays') }}
+          <span class="muted xs" style="margin-left: 8px">{{ $t('schedule.holidays.countHint', { total: holidays.length }) }}</span>
         </div>
         <div v-if="auth.isManager" class="btn-row">
           <el-date-picker
             v-model="holidayYear"
             type="year"
             value-format="YYYY"
-            placeholder="年份"
+            :placeholder="$t('schedule.holidays.yearPlaceholder')"
             size="small"
             style="width: 110px"
             @change="loadHolidays"
           />
-          <button class="btn sm primary" @click="openHolidayForm()">新增节假日</button>
+          <button class="btn sm primary" @click="openHolidayForm()">{{ $t('schedule.holidays.add') }}</button>
         </div>
       </div>
       <div class="table-wrap">
         <el-table :data="holidays" size="small" v-loading="holidayLoading">
           <template #empty>
-            <div class="empty"><div class="big">▦</div>尚未配置节假日</div>
+            <div class="empty"><div class="big">▦</div>{{ $t('schedule.holidays.empty') }}</div>
           </template>
-          <el-table-column label="日期" width="240">
+          <el-table-column :label="$t('common.date')" width="240">
             <template #default="{ row }">
               {{ row.start_date }}{{ row.end_date && row.end_date !== row.start_date ? ` ~ ${row.end_date}` : '' }}
             </template>
           </el-table-column>
-          <el-table-column prop="name" label="名称" min-width="180" />
-          <el-table-column v-if="auth.isManager" label="操作" width="140" align="right">
+          <el-table-column prop="name" :label="$t('common.name')" min-width="180" />
+          <el-table-column v-if="auth.isManager" :label="$t('common.actions')" width="140" align="right">
             <template #default="{ row }">
-              <button class="btn sm" @click="openHolidayForm(row)">编辑</button>
-              <button class="btn sm danger" @click="removeHoliday(row)">移除</button>
+              <button class="btn sm" @click="openHolidayForm(row)">{{ $t('common.edit') }}</button>
+              <button class="btn sm danger" @click="removeHoliday(row)">{{ $t('schedule.remove') }}</button>
             </template>
           </el-table-column>
         </el-table>
       </div>
-      <div class="card-foot">周六周日始终视为节假日；多日假期可填写结束日期，按区间整体跳过。</div>
+      <div class="card-foot">{{ $t('schedule.holidays.footer') }}</div>
     </div>
 
     <el-dialog v-model="cellVisible" :title="cellTitle" width="560px">
       <div v-if="cellData">
         <div class="info-grid mb">
-          <div><div class="k">班组</div><div class="v"><span :class="{ nil: (cellData.user?.team || '—') === '—' }">{{ cellData.user?.team || '—' }}</span></div></div>
-          <div><div class="k">角色</div><div class="v">{{ roleLabel(cellData.user?.role) }}</div></div>
+          <div><div class="k">{{ $t('schedule.cell.team') }}</div><div class="v"><span :class="{ nil: (cellData.user?.team || '—') === '—' }">{{ cellData.user?.team || '—' }}</span></div></div>
+          <div><div class="k">{{ $t('schedule.cell.role') }}</div><div class="v">{{ roleLabel(cellData.user?.role) }}</div></div>
         </div>
 
         <div v-if="cellLeaveBlock" class="warn-line mb">
-          <div>已批准请假：{{ cellLeaveBlock.start_date }}{{ cellLeaveBlock.end_date && cellLeaveBlock.end_date !== cellLeaveBlock.start_date ? ` ~ ${cellLeaveBlock.end_date}` : '' }}</div>
-          <div>请假事由：<span :class="{ nil: (cellLeaveBlock.reason || '—') === '—' }">{{ cellLeaveBlock.reason || '—' }}</span></div>
-          <div>当日顶班人：<span :class="{ nil: (backupNamesOfCell || '—') === '—' }">{{ backupNamesOfCell || '未指派顶班人' }}</span>{{ backupNamesOfCell ? '，当班任务已按班次改派。' : '，该班次记为空缺且不生成当班任务。' }}</div>
+          <div>{{ $t('schedule.cell.approvedLeave', { range: cellLeaveBlock.start_date + (cellLeaveBlock.end_date && cellLeaveBlock.end_date !== cellLeaveBlock.start_date ? ` ~ ${cellLeaveBlock.end_date}` : '') }) }}</div>
+          <div>{{ $t('schedule.cell.leaveReason') }}<span :class="{ nil: (cellLeaveBlock.reason || '—') === '—' }">{{ cellLeaveBlock.reason || '—' }}</span></div>
+          <div>{{ $t('schedule.cell.backupPerson') }}<span :class="{ nil: (backupNamesOfCell || '—') === '—' }">{{ backupNamesOfCell || $t('schedule.cell.backupPlaceholder') }}</span>{{ backupNamesOfCell ? $t('schedule.cell.backupAssigned') : $t('schedule.cell.backupUnassigned') }}</div>
         </div>
         <div v-else-if="cellPending" class="warn-line mb">
-          请假申请待主管审批中（{{ cellData.date }}）。审批前仍按原排班执行。
+          {{ $t('schedule.cell.pendingLeave', { date: cellData.date }) }}
         </div>
 
         <template v-if="currentCellEntries.length">
           <template v-for="(e, idx) in currentCellEntries" :key="idx">
             <div class="info-line">
-              <span class="k">班次</span>
+              <span class="k">{{ $t('schedule.shift') }}</span>
               <span class="v">
                 <span class="chip" :style="shiftChipStyle(e.shift)">{{ e.shift?.name }} {{ e.shift?.start_time }}-{{ e.shift?.end_time }}</span>
               </span>
             </div>
             <div class="info-line">
-              <span class="k">来源计划</span>
-              <span class="v">{{ e.source === 'manual' ? '手工安排' : '排班计划' }}</span>
+              <span class="k">{{ $t('schedule.cell.sourcePlan') }}</span>
+              <span class="v">{{ e.source === 'manual' ? $t('schedule.cell.sourceManual') : $t('schedule.cell.sourcePlanText') }}</span>
             </div>
             <div v-if="e.status === 'unfilled'" class="info-line">
-              <span class="k">当班状态</span>
-              <span class="v" style="color: #b91c1c; font-weight: 600">请假 · 无人顶班</span>
+              <span class="k">{{ $t('schedule.cell.dutyStatus') }}</span>
+              <span class="v" style="color: #b91c1c; font-weight: 600">{{ $t('schedule.leaveNoBackup') }}</span>
             </div>
             <div v-if="e.source === 'leave_backup'" class="info-line">
-              <span class="k">顶班说明</span>
-              <span class="v">原计划 <span :class="{ nil: (e.planned_user?.name || '—') === '—' }">{{ e.planned_user?.name || '—' }}</span> 当班，因请假由 <span :class="{ nil: (e.user?.name || '—') === '—' }">{{ e.user?.name || '—' }}</span> 顶班</span>
+              <span class="k">{{ $t('schedule.cell.coverNote') }}</span>
+              <span class="v">{{ $t('schedule.cell.coverDetailPrefix', { original: e.planned_user?.name || '—' }) }} <span :class="{ nil: (e.user?.name || '—') === '—' }">{{ e.user?.name || '—' }}</span>{{ $t('schedule.cell.coverDetailSuffix') }}</span>
             </div>
             <div v-if="e.adjusted || e.source === 'manual'" class="info-line">
-              <span class="k">手工调整</span>
-              <span class="v">管理员/主管已强行调整当班，详见排班计划「变更历史」</span>
+              <span class="k">{{ $t('schedule.manualAdjusted') }}</span>
+              <span class="v">{{ $t('schedule.cell.manualDetail') }}</span>
             </div>
           </template>
         </template>
-        <div v-else class="hint">{{ cellLeave ? '当日班次已由顶班人执行，无本人实际当班记录。' : '当天没有排班。' }}</div>
+        <div v-else class="hint">{{ cellLeave ? $t('schedule.cell.coveredNoRecord') : $t('schedule.cell.noSchedule') }}</div>
 
-        <div class="hint" style="margin-top: 10px">想在别的日期请假？先切换到对应周，再点击自己的排班单元格。</div>
+        <div class="hint" style="margin-top: 10px">{{ $t('schedule.cell.otherDateHint') }}</div>
       </div>
       <template #footer>
-        <button v-if="cellData?.can_adjust" class="btn" @click="openAdjust">调整当班</button>
-        <button v-if="canLeaveFromCell" class="btn primary" @click="openLeaveFromCell">发起请假</button>
-        <button v-if="canWithdraw" class="btn" @click="withdrawLeave">撤回申请</button>
-        <button v-if="canRevoke" class="btn" @click="revokeLeave">销假</button>
-        <button class="btn" @click="cellVisible = false">关闭</button>
+        <button v-if="cellData?.can_adjust" class="btn" @click="openAdjust">{{ $t('schedule.adjustDuty') }}</button>
+        <button v-if="canLeaveFromCell" class="btn primary" @click="openLeaveFromCell">{{ $t('schedule.requestLeave') }}</button>
+        <button v-if="canWithdraw" class="btn" @click="withdrawLeave">{{ $t('schedule.withdrawRequest') }}</button>
+        <button v-if="canRevoke" class="btn" @click="revokeLeave">{{ $t('schedule.revoke') }}</button>
+        <button class="btn" @click="cellVisible = false">{{ $t('common.close') }}</button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="planVisible" :title="planForm.id ? '编辑排班计划' : '新建排班计划'" width="620px">
+    <el-dialog v-model="planVisible" :title="planForm.id ? $t('schedule.editPlan') : $t('schedule.newPlan')" width="620px">
       <el-form :model="planForm" label-width="106px">
-        <el-form-item label="计划名称">
-          <el-input v-model="planForm.name" placeholder="留空自动生成（人员 + 班次）" />
+        <el-form-item :label="$t('schedule.planName')">
+          <el-input v-model="planForm.name" :placeholder="$t('schedule.planForm.namePlaceholder')" />
         </el-form-item>
-        <el-form-item label="排班人员" required>
+        <el-form-item :label="$t('schedule.planForm.staff')" required>
           <el-select
             v-model="planForm.user_ids"
             multiple
             filterable
             collapse-tags
             collapse-tags-tooltip
-            placeholder="可多选人员"
+            :placeholder="$t('schedule.planForm.staffPlaceholder')"
             style="width: 100%"
           >
-            <el-option v-for="u in schedulableUsers" :key="u.id" :label="`${u.name}（${u.emp_no}）· ${u.team || '平台组'}`" :value="u.id" />
+            <el-option v-for="u in schedulableUsers" :key="u.id" :label="`${u.name} (${u.emp_no}) · ${u.team || $t('schedule.planForm.platformTeam')}`" :value="u.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="班次" required>
+        <el-form-item :label="$t('schedule.shift')" required>
           <el-select v-model="planForm.shift_id" style="width: 100%">
-            <el-option v-for="s in meta.shifts" :key="s.id" :label="`${s.name}（${s.start_time}-${s.end_time}）`" :value="s.id" />
+            <el-option v-for="s in meta.shifts" :key="s.id" :label="`${s.name} (${s.start_time}-${s.end_time})`" :value="s.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="重复方式">
+        <el-form-item :label="$t('schedule.planForm.freqLabel')">
           <el-radio-group v-model="planForm.freq">
-            <el-radio value="weekly">每周固定几天</el-radio>
-            <el-radio value="daily">每天</el-radio>
+            <el-radio value="weekly">{{ $t('schedule.planForm.freqWeekly') }}</el-radio>
+            <el-radio value="daily">{{ $t('schedule.planForm.freqDaily') }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item v-if="planForm.freq === 'weekly'" label="每周排班日" required>
+        <el-form-item v-if="planForm.freq === 'weekly'" :label="$t('schedule.planForm.weekdaysLabel')" required>
           <el-checkbox-group v-model="planForm.weekdays">
-            <el-checkbox v-for="(w, i) in ['一', '二', '三', '四', '五', '六', '日']" :key="i" :value="i + 1">周{{ w }}</el-checkbox>
+            <el-checkbox v-for="(w, i) in weekdayNames" :key="i" :value="i + 1">{{ w }}</el-checkbox>
           </el-checkbox-group>
         </el-form-item>
-        <el-form-item label="重复间隔">
+        <el-form-item :label="$t('schedule.planForm.intervalLabel')">
           <div style="display: flex; align-items: center; gap: 8px">
-            <span>每</span>
+            <span>{{ $t('schedule.planForm.every') }}</span>
             <el-input-number v-model="planForm.interval" :min="1" :max="52" controls-position="right" style="width: 120px" />
-            <span>{{ planForm.freq === 'weekly' ? '周' : '天' }}</span>
+            <span>{{ planForm.freq === 'weekly' ? $t('schedule.planForm.unitWeek') : $t('schedule.planForm.unitDay') }}</span>
           </div>
-          <div class="muted xs" style="width: 100%">以生效开始日期为锚点：每 2 天排一次，或每 2 周在选中的星期排一次。</div>
+          <div class="muted xs" style="width: 100%">{{ $t('schedule.planForm.intervalHint') }}</div>
         </el-form-item>
-        <el-form-item label="生效开始" required>
-          <el-date-picker v-model="planForm.start_date" type="date" value-format="YYYY-MM-DD" placeholder="开始日期" />
+        <el-form-item :label="$t('schedule.planForm.startDate')" required>
+          <el-date-picker v-model="planForm.start_date" type="date" value-format="YYYY-MM-DD" :placeholder="$t('schedule.planForm.startDatePlaceholder')" />
         </el-form-item>
-        <el-form-item label="生效结束">
-          <el-date-picker v-model="planForm.end_date" type="date" value-format="YYYY-MM-DD" placeholder="结束日期（可空）" />
+        <el-form-item :label="$t('schedule.planForm.endDate')">
+          <el-date-picker v-model="planForm.end_date" type="date" value-format="YYYY-MM-DD" :placeholder="$t('schedule.planForm.endDatePlaceholder')" />
         </el-form-item>
-        <el-form-item label="跳过日期">
+        <el-form-item :label="$t('schedule.planForm.skipLabel')">
           <div>
-            <el-checkbox v-model="planForm.skip_holiday">法定节假日不排班</el-checkbox>
+            <el-checkbox v-model="planForm.skip_holiday">{{ $t('schedule.planForm.skipHoliday') }}</el-checkbox>
           </div>
           <div style="margin-left: 16px;">
-            <el-checkbox v-model="planForm.skip_weekend">周末不排班</el-checkbox>
+            <el-checkbox v-model="planForm.skip_weekend">{{ $t('schedule.planForm.skipWeekend') }}</el-checkbox>
           </div>
         </el-form-item>
-        <el-form-item label="创建后">
-          <el-checkbox v-model="planForm.enabled">创建后立即启用</el-checkbox>
+        <el-form-item :label="$t('schedule.planForm.afterCreate')">
+          <el-checkbox v-model="planForm.enabled">{{ $t('schedule.planForm.enableAfterCreate') }}</el-checkbox>
         </el-form-item>
       </el-form>
       <template #footer>
-        <button class="btn" @click="planVisible = false">取消</button>
-        <button class="btn primary" :disabled="saving" @click="savePlan">保存计划</button>
+        <button class="btn" @click="planVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="saving" @click="savePlan">{{ $t('schedule.savePlan') }}</button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="leaveVisible" title="发起请假申请" width="540px">
+    <el-dialog v-model="leaveVisible" :title="$t('schedule.leaveForm.title')" width="540px">
       <el-form :model="leaveForm" label-width="96px">
-        <el-form-item label="请假人">
-          <el-input :model-value="`${auth.user?.name}（${auth.roleLabel}）`" disabled />
+        <el-form-item :label="$t('schedule.leaveForm.applicant')">
+          <el-input :model-value="`${auth.user?.name} (${auth.roleLabel})`" disabled />
         </el-form-item>
-        <el-form-item label="请假日期" required>
+        <el-form-item :label="$t('schedule.leaveForm.dateRange')" required>
           <el-date-picker v-model="leaveForm.range" type="daterange" value-format="YYYY-MM-DD" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="请假方式">
+        <el-form-item :label="$t('schedule.leaveForm.mode')">
           <el-radio-group v-model="leaveForm.mode" :disabled="multiDayLeave">
-            <el-radio value="full">全天</el-radio>
-            <el-radio value="hours">按小时</el-radio>
+            <el-radio value="full">{{ $t('schedule.leaveForm.fullDay') }}</el-radio>
+            <el-radio value="hours">{{ $t('schedule.leaveForm.byHours') }}</el-radio>
           </el-radio-group>
-          <div class="muted xs" style="width: 100%">跨天请假仅支持全天；按小时请假仅限单日。</div>
+          <div class="muted xs" style="width: 100%">{{ $t('schedule.leaveForm.modeHint') }}</div>
         </el-form-item>
-        <el-form-item v-if="leaveForm.mode === 'hours'" label="请假时段" required>
-          <el-time-picker v-model="leaveForm.start_time" value-format="HH:mm" format="HH:mm" placeholder="开始" />
-          <span style="margin: 0 8px">至</span>
-          <el-time-picker v-model="leaveForm.end_time" value-format="HH:mm" format="HH:mm" placeholder="结束" />
+        <el-form-item v-if="leaveForm.mode === 'hours'" :label="$t('schedule.leaveForm.timeRange')" required>
+          <el-time-picker v-model="leaveForm.start_time" value-format="HH:mm" format="HH:mm" :placeholder="$t('common.startTime')" />
+          <span style="margin: 0 8px">{{ $t('schedule.leaveForm.to') }}</span>
+          <el-time-picker v-model="leaveForm.end_time" value-format="HH:mm" format="HH:mm" :placeholder="$t('common.endTime')" />
         </el-form-item>
-        <el-form-item label="涉及班次" required>
+        <el-form-item :label="$t('schedule.leaveForm.shift')" required>
           <el-select v-model="leaveForm.shift_id" style="width: 100%">
-            <el-option v-for="s in meta.shifts" :key="s.id" :label="`${s.name}（${s.start_time}-${s.end_time}）`" :value="s.id" />
+            <el-option v-for="s in meta.shifts" :key="s.id" :label="`${s.name} (${s.start_time}-${s.end_time})`" :value="s.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="请假事由" required>
-          <el-input v-model="leaveForm.reason" type="textarea" :rows="3" placeholder="例如：家属手术需要陪护，申请调休一天" />
+        <el-form-item :label="$t('schedule.leaveForm.reason')" required>
+          <el-input v-model="leaveForm.reason" type="textarea" :rows="3" :placeholder="$t('schedule.leaveForm.reasonPlaceholder')" />
         </el-form-item>
       </el-form>
-      <el-alert type="info" :closable="false" show-icon title="提交后进入主管待办；审批通过后必须指定顶班人，当班任务自动改派给顶班人。" />
+      <el-alert type="info" :closable="false" show-icon :title="$t('schedule.leaveForm.alert')" />
       <template #footer>
-        <button class="btn" @click="leaveVisible = false">取消</button>
-        <button class="btn primary" :disabled="saving" @click="submitLeave">提交申请</button>
+        <button class="btn" @click="leaveVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="saving" @click="submitLeave">{{ $t('schedule.submitRequest') }}</button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="adjustVisible" title="调整当班" width="580px">
+    <el-dialog v-model="adjustVisible" :title="$t('schedule.adjustDuty')" width="580px">
       <div class="hint mb">
-        {{ adjustForm.date < today ? '正在修改历史当班记录，仅管理员可操作且限近 7 天；保存后统计与 KPI 立即按新记录重算。' : '调整后立即同步当天当班任务、统计与 KPI；已完成任务不回收。' }}
+        {{ adjustForm.date < today ? $t('schedule.adjust.historyHint') : $t('schedule.adjust.currentHint') }}
       </div>
       <el-form :model="adjustForm" label-width="104px">
-        <el-form-item label="调整方式" required>
+        <el-form-item :label="$t('schedule.adjust.actionLabel')" required>
           <el-select v-model="adjustForm.action" style="width: 100%" @change="onActionChange">
-            <el-option v-if="currentCellEntries.length" label="换班（由他人接替）" value="swap" />
-            <el-option v-if="currentCellEntries.length" label="取消当班" value="remove" />
-            <el-option label="临时加派" value="add" />
+            <el-option v-if="currentCellEntries.length" :label="$t('schedule.adjust.swap')" value="swap" />
+            <el-option v-if="currentCellEntries.length" :label="$t('schedule.adjust.remove')" value="remove" />
+            <el-option :label="$t('schedule.adjust.add')" value="add" />
           </el-select>
-          <div v-if="!currentCellEntries.length" class="muted xs" style="margin-top: 4px">该单元格暂无当班安排，仅支持临时加派</div>
+          <div v-if="!currentCellEntries.length" class="muted xs" style="margin-top: 4px">{{ $t('schedule.adjust.emptyCellHint') }}</div>
         </el-form-item>
-        <el-form-item v-if="adjustForm.action !== 'add'" label="原当班班次" required>
+        <el-form-item v-if="adjustForm.action !== 'add'" :label="$t('schedule.adjust.originalShift')" required>
           <el-select v-model="adjustForm.shift_id" style="width: 100%" @change="onAdjustShiftChange">
-            <el-option v-for="s in shiftOptionsForCell" :key="s.id" :label="`${s.name}（${s.start_time}-${s.end_time}）`" :value="s.id" />
+            <el-option v-for="s in shiftOptionsForCell" :key="s.id" :label="`${s.name} (${s.start_time}-${s.end_time})`" :value="s.id" />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="adjustForm.action === 'add'" label="加派班次" required>
+        <el-form-item v-if="adjustForm.action === 'add'" :label="$t('schedule.adjust.addShift')" required>
           <el-select v-model="adjustForm.shift_id" filterable style="width: 100%">
-            <el-option v-for="s in meta.shifts" :key="s.id" :label="`${s.name}（${s.start_time}-${s.end_time}）`" :value="s.id" />
+            <el-option v-for="s in meta.shifts" :key="s.id" :label="`${s.name} (${s.start_time}-${s.end_time})`" :value="s.id" />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="adjustForm.action !== 'remove'" label="调整后人员" required>
+        <el-form-item v-if="adjustForm.action !== 'remove'" :label="$t('schedule.adjust.toUser')" required>
           <el-select v-model="adjustForm.to_user_id" filterable style="width: 100%">
-            <el-option v-for="u in adjustToUsers" :key="u.id" :label="`${u.name}（${u.emp_no}）· ${u.team || '—'}`" :value="u.id" />
+            <el-option v-for="u in adjustToUsers" :key="u.id" :label="`${u.name} (${u.emp_no}) · ${u.team || '—'}`" :value="u.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="调整原因" required>
-          <el-input v-model="adjustForm.reason" type="textarea" :rows="2" placeholder="如：临时换班、请假未安排顶班、保障重点变更" />
+        <el-form-item :label="$t('schedule.adjust.reason')" required>
+          <el-input v-model="adjustForm.reason" type="textarea" :rows="2" :placeholder="$t('schedule.adjust.reasonPlaceholder')" />
         </el-form-item>
       </el-form>
-      <div class="hint">换班会替换原当班人并保留为“手工调整”记录；取消当班后该班次不再生成任务；临时加派用于补充空缺或加强值守。</div>
+      <div class="hint">{{ $t('schedule.adjust.footerHint') }}</div>
       <template #footer>
-        <button class="btn" @click="adjustVisible = false">取消</button>
-        <button class="btn primary" :disabled="saving" @click="submitAdjust">确认调整</button>
+        <button class="btn" @click="adjustVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="saving" @click="submitAdjust">{{ $t('schedule.confirmAdjust') }}</button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="historyVisible" title="排班变更历史" width="820px">
-      <div class="hint mb">记录最近 200 条排班计划、节假日与当班调整；用于回溯“谁在什么时候把哪个班次改成了什么”。</div>
+    <el-dialog v-model="historyVisible" :title="$t('schedule.history.title')" width="820px">
+      <div class="hint mb">{{ $t('schedule.history.hint') }}</div>
       <el-table :data="history" size="small" max-height="460">
         <template #empty>
-          <div class="empty"><div class="big">▦</div>暂无排班变更记录</div>
+          <div class="empty"><div class="big">▦</div>{{ $t('schedule.history.empty') }}</div>
         </template>
-        <el-table-column label="时间" width="140">
+        <el-table-column :label="$t('common.time')" width="140">
           <template #default="{ row }"><span class="xs">{{ fmtTime(row.created_at) }}</span></template>
         </el-table-column>
-        <el-table-column label="操作人" width="90">
+        <el-table-column :label="$t('schedule.history.colOperator')" width="90">
           <template #default="{ row }"><span class="xs"><span :class="{ nil: (row.operator_name || '—') === '—' }">{{ row.operator_name || '—' }}</span></span></template>
         </el-table-column>
-        <el-table-column label="类型" width="90">
+        <el-table-column :label="$t('common.type')" width="90">
           <template #default="{ row }">
             <span class="badge" :class="historyTypeCls(row.biz_type)">{{ historyTypeLabel(row.biz_type) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="对象" width="170">
+        <el-table-column :label="$t('schedule.history.colTarget')" width="170">
           <template #default="{ row }"><span class="xs"><span :class="{ nil: (row.target_label || row.biz_date || '—') === '—' }">{{ row.target_label || row.biz_date || '—' }}</span></span></template>
         </el-table-column>
-        <el-table-column label="变更内容" min-width="200">
+        <el-table-column :label="$t('schedule.history.colContent')" min-width="200">
           <template #default="{ row }"><span class="xs"><span :class="{ nil: (row.action || '—') === '—' }">{{ row.action || '—' }}</span></span></template>
         </el-table-column>
-        <el-table-column label="原因 / 说明" min-width="180">
+        <el-table-column :label="$t('schedule.history.colReason')" min-width="180">
           <template #default="{ row }"><span class="xs"><span :class="{ nil: (row.note || '—') === '—' }">{{ row.note || '—' }}</span></span></template>
         </el-table-column>
       </el-table>
       <template #footer>
-        <button class="btn" @click="historyVisible = false">关闭</button>
+        <button class="btn" @click="historyVisible = false">{{ $t('common.close') }}</button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="holidayFormVisible" :title="holidayForm.id ? '编辑节假日' : '新增节假日'" width="440px">
-      <div class="hint mb">勾选“节假日跳过”的排班计划不会排在这些日期。</div>
+    <el-dialog v-model="holidayFormVisible" :title="holidayForm.id ? $t('schedule.holidayForm.editTitle') : $t('schedule.holidayForm.newTitle')" width="440px">
+      <div class="hint mb">{{ $t('schedule.holidayForm.hint') }}</div>
       <div class="field">
-        <label>日期<span class="req">*</span></label>
+        <label>{{ $t('common.date') }}<span class="req">*</span></label>
         <el-date-picker
           v-model="holidayForm.start_date"
           type="date"
           value-format="YYYY-MM-DD"
-          placeholder="开始日期"
+          :placeholder="$t('schedule.planForm.startDatePlaceholder')"
           style="width: 100%"
         />
       </div>
       <div class="field">
-        <label>结束日期</label>
+        <label>{{ $t('schedule.holidayForm.endDate') }}</label>
         <el-date-picker
           v-model="holidayForm.end_date"
           type="date"
           value-format="YYYY-MM-DD"
-          placeholder="结束日期（单日可不填）"
+          :placeholder="$t('schedule.holidayForm.endDatePlaceholder')"
           style="width: 100%"
         />
-        <div class="hint mt-s">多日假期填写结束日期，排班时按整个区间跳过。</div>
+        <div class="hint mt-s">{{ $t('schedule.holidayForm.multiDayHint') }}</div>
       </div>
       <div class="field">
-        <label>名称<span class="req">*</span></label>
-        <input v-model="holidayForm.name" class="input" placeholder="如：春节" />
+        <label>{{ $t('schedule.holidayForm.name') }}<span class="req">*</span></label>
+        <input v-model="holidayForm.name" class="input" :placeholder="$t('schedule.holidayForm.namePlaceholder')" />
       </div>
       <template #footer>
-        <button class="btn" @click="holidayFormVisible = false">取消</button>
-        <button class="btn primary" :disabled="saving" @click="saveHoliday">保存</button>
+        <button class="btn" @click="holidayFormVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="saving" @click="saveHoliday">{{ $t('common.save') }}</button>
       </template>
     </el-dialog>
   </div>
@@ -464,13 +464,15 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { leaveApi, scheduleApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { useMetaStore } from '@/stores/meta'
-import { ROLE_LABEL, addDays, fmtTime, today as todayFn, weekStart as weekStartFn } from '@/utils/format'
+import { addDays, fmtTime, roleLabel, today as todayFn, weekStart as weekStartFn } from '@/utils/format'
 
 const auth = useAuthStore()
 const meta = useMetaStore()
+const { t, tm, rt } = useI18n()
 
 const tab = ref('calendar')
 const week = ref(weekStartFn())
@@ -519,11 +521,16 @@ const leaveForm = reactive<any>({
 const adjustForm = reactive<any>({ date: '', shift_id: '', action: 'swap', from_user_id: '', to_user_id: '', reason: '' })
 const holidayForm = reactive<any>({ id: '', name: '', start_date: '', end_date: '' })
 
-const roleLabel = (role?: string) => (role ? ROLE_LABEL[role] || role : '—')
 const today = todayFn()
 
 // 排班人员候选：排除管理员账号
 const schedulableUsers = computed(() => meta.users.filter((u: any) => u.role !== 'admin'))
+
+// 每周排班日候选（周一至周日，走 i18n 文案）
+const weekdayNames = computed<string[]>(() => {
+  const list = tm('schedule.planForm.weekdayNames') as unknown as string[]
+  return Array.isArray(list) ? list.map((w) => String(rt(w as any))) : []
+})
 
 const weekRange = computed(() => {
   const start = calendar.value?.week_start || week.value
@@ -533,7 +540,7 @@ const weekRange = computed(() => {
 
 const calendarRows = computed(() => calendar.value?.rows || [])
 
-const cellTitle = computed(() => (cellData.value ? `${cellData.value.date} · ${cellData.value.user?.name}` : '当班详情'))
+const cellTitle = computed(() => (cellData.value ? `${cellData.value.date} · ${cellData.value.user?.name}` : t('schedule.cell.defaultTitle')))
 const currentCellEntries = computed<any[]>(() => cellData.value?.entries || [])
 
 const cellPending = computed(() => currentCellEntries.value.some((e: any) => e.pending_leave))
@@ -575,7 +582,7 @@ const backupNamesOfCell = computed(() => {
   currentCellEntries.value.forEach((e: any) => {
     if (e.source === 'leave_backup' && e.user?.name) names.add(e.user.name)
   })
-  return Array.from(names).join('、')
+  return Array.from(names).join(t('schedule.separator'))
 })
 
 const canLeaveFromCell = computed(() => {
@@ -628,7 +635,7 @@ function entriesOf(row: any, date: string) {
 }
 function shiftNamesOf(row: any, date: string) {
   const names = entriesOf(row, date).map((e: any) => e.shift?.name).filter(Boolean)
-  return names.length ? names.join(' / ') : '班次'
+  return names.length ? names.join(' / ') : t('schedule.shift')
 }
 function shiftTimesOf(row: any, date: string) {
   const times = entriesOf(row, date).map((e: any) => `${e.shift?.start_time}-${e.shift?.end_time}`)
@@ -649,20 +656,21 @@ function backupNames(date: string, row: any) {
     if (String(e.user?.id || '') === String(row.user?.id || '')) return
     if (e.source === 'leave_backup' && e.user?.name) names.add(e.user.name)
   })
-  return Array.from(names).join('、')
+  return Array.from(names).join(t('schedule.separator'))
 }
 
 function planBadge(row: any): [string, string] {
-  if (!row.enabled) return ['已停用', 'gray']
-  if (today < row.start_date) return ['未生效', 'amber']
-  if (row.end_date && today > row.end_date) return ['已过期', 'gray']
-  return ['生效中', 'green']
+  if (!row.enabled) return [t('status.plan.disabled'), 'gray']
+  if (today < row.start_date) return [t('status.plan.pending'), 'amber']
+  if (row.end_date && today > row.end_date) return [t('status.plan.expired'), 'gray']
+  return [t('status.plan.active'), 'green']
 }
 
 function freqText(row: any) {
   const n = Number(row?.interval) || 1
-  if (row?.freq === 'daily') return n > 1 ? `每 ${n} 天` : '每天'
-  return `${n > 1 ? `每 ${n} 周` : '每周'} ${weekdayText(row?.weekdays)}`
+  if (row?.freq === 'daily') return n > 1 ? t('schedule.freq.dailyN', { n }) : t('schedule.freq.daily')
+  const days = weekdayText(row?.weekdays)
+  return n > 1 ? t('schedule.freq.weeklyN', { n, days }) : t('schedule.freq.weekly', { days })
 }
 
 function weekdayText(raw: string) {
@@ -670,21 +678,26 @@ function weekdayText(raw: string) {
   return raw
     .split(',')
     .filter(Boolean)
-    .map((n: string) => `周${['', '一', '二', '三', '四', '五', '六', '日'][Number(n)]}`)
-    .join('、')
+    .map((n: string) => weekdayNames.value[Number(n) - 1])
+    .filter(Boolean)
+    .join(t('schedule.separator'))
 }
 
-const HISTORY_TYPE: Record<string, [string, string]> = {
-  plan: ['计划', 'gray'],
-  duty: ['当班调整', 'amber'],
-  adjust: ['当班调整', 'amber'],
-  holiday: ['节假日', 'blue']
+// 变更历史的类型展示名走 i18n，未知类型回退为原始值
+const HISTORY_TYPE: Record<string, string> = {
+  plan: 'gray',
+  duty: 'amber',
+  adjust: 'amber',
+  holiday: 'blue'
 }
 function historyTypeLabel(type: string) {
-  return HISTORY_TYPE[type]?.[0] || type || '—'
+  if (!type) return '—'
+  const key = `schedule.history.type.${type}`
+  const text = t(key)
+  return text === key ? type : text
 }
 function historyTypeCls(type: string) {
-  return HISTORY_TYPE[type]?.[1] || 'gray'
+  return HISTORY_TYPE[type] || 'gray'
 }
 
 function headerCellClass({ columnIndex }: any) {
@@ -745,7 +758,11 @@ async function openCell(user: any, day: any) {
 
 function planMemberNames(row: any) {
   const names = (row?.users || []).map((u: any) => u.name)
-  if (names.length) return names.length > 2 ? `${names[0]} 等 ${names.length} 人` : names.join('、')
+  if (names.length) {
+    return names.length > 2
+      ? t('schedule.plans.memberCount', { name: names[0], count: names.length })
+      : names.join(t('schedule.separator'))
+  }
   return row?.user?.name || ''
 }
 
@@ -778,22 +795,22 @@ function payloadOf(form: Record<string, any>) {
 
 async function savePlan() {
   if (!planForm.user_ids.length || !planForm.shift_id || !planForm.start_date) {
-    ElMessage.warning('请填写排班人员、班次与生效开始日期')
+    ElMessage.warning(t('schedule.msg.fillPlanRequired'))
     return
   }
   if (planForm.freq === 'weekly' && !planForm.weekdays.length) {
-    ElMessage.warning('请至少选择一个排班星期')
+    ElMessage.warning(t('schedule.msg.pickWeekday'))
     return
   }
   if (!planForm.interval || Number(planForm.interval) < 1) {
-    ElMessage.warning('重复间隔至少为 1')
+    ElMessage.warning(t('schedule.msg.intervalMin'))
     return
   }
   saving.value = true
   try {
     const { user_ids, ...rest } = planForm
     await scheduleApi.savePlan(payloadOf({ ...rest, user_ids }))
-    ElMessage.success('排班计划已保存')
+    ElMessage.success(t('schedule.msg.planSaved'))
     planVisible.value = false
     await Promise.all([loadPlans(), loadCalendar()])
   } finally {
@@ -803,14 +820,14 @@ async function savePlan() {
 
 async function togglePlan(row: any) {
   await scheduleApi.planStatus(row.id, !row.enabled)
-  ElMessage.success(row.enabled ? '已停用' : '已启用')
+  ElMessage.success(row.enabled ? t('schedule.msg.planDisabled') : t('schedule.msg.planEnabled'))
   await Promise.all([loadPlans(), loadCalendar()])
 }
 
 async function removePlan(row: any) {
-  await ElMessageBox.confirm(`确认删除排班计划「${row.name}」？历史当班记录不受影响。`, '删除确认', { type: 'warning' })
+  await ElMessageBox.confirm(t('schedule.confirm.deletePlan', { name: row.name }), t('schedule.confirm.deleteTitle'), { type: 'warning' })
   await scheduleApi.deletePlan(row.id)
-  ElMessage.success('已删除')
+  ElMessage.success(t('schedule.msg.deleted'))
   await Promise.all([loadPlans(), loadCalendar()])
 }
 
@@ -838,19 +855,19 @@ async function openLeaveGlobal() {
 
 async function submitLeave() {
   if (!leaveForm.range || leaveForm.range.length !== 2) {
-    ElMessage.warning('请选择请假日期区间')
+    ElMessage.warning(t('schedule.msg.pickLeaveRange'))
     return
   }
   if (!leaveForm.shift_id) {
-    ElMessage.warning('请选择涉及班次')
+    ElMessage.warning(t('schedule.msg.pickLeaveShift'))
     return
   }
   if (multiDayLeave.value && leaveForm.mode === 'hours') {
-    ElMessage.warning('跨天请假仅支持全天')
+    ElMessage.warning(t('schedule.msg.multiDayFullOnly'))
     return
   }
   if (!leaveForm.reason?.trim()) {
-    ElMessage.warning('请填写请假事由')
+    ElMessage.warning(t('schedule.msg.fillLeaveReason'))
     return
   }
   saving.value = true
@@ -864,7 +881,7 @@ async function submitLeave() {
       end_time: leaveForm.mode === 'hours' ? leaveForm.end_time : '',
       reason: leaveForm.reason
     })
-    ElMessage.success('请假已提交，等待主管审批')
+    ElMessage.success(t('schedule.msg.leaveSubmitted'))
     leaveVisible.value = false
     cellVisible.value = false
     await loadCalendar()
@@ -874,17 +891,17 @@ async function submitLeave() {
 }
 
 async function withdrawLeave() {
-  await ElMessageBox.confirm('确认撤回该请假申请？', '撤回请假', { type: 'warning' })
+  await ElMessageBox.confirm(t('schedule.confirm.withdraw'), t('schedule.confirm.withdrawTitle'), { type: 'warning' })
   await leaveApi.withdraw(cellLeave.value.id)
-  ElMessage.success('已撤回')
+  ElMessage.success(t('schedule.msg.withdrawn'))
   cellVisible.value = false
   await loadCalendar()
 }
 
 async function revokeLeave() {
-  await ElMessageBox.confirm('销假后未完成任务将退回本人，确认继续？', '销假确认', { type: 'warning' })
+  await ElMessageBox.confirm(t('schedule.confirm.revoke'), t('schedule.confirm.revokeTitle'), { type: 'warning' })
   await leaveApi.revoke(cellLeave.value.id)
-  ElMessage.success('已销假')
+  ElMessage.success(t('schedule.msg.revoked'))
   cellVisible.value = false
   await loadCalendar()
 }
@@ -921,22 +938,22 @@ function onAdjustShiftChange() {
 
 async function submitAdjust() {
   if (!adjustForm.shift_id) {
-    ElMessage.warning('请选择班次')
+    ElMessage.warning(t('schedule.msg.pickShift'))
     return
   }
   if (!adjustForm.from_user_id && adjustForm.action !== 'add') {
     adjustForm.from_user_id = cellData.value?.user?.id || ''
   }
   if (adjustForm.action !== 'add' && !adjustForm.from_user_id) {
-    ElMessage.warning('请选择原值班人')
+    ElMessage.warning(t('schedule.msg.pickOriginalUser'))
     return
   }
   if (adjustForm.action !== 'remove' && !adjustForm.to_user_id) {
-    ElMessage.warning('请选择接替 / 加派人员')
+    ElMessage.warning(t('schedule.msg.pickTargetUser'))
     return
   }
   if (!adjustForm.reason?.trim()) {
-    ElMessage.warning('请填写调整原因')
+    ElMessage.warning(t('schedule.msg.fillAdjustReason'))
     return
   }
   saving.value = true
@@ -949,7 +966,7 @@ async function submitAdjust() {
       to_user_id: adjustForm.action === 'remove' ? '' : adjustForm.to_user_id,
       reason: adjustForm.reason
     })
-    ElMessage.success('当班已调整')
+    ElMessage.success(t('schedule.msg.dutyAdjusted'))
     adjustVisible.value = false
     await loadCalendar()
     await loadHistory()
@@ -975,13 +992,13 @@ function openHolidayForm(row?: any) {
 
 async function saveHoliday() {
   if (!holidayForm.name?.trim() || !holidayForm.start_date) {
-    ElMessage.warning('请填写节假日名称与日期')
+    ElMessage.warning(t('schedule.msg.fillHolidayRequired'))
     return
   }
   saving.value = true
   try {
     await scheduleApi.saveHoliday(payloadOf({ ...holidayForm, end_date: holidayForm.end_date || holidayForm.start_date }))
-    ElMessage.success('节假日已保存')
+    ElMessage.success(t('schedule.msg.holidaySaved'))
     holidayFormVisible.value = false
     await loadHolidays()
     await loadCalendar()
@@ -991,9 +1008,9 @@ async function saveHoliday() {
 }
 
 async function removeHoliday(row: any) {
-  await ElMessageBox.confirm(`确认删除节假日「${row.name}」？`, '删除确认', { type: 'warning' })
+  await ElMessageBox.confirm(t('schedule.confirm.deleteHoliday', { name: row.name }), t('schedule.confirm.deleteTitle'), { type: 'warning' })
   await scheduleApi.deleteHoliday(row.id)
-  ElMessage.success('已删除')
+  ElMessage.success(t('schedule.msg.deleted'))
   await loadHolidays()
   await loadCalendar()
 }

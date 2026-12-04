@@ -2,21 +2,21 @@
   <div class="page wb-page">
     <div class="row mb">
       <span class="hint">
-        巡检知识
+        {{ $t('knowledge.typeInspection') }}
         <template v-if="templateName"> · {{ templateName }}</template>
         <template v-if="itemTitle"> · {{ itemTitle }}</template>
-        ：左侧为该巡检项目下的全部知识，选中后在右侧编辑，默认新建。
+        {{ $t('knowledge.wbHintSuffix') }}
       </span>
       <div class="spacer"></div>
-      <button class="btn sm" :disabled="saving" @click="save(false)">保存草稿</button>
-      <button class="btn sm primary" :disabled="saving" @click="publish">发布</button>
+      <button class="btn sm" :disabled="saving" @click="save(false)">{{ $t('knowledge.saveDraft') }}</button>
+      <button class="btn sm primary" :disabled="saving" @click="publish">{{ $t('knowledge.publish') }}</button>
     </div>
 
     <div class="wb-split">
       <div class="card wb-left">
         <div class="card-head">
-          <div class="card-title">知识列表<span class="muted xs">{{ rows.length }} 条</span></div>
-          <button class="btn sm primary" @click="startNew">新建知识</button>
+          <div class="card-title">{{ $t('knowledge.listTitle') }}<span class="muted xs">{{ $t('knowledge.countItems', { n: rows.length }) }}</span></div>
+          <button class="btn sm primary" @click="startNew">{{ $t('knowledge.createNew') }}</button>
         </div>
         <div class="wb-list" v-loading="listLoading">
           <button
@@ -29,46 +29,46 @@
           >
             <div class="wb-item-head">
               <span class="strong">{{ r.title }}</span>
-              <span class="badge" :class="statusClass(r.status)">{{ statusLabel(r.status) }}</span>
+              <span class="badge" :class="statusClass(r.status)">{{ statusLabel('kb', r.status) }}</span>
             </div>
             <div class="muted xs">
-              {{ r.author?.name || '—' }} · 更新于 {{ fmtTime(r.updated_at, 'MM-DD HH:mm') }}
+              {{ r.author?.name || '—' }} · {{ $t('knowledge.updatedAtShort', { time: fmtTime(r.updated_at, 'MM-DD HH:mm') }) }}
             </div>
           </button>
-          <div v-if="!listLoading && !rows.length" class="empty">该巡检项目下暂无知识，点击「新建知识」开始编写</div>
+          <div v-if="!listLoading && !rows.length" class="empty">{{ $t('knowledge.wbEmpty') }}</div>
         </div>
       </div>
 
       <div class="card wb-right">
         <div class="card-head">
           <div class="card-title">
-            {{ form.id ? '编辑知识' : '新建知识' }}
-            <span class="muted xs">巡检知识 · {{ itemTitle || templateName || '未指定巡检项目' }}</span>
+            {{ form.id ? $t('knowledge.editEntry') : $t('knowledge.createNew') }}
+            <span class="muted xs">{{ $t('knowledge.typeInspection') }} · {{ itemTitle || templateName || $t('knowledge.noProjectSpecified') }}</span>
           </div>
         </div>
         <div class="card-body wb-editor">
           <div class="field">
-            <label>标题<span class="req">*</span></label>
-            <el-input v-model="form.title" maxlength="120" show-word-limit placeholder="请输入知识标题" />
+            <label>{{ $t('knowledge.title') }}<span class="req">*</span></label>
+            <el-input v-model="form.title" maxlength="120" show-word-limit :placeholder="$t('knowledge.titleInputPlaceholder')" />
           </div>
           <div class="field">
-            <label>标签</label>
-            <el-input-tag v-model="tagList" placeholder="输入标签后按回车添加" clearable />
+            <label>{{ $t('knowledge.tags') }}</label>
+            <el-input-tag v-model="tagList" :placeholder="$t('knowledge.tagEnterPlaceholder')" clearable />
           </div>
           <div class="field">
-            <label>关联巡检条目<span class="req">*</span></label>
+            <label>{{ $t('knowledge.linkItem') }}<span class="req">*</span></label>
             <select v-model="linkItem" class="select" :disabled="!itemOptions.length">
-              <option value="">请选择巡检条目</option>
+              <option value="">{{ $t('knowledge.selectItem') }}</option>
               <option v-for="it in itemOptions" :key="it.id" :value="String(it.id)">{{ it.title }}</option>
             </select>
             <div class="hint mt-s">
-              仅可选择当前巡检模板<template v-if="templateLabel">（{{ templateLabel }}）</template>下的条目
+              {{ templateLabel ? $t('knowledge.itemScopeHintWithTpl', { tpl: templateLabel }) : $t('knowledge.itemScopeHint') }}
             </div>
           </div>
 
           <div class="field">
-            <label>正文<span class="req">*</span></label>
-            <MarkdownEditor v-model="form.content" placeholder="用 Markdown 记录巡检步骤、判断依据与异常处置" />
+            <label>{{ $t('knowledge.content') }}<span class="req">*</span></label>
+            <MarkdownEditor v-model="form.content" :placeholder="$t('knowledge.wbEditorPlaceholder')" />
           </div>
         </div>
       </div>
@@ -78,13 +78,15 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { knowledgeApi, templateApi } from '@/api'
-import { fmtTime } from '@/utils/format'
+import { fmtTime, statusLabel } from '@/utils/format'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 
 const route = useRoute()
+const { t } = useI18n()
 
 const projectId = String(route.query.projectId || route.query.project_id || '')
 const templateId = String(route.query.templateId || route.query.template_id || '')
@@ -122,18 +124,16 @@ function templateIdOfItem(itemId: string) {
   return tpl ? String(tpl.id) : ''
 }
 
-const STATUS: Record<string, { label: string; cls: string }> = {
-  draft: { label: '草稿', cls: 'gray' },
-  pending: { label: '待审核', cls: 'amber' },
-  published: { label: '已发布', cls: 'green' },
-  offline: { label: '已下线', cls: 'gray' }
+// 状态徽标样式；文案统一走 status.kb.*
+const STATUS_CLS: Record<string, string> = {
+  draft: 'gray',
+  pending: 'amber',
+  published: 'green',
+  offline: 'gray'
 }
 
-function statusLabel(s: string) {
-  return STATUS[s]?.label || s || '—'
-}
 function statusClass(s: string) {
-  return STATUS[s]?.cls || 'gray'
+  return STATUS_CLS[s] || 'gray'
 }
 
 function currentSnapshot() {
@@ -146,7 +146,7 @@ function isDirty() {
 async function confirmDiscard() {
   if (!isDirty()) return true
   try {
-    await ElMessageBox.confirm('当前内容尚未保存，切换后将丢失，确认继续？', '未保存的修改', { type: 'warning' })
+    await ElMessageBox.confirm(t('knowledge.discardConfirm'), t('knowledge.unsavedTitle'), { type: 'warning' })
     return true
   } catch {
     return false
@@ -211,11 +211,11 @@ function tags() {
 
 function validate() {
   if (!form.title.trim()) {
-    ElMessage.warning('请填写知识标题')
+    ElMessage.warning(t('knowledge.titleRequired'))
     return false
   }
   if (!form.content.trim()) {
-    ElMessage.warning('请填写正文内容')
+    ElMessage.warning(t('knowledge.contentRequired'))
     return false
   }
   return true
@@ -224,13 +224,13 @@ function validate() {
 async function publish() {
   if (!validate()) return
   const res = await ElMessageBox.prompt(
-    '发布后将立即对所有同事可见，并生成版本快照。可填写本次发布说明：',
-    '发布巡检知识',
+    t('knowledge.publishPrompt'),
+    t('knowledge.wbPublishTitle'),
     {
       inputType: 'textarea',
-      inputPlaceholder: '例如：补充主循环延迟排查步骤（可选）',
-      confirmButtonText: '确认发布',
-      cancelButtonText: '取消'
+      inputPlaceholder: t('knowledge.wbPublishNotePlaceholder'),
+      confirmButtonText: t('knowledge.confirmPublish'),
+      cancelButtonText: t('common.cancel')
     }
   ).catch(() => null)
   if (!res) return
@@ -255,9 +255,9 @@ async function save(publishAfter: boolean, note = '') {
     const id = res?.id || form.id
     if (publishAfter) {
       await knowledgeApi.publish(id, note)
-      ElMessage.success('已发布')
+      ElMessage.success(t('knowledge.publishedShort'))
     } else {
-      ElMessage.success('草稿已保存')
+      ElMessage.success(t('knowledge.draftSavedShort'))
     }
     await loadList()
     await select(rows.value.find((r) => String(r.id) === String(id)) || { id })
