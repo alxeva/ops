@@ -170,7 +170,7 @@ docker/                 K8s 部署示例
 如果 OPS 对你的团队有帮助，欢迎请作者喝杯咖啡 ☕
 
 <p align="center">
-  <img src="docs/sponsor/alipay.png" alt="支付宝收款码" width="240" />
+  <img src="docs/sponsor/alipay.jpg" alt="支付宝收款码" width="240" />
 &nbsp;&nbsp;&nbsp;&nbsp;
   <img src="docs/sponsor/wxpay.jpg" alt="微信赞赏码" width="240" />
 </p>
