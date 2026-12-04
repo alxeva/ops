@@ -170,9 +170,9 @@ Execution records (including every attempt, error and stack trace) can be viewed
 If OPS helps your team, consider buying the author a coffee ☕
 
 <p align="center">
-  <img src="docs/sponsor/alipay-qr.jpg" alt="Alipay" width="240" />
+  <img src="docs/sponsor/alipay-code.jpg" alt="Alipay" width="240" />
 &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/sponsor/wxpay-qr.jpg" alt="WeChat Pay" width="240" />
+  <img src="docs/sponsor/wechat-code.jpg" alt="WeChat Pay" width="240" />
 </p>
 <p align="center">
   <sub>Alipay&ensp;·&ensp;WeChat Pay</sub>
