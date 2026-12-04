@@ -9,7 +9,7 @@
 
 <!-- Replace the placeholder below with the actual Render URL after deployment, e.g. https://ops-demo-xxxx.onrender.com -->
 
-- **Demo URL**: <to be filled after deployment>
+- **Demo URL**: [https://ops-nmcr.onrender.com](https://ops-nmcr.onrender.com)
 - **Admin account**: `admin` / `admin123` (seeded demo data)
 - UI language can be switched from the top bar (简体中文 / English / 日本語 / 한국어 / Español)
 - The free hosting instance sleeps after 15 minutes of inactivity; the first visit may take about 1 minute of cold start

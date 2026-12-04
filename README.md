@@ -9,7 +9,7 @@
 
 <!-- 部署后将下方占位地址替换为 Render 实际分配的地址，如 https://ops-demo-xxxx.onrender.com -->
 
-- **体验地址**：<暂未部署，部署后在此填写>
+- **体验地址**：[https://ops-nmcr.onrender.com](https://ops-nmcr.onrender.com)
 - **管理员账号**：`admin` / `admin123`（内置演示数据）
 - 登录后可在右上角切换界面语言（简体中文 / English / 日本語 / 한국어 / Español）
 - 免费托管实例 15 分钟无访问会休眠，首次访问需等待约 1 分钟冷启动，属正常现象
