@@ -171,4 +171,9 @@ If OPS helps your team, consider buying the author a coffee ☕
 
 <p align="center">
   <img src="docs/sponsor/alipay.png" alt="Alipay" width="240" />
+&nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/sponsor/wxpay.jpg" alt="WeChat Pay" width="240" />
+</p>
+<p align="center">
+  <sub>Alipay&ensp;·&ensp;WeChat Pay</sub>
 </p>

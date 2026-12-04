@@ -171,4 +171,9 @@ docker/                 K8s 部署示例
 
 <p align="center">
   <img src="docs/sponsor/alipay.png" alt="支付宝收款码" width="240" />
+&nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/sponsor/wxpay.jpg" alt="微信赞赏码" width="240" />
+</p>
+<p align="center">
+  <sub>支付宝&ensp;·&ensp;微信</sub>
 </p>
