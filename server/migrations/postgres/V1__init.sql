@@ -57,7 +57,7 @@ CREATE TABLE public.audit_log (
 );
 
 
-ALTER TABLE public.audit_log OWNER TO postgres;
+ALTER TABLE public.audit_log OWNER TO CURRENT_USER;
 
 --
 -- Name: audit_log_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -71,7 +71,7 @@ CREATE SEQUENCE public.audit_log_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.audit_log_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.audit_log_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: audit_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -98,7 +98,7 @@ CREATE TABLE public.dict_items (
 );
 
 
-ALTER TABLE public.dict_items OWNER TO postgres;
+ALTER TABLE public.dict_items OWNER TO CURRENT_USER;
 
 --
 -- Name: dict_items_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -112,7 +112,7 @@ CREATE SEQUENCE public.dict_items_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.dict_items_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.dict_items_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: dict_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -141,7 +141,7 @@ CREATE TABLE public.duty_adjustments (
 );
 
 
-ALTER TABLE public.duty_adjustments OWNER TO postgres;
+ALTER TABLE public.duty_adjustments OWNER TO CURRENT_USER;
 
 --
 -- Name: duty_adjustments_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -155,7 +155,7 @@ CREATE SEQUENCE public.duty_adjustments_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.duty_adjustments_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.duty_adjustments_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: duty_adjustments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -179,7 +179,7 @@ CREATE TABLE public.handover_items (
 );
 
 
-ALTER TABLE public.handover_items OWNER TO postgres;
+ALTER TABLE public.handover_items OWNER TO CURRENT_USER;
 
 --
 -- Name: handover_items_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -193,7 +193,7 @@ CREATE SEQUENCE public.handover_items_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.handover_items_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.handover_items_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: handover_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -222,7 +222,7 @@ CREATE TABLE public.handovers (
 );
 
 
-ALTER TABLE public.handovers OWNER TO postgres;
+ALTER TABLE public.handovers OWNER TO CURRENT_USER;
 
 --
 -- Name: handovers_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -236,7 +236,7 @@ CREATE SEQUENCE public.handovers_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.handovers_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.handovers_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: handovers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -262,7 +262,7 @@ CREATE TABLE public.holidays (
 );
 
 
-ALTER TABLE public.holidays OWNER TO postgres;
+ALTER TABLE public.holidays OWNER TO CURRENT_USER;
 
 --
 -- Name: holidays_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -276,7 +276,7 @@ CREATE SEQUENCE public.holidays_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.holidays_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.holidays_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: holidays_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -302,7 +302,7 @@ CREATE TABLE public.improvement_logs (
 );
 
 
-ALTER TABLE public.improvement_logs OWNER TO postgres;
+ALTER TABLE public.improvement_logs OWNER TO CURRENT_USER;
 
 --
 -- Name: improvement_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -316,7 +316,7 @@ CREATE SEQUENCE public.improvement_logs_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.improvement_logs_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.improvement_logs_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: improvement_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -360,7 +360,7 @@ CREATE TABLE public.improvements (
 );
 
 
-ALTER TABLE public.improvements OWNER TO postgres;
+ALTER TABLE public.improvements OWNER TO CURRENT_USER;
 
 --
 -- Name: improvements_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -374,7 +374,7 @@ CREATE SEQUENCE public.improvements_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.improvements_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.improvements_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: improvements_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -403,7 +403,7 @@ CREATE TABLE public.incident_timelines (
 );
 
 
-ALTER TABLE public.incident_timelines OWNER TO postgres;
+ALTER TABLE public.incident_timelines OWNER TO CURRENT_USER;
 
 --
 -- Name: incident_timelines_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -417,7 +417,7 @@ CREATE SEQUENCE public.incident_timelines_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.incident_timelines_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.incident_timelines_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: incident_timelines_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -470,7 +470,7 @@ CREATE TABLE public.incidents (
 );
 
 
-ALTER TABLE public.incidents OWNER TO postgres;
+ALTER TABLE public.incidents OWNER TO CURRENT_USER;
 
 --
 -- Name: incidents_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -484,7 +484,7 @@ CREATE SEQUENCE public.incidents_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.incidents_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.incidents_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: incidents_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -515,7 +515,7 @@ CREATE TABLE public.inspection_templates (
 );
 
 
-ALTER TABLE public.inspection_templates OWNER TO postgres;
+ALTER TABLE public.inspection_templates OWNER TO CURRENT_USER;
 
 --
 -- Name: inspection_templates_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -529,7 +529,7 @@ CREATE SEQUENCE public.inspection_templates_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.inspection_templates_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.inspection_templates_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: inspection_templates_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -550,7 +550,7 @@ CREATE TABLE public.job_lock (
 );
 
 
-ALTER TABLE public.job_lock OWNER TO postgres;
+ALTER TABLE public.job_lock OWNER TO CURRENT_USER;
 
 --
 -- Name: job_runs; Type: TABLE; Schema: public; Owner: postgres
@@ -573,7 +573,7 @@ CREATE TABLE public.job_runs (
 );
 
 
-ALTER TABLE public.job_runs OWNER TO postgres;
+ALTER TABLE public.job_runs OWNER TO CURRENT_USER;
 
 --
 -- Name: job_runs_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -587,7 +587,7 @@ CREATE SEQUENCE public.job_runs_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.job_runs_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.job_runs_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: job_runs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -620,7 +620,7 @@ CREATE TABLE public.knowledge_articles (
 );
 
 
-ALTER TABLE public.knowledge_articles OWNER TO postgres;
+ALTER TABLE public.knowledge_articles OWNER TO CURRENT_USER;
 
 --
 -- Name: knowledge_articles_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -634,7 +634,7 @@ CREATE SEQUENCE public.knowledge_articles_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.knowledge_articles_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.knowledge_articles_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: knowledge_articles_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -662,7 +662,7 @@ CREATE TABLE public.knowledge_drafts (
 );
 
 
-ALTER TABLE public.knowledge_drafts OWNER TO postgres;
+ALTER TABLE public.knowledge_drafts OWNER TO CURRENT_USER;
 
 --
 -- Name: knowledge_drafts_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -676,7 +676,7 @@ CREATE SEQUENCE public.knowledge_drafts_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.knowledge_drafts_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.knowledge_drafts_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: knowledge_drafts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -704,7 +704,7 @@ CREATE TABLE public.knowledge_versions (
 );
 
 
-ALTER TABLE public.knowledge_versions OWNER TO postgres;
+ALTER TABLE public.knowledge_versions OWNER TO CURRENT_USER;
 
 --
 -- Name: knowledge_versions_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -718,7 +718,7 @@ CREATE SEQUENCE public.knowledge_versions_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.knowledge_versions_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.knowledge_versions_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: knowledge_versions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -749,7 +749,7 @@ CREATE TABLE public.kp_iperiod_stats (
 );
 
 
-ALTER TABLE public.kp_iperiod_stats OWNER TO postgres;
+ALTER TABLE public.kp_iperiod_stats OWNER TO CURRENT_USER;
 
 --
 -- Name: kp_iperiod_stats_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -763,7 +763,7 @@ CREATE SEQUENCE public.kp_iperiod_stats_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.kp_iperiod_stats_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.kp_iperiod_stats_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: kp_iperiod_stats_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -789,7 +789,7 @@ CREATE TABLE public.kpi_weights (
 );
 
 
-ALTER TABLE public.kpi_weights OWNER TO postgres;
+ALTER TABLE public.kpi_weights OWNER TO CURRENT_USER;
 
 --
 -- Name: kpi_weights_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -803,7 +803,7 @@ CREATE SEQUENCE public.kpi_weights_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.kpi_weights_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.kpi_weights_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: kpi_weights_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -826,7 +826,7 @@ CREATE TABLE public.leave_backups (
 );
 
 
-ALTER TABLE public.leave_backups OWNER TO postgres;
+ALTER TABLE public.leave_backups OWNER TO CURRENT_USER;
 
 --
 -- Name: leave_backups_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -840,7 +840,7 @@ CREATE SEQUENCE public.leave_backups_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.leave_backups_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.leave_backups_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: leave_backups_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -874,7 +874,7 @@ CREATE TABLE public.leave_requests (
 );
 
 
-ALTER TABLE public.leave_requests OWNER TO postgres;
+ALTER TABLE public.leave_requests OWNER TO CURRENT_USER;
 
 --
 -- Name: leave_requests_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -888,7 +888,7 @@ CREATE SEQUENCE public.leave_requests_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.leave_requests_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.leave_requests_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: leave_requests_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -909,7 +909,7 @@ CREATE TABLE public.project_envs (
 );
 
 
-ALTER TABLE public.project_envs OWNER TO postgres;
+ALTER TABLE public.project_envs OWNER TO CURRENT_USER;
 
 --
 -- Name: project_envs_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -923,7 +923,7 @@ CREATE SEQUENCE public.project_envs_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.project_envs_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.project_envs_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: project_envs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -943,7 +943,7 @@ CREATE TABLE public.project_members (
 );
 
 
-ALTER TABLE public.project_members OWNER TO postgres;
+ALTER TABLE public.project_members OWNER TO CURRENT_USER;
 
 --
 -- Name: project_members_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -957,7 +957,7 @@ CREATE SEQUENCE public.project_members_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.project_members_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.project_members_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: project_members_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -988,7 +988,7 @@ CREATE TABLE public.projects (
 );
 
 
-ALTER TABLE public.projects OWNER TO postgres;
+ALTER TABLE public.projects OWNER TO CURRENT_USER;
 
 --
 -- Name: projects_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1002,7 +1002,7 @@ CREATE SEQUENCE public.projects_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.projects_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.projects_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: projects_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1035,7 +1035,7 @@ CREATE TABLE public.report_daily_stats (
 );
 
 
-ALTER TABLE public.report_daily_stats OWNER TO postgres;
+ALTER TABLE public.report_daily_stats OWNER TO CURRENT_USER;
 
 --
 -- Name: report_daily_stats_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1049,7 +1049,7 @@ CREATE SEQUENCE public.report_daily_stats_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.report_daily_stats_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.report_daily_stats_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: report_daily_stats_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1078,7 +1078,7 @@ CREATE TABLE public.schedule_entries (
 );
 
 
-ALTER TABLE public.schedule_entries OWNER TO postgres;
+ALTER TABLE public.schedule_entries OWNER TO CURRENT_USER;
 
 --
 -- Name: schedule_entries_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1092,7 +1092,7 @@ CREATE SEQUENCE public.schedule_entries_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.schedule_entries_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.schedule_entries_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: schedule_entries_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1121,7 +1121,7 @@ CREATE TABLE public.schedule_histories (
 );
 
 
-ALTER TABLE public.schedule_histories OWNER TO postgres;
+ALTER TABLE public.schedule_histories OWNER TO CURRENT_USER;
 
 --
 -- Name: schedule_histories_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1135,7 +1135,7 @@ CREATE SEQUENCE public.schedule_histories_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.schedule_histories_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.schedule_histories_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: schedule_histories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1168,7 +1168,7 @@ CREATE TABLE public.schedule_plans (
 );
 
 
-ALTER TABLE public.schedule_plans OWNER TO postgres;
+ALTER TABLE public.schedule_plans OWNER TO CURRENT_USER;
 
 --
 -- Name: schedule_plans_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1182,7 +1182,7 @@ CREATE SEQUENCE public.schedule_plans_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.schedule_plans_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.schedule_plans_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: schedule_plans_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1203,7 +1203,7 @@ CREATE TABLE public.seq_counters (
 );
 
 
-ALTER TABLE public.seq_counters OWNER TO postgres;
+ALTER TABLE public.seq_counters OWNER TO CURRENT_USER;
 
 --
 -- Name: seq_counters_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1217,7 +1217,7 @@ CREATE SEQUENCE public.seq_counters_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.seq_counters_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.seq_counters_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: seq_counters_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1242,7 +1242,7 @@ CREATE TABLE public.shifts (
 );
 
 
-ALTER TABLE public.shifts OWNER TO postgres;
+ALTER TABLE public.shifts OWNER TO CURRENT_USER;
 
 --
 -- Name: shifts_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1256,7 +1256,7 @@ CREATE SEQUENCE public.shifts_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.shifts_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.shifts_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: shifts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1281,7 +1281,7 @@ CREATE TABLE public.sla_policies (
 );
 
 
-ALTER TABLE public.sla_policies OWNER TO postgres;
+ALTER TABLE public.sla_policies OWNER TO CURRENT_USER;
 
 --
 -- Name: sla_policies_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1295,7 +1295,7 @@ CREATE SEQUENCE public.sla_policies_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.sla_policies_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.sla_policies_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: sla_policies_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1320,7 +1320,7 @@ CREATE TABLE public.stat_dirty_ranges (
 );
 
 
-ALTER TABLE public.stat_dirty_ranges OWNER TO postgres;
+ALTER TABLE public.stat_dirty_ranges OWNER TO CURRENT_USER;
 
 --
 -- Name: stat_dirty_ranges_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1334,7 +1334,7 @@ CREATE SEQUENCE public.stat_dirty_ranges_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.stat_dirty_ranges_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.stat_dirty_ranges_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: stat_dirty_ranges_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1359,7 +1359,7 @@ CREATE TABLE public.sys_session (
 );
 
 
-ALTER TABLE public.sys_session OWNER TO postgres;
+ALTER TABLE public.sys_session OWNER TO CURRENT_USER;
 
 --
 -- Name: sys_session_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1373,7 +1373,7 @@ CREATE SEQUENCE public.sys_session_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.sys_session_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.sys_session_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: sys_session_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1406,7 +1406,7 @@ CREATE TABLE public.sys_user (
 );
 
 
-ALTER TABLE public.sys_user OWNER TO postgres;
+ALTER TABLE public.sys_user OWNER TO CURRENT_USER;
 
 --
 -- Name: sys_user_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1420,7 +1420,7 @@ CREATE SEQUENCE public.sys_user_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.sys_user_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.sys_user_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: sys_user_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1444,7 +1444,7 @@ CREATE TABLE public.task_handovers (
 );
 
 
-ALTER TABLE public.task_handovers OWNER TO postgres;
+ALTER TABLE public.task_handovers OWNER TO CURRENT_USER;
 
 --
 -- Name: task_handovers_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1458,7 +1458,7 @@ CREATE SEQUENCE public.task_handovers_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.task_handovers_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.task_handovers_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: task_handovers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1489,7 +1489,7 @@ CREATE TABLE public.task_items (
 );
 
 
-ALTER TABLE public.task_items OWNER TO postgres;
+ALTER TABLE public.task_items OWNER TO CURRENT_USER;
 
 --
 -- Name: task_items_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1503,7 +1503,7 @@ CREATE SEQUENCE public.task_items_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.task_items_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.task_items_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: task_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1551,7 +1551,7 @@ CREATE TABLE public.tasks (
 );
 
 
-ALTER TABLE public.tasks OWNER TO postgres;
+ALTER TABLE public.tasks OWNER TO CURRENT_USER;
 
 --
 -- Name: tasks_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1565,7 +1565,7 @@ CREATE SEQUENCE public.tasks_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.tasks_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.tasks_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: tasks_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1588,7 +1588,7 @@ CREATE TABLE public.teams (
 );
 
 
-ALTER TABLE public.teams OWNER TO postgres;
+ALTER TABLE public.teams OWNER TO CURRENT_USER;
 
 --
 -- Name: teams_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1602,7 +1602,7 @@ CREATE SEQUENCE public.teams_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.teams_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.teams_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: teams_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1626,7 +1626,7 @@ CREATE TABLE public.template_items (
 );
 
 
-ALTER TABLE public.template_items OWNER TO postgres;
+ALTER TABLE public.template_items OWNER TO CURRENT_USER;
 
 --
 -- Name: template_items_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1640,7 +1640,7 @@ CREATE SEQUENCE public.template_items_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.template_items_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.template_items_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: template_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1662,7 +1662,7 @@ CREATE TABLE public.user_preferences (
 );
 
 
-ALTER TABLE public.user_preferences OWNER TO postgres;
+ALTER TABLE public.user_preferences OWNER TO CURRENT_USER;
 
 --
 -- Name: user_preferences_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1676,7 +1676,7 @@ CREATE SEQUENCE public.user_preferences_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.user_preferences_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.user_preferences_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: user_preferences_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1704,7 +1704,7 @@ CREATE TABLE public.webhook_logs (
 );
 
 
-ALTER TABLE public.webhook_logs OWNER TO postgres;
+ALTER TABLE public.webhook_logs OWNER TO CURRENT_USER;
 
 --
 -- Name: webhook_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1718,7 +1718,7 @@ CREATE SEQUENCE public.webhook_logs_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.webhook_logs_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.webhook_logs_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: webhook_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
@@ -1745,7 +1745,7 @@ CREATE TABLE public.webhook_tokens (
 );
 
 
-ALTER TABLE public.webhook_tokens OWNER TO postgres;
+ALTER TABLE public.webhook_tokens OWNER TO CURRENT_USER;
 
 --
 -- Name: webhook_tokens_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
@@ -1759,7 +1759,7 @@ CREATE SEQUENCE public.webhook_tokens_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.webhook_tokens_id_seq OWNER TO postgres;
+ALTER SEQUENCE public.webhook_tokens_id_seq OWNER TO CURRENT_USER;
 
 --
 -- Name: webhook_tokens_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
