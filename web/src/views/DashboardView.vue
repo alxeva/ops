@@ -85,7 +85,6 @@
               <el-table-column :label="$t('dashboard.colProject')" min-width="190">
                 <template #default="{ row }">
                   <div style="font-weight: 600">{{ row.name }}</div>
-                  <div class="mono muted" style="font-size: 11px">{{ row.code }}</div>
                   <div class="tag-row" style="margin-top: 3px">
                     <span v-for="env in row.env_codes || []" :key="env" class="badge gray">{{ envLabel(env) }}</span>
                     <span v-if="!row.env_codes?.length" class="muted xs">—</span>
@@ -765,7 +764,8 @@ async function submitPlanTask() {
 }
 
 onMounted(async () => {
-  await load()
+  // meta 是惰性加载的（仅下拉框交互时拉取），值班台直接用字典显示环境名称，需主动加载
+  await Promise.all([load(), meta.load()])
 })
 </script>
 
