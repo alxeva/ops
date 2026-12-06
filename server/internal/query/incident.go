@@ -180,7 +180,26 @@ type IncidentJoined struct {
 }
 
 // IncidentJoinSelect 是故障列表/详情共用的 JOIN 字段。
-const IncidentJoinSelect = `incidents.*,
+// 显式列出 incidents 列并对可空文本统一 COALESCE：告警接入建单不写 tags/created_by 等列，
+// 直接 SELECT incidents.* 会把这些 NULL 扫进 string/uint64 字段导致整条查询失败（Postgres 下尤其明显）。
+const IncidentJoinSelect = `incidents.id, incidents.incident_no, incidents.title, incidents.level,
+	COALESCE(incidents.category, '') AS category, COALESCE(incidents.scope, '') AS scope,
+	COALESCE(incidents.tags, '') AS tags, COALESCE(incidents.description, '') AS description,
+	incidents.project_id, COALESCE(incidents.env_code, '') AS env_code, COALESCE(incidents.status, '') AS status,
+	COALESCE(incidents.reporter_id, 0) AS reporter_id, COALESCE(incidents.owner_id, 0) AS owner_id,
+	COALESCE(incidents.owner_ids, '') AS owner_ids, incidents.owner_manual, COALESCE(incidents.source, '') AS source,
+	incidents.source_task_id, incidents.source_item_id,
+	COALESCE(incidents.resolution_reason, '') AS resolution_reason,
+	COALESCE(incidents.resolution_actions, '') AS resolution_actions,
+	COALESCE(incidents.resolution_root_cause, '') AS resolution_root_cause,
+	COALESCE(incidents.attribution, '') AS attribution,
+	incidents.closed_at, incidents.first_response_at, incidents.response_minutes, incidents.close_minutes,
+	incidents.sla_response_minutes, incidents.response_ok, COALESCE(incidents.reopen_count, 0) AS reopen_count,
+	incidents.dedupe_key, COALESCE(incidents.alert_name, '') AS alert_name,
+	COALESCE(incidents.alert_instance, '') AS alert_instance, COALESCE(incidents.alert_severity, '') AS alert_severity,
+	incidents.alert_starts_at, incidents.created_at, incidents.updated_at,
+	COALESCE(incidents.created_by, 0) AS created_by, COALESCE(incidents.updated_by, 0) AS updated_by,
+	COALESCE(incidents.version, 0) AS version,
 	COALESCE(r.name, '') AS reporter_name, COALESCE(r.emp_no, '') AS reporter_emp_no, COALESCE(r.role, '') AS reporter_role,
 	r.team_id AS reporter_team_id, COALESCE(rt.name, '') AS reporter_team,
 	COALESCE(o.name, '') AS owner_name, COALESCE(o.emp_no, '') AS owner_emp_no, COALESCE(o.role, '') AS owner_role,
