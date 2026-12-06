@@ -74,7 +74,7 @@ export default {
   taskCenterLink: 'Task Center →',
   noTasksToday: 'No tasks assigned to you today',
   colTask: 'Task',
-  colSourceProject: 'Source / Project',
+  colSource: 'Source',
   colShiftTime: 'Shift / Time',
   colChecklistProgress: 'Checklist Progress',
   kindPlan: 'Planned Task',

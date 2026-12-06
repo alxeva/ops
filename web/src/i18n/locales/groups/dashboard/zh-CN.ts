@@ -74,7 +74,7 @@ export default {
   taskCenterLink: '任务中心 →',
   noTasksToday: '今天没有分配给您的任务',
   colTask: '任务',
-  colSourceProject: '来源 / 项目',
+  colSource: '来源',
   colShiftTime: '班次 / 时间',
   colChecklistProgress: '检查项进度',
   kindPlan: '计划任务',

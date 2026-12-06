@@ -74,7 +74,7 @@ export default {
   taskCenterLink: 'タスクセンター →',
   noTasksToday: '本日あなたに割り当てられたタスクはありません',
   colTask: 'タスク',
-  colSourceProject: 'ソース / プロジェクト',
+  colSource: 'ソース',
   colShiftTime: 'シフト / 時刻',
   colChecklistProgress: 'チェック項目の進捗',
   kindPlan: '計画タスク',

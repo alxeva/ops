@@ -74,7 +74,7 @@ export default {
   taskCenterLink: '작업 센터 →',
   noTasksToday: '오늘 배정된 작업이 없습니다',
   colTask: '작업',
-  colSourceProject: '출처 / 프로젝트',
+  colSource: '출처',
   colShiftTime: '교대 / 시간',
   colChecklistProgress: '점검 항목 진행률',
   kindPlan: '계획 작업',

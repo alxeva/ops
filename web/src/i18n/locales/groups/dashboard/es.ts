@@ -74,7 +74,7 @@ export default {
   taskCenterLink: 'Centro de tareas →',
   noTasksToday: 'Hoy no tiene tareas asignadas',
   colTask: 'Tarea',
-  colSourceProject: 'Origen / Proyecto',
+  colSource: 'Origen',
   colShiftTime: 'Turno / Hora',
   colChecklistProgress: 'Progreso de verificación',
   kindPlan: 'Tarea planificada',

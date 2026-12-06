@@ -253,14 +253,17 @@
               <div v-if="row.description" class="muted xs">{{ row.description }}</div>
             </template>
           </el-table-column>
-          <el-table-column :label="$t('dashboard.colSourceProject')" min-width="150">
+          <el-table-column :label="$t('dashboard.colSource')" width="90">
             <template #default="{ row }">
               <span class="badge" :class="row.kind === 'plan' ? 'purple' : 'gray'">
                 {{ row.kind === 'plan' ? $t('dashboard.kindPlan') : $t('dashboard.kindInspection') }}
               </span>
-              <div class="muted xs" style="margin-top: 4px">
-                {{ row.project_name || $t('dashboard.noProject') }} · {{ envLabel(row.env_code) }}
-              </div>
+            </template>
+          </el-table-column>
+          <el-table-column :label="$t('dashboard.colProject')" min-width="150">
+            <template #default="{ row }">
+              <div>{{ row.project_name || $t('dashboard.noProject') }}</div>
+              <div class="muted xs" style="margin-top: 2px">{{ envLabel(row.env_code) }}</div>
             </template>
           </el-table-column>
           <el-table-column :label="$t('dashboard.colShiftTime')" width="140">
