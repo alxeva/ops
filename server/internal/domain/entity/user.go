@@ -66,7 +66,7 @@ type DictItem struct {
 	Extra    string `json:"extra"`
 	SortNo   int    `json:"sort_no"`
 	Enabled  bool   `json:"enabled"`
-	Usage    int64  `json:"usage"`
+	Usage    int64  `db:"usage_count" json:"usage"`
 	Timestamps
 }
 

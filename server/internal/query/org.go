@@ -79,8 +79,8 @@ func (q *Queries) ListDicts(dictType string, withUsage bool) []entity.DictItem {
 	var out []entity.DictItem
 	sqlText := "SELECT d.*"
 	if withUsage {
-		// usage 是 MySQL 保留字，别名必须加反引号
-		sqlText += ", " + dictUsageExpr() + " AS `usage`"
+		// 别名避开 MySQL 保留字 usage，同时兼容 PostgreSQL 的反引号语法差异
+		sqlText += ", " + dictUsageExpr() + " AS usage_count"
 	}
 	sqlText += " FROM dict_items d"
 	if withUsage {
