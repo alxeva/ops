@@ -163,7 +163,7 @@ func (q *Queries) DashIncidents() ([]dto.IncidentRow, int, bool, []dto.IncidentG
 	last30 := dateutil.AddDays(dateutil.Today(), -29)
 	query := "SELECT " + IncidentJoinSelect + " FROM incidents " + strings.Join(IncidentJoinTables, " ") +
 		` WHERE incidents.created_at >= ? OR incidents.status <> ? OR (incidents.status = ? AND incidents.attribution <> '')` +
-		" ORDER BY FIELD(incidents.level,'P1','P2','P3','P4'), incidents.created_at DESC, incidents.id DESC"
+		" ORDER BY CASE incidents.level WHEN 'P1' THEN 1 WHEN 'P2' THEN 2 WHEN 'P3' THEN 3 WHEN 'P4' THEN 4 ELSE 5 END, incidents.created_at DESC, incidents.id DESC"
 	var joined []IncidentJoined
 	_ = q.selectx(&joined, query, last30+" 00:00:00", "closed", "closed")
 
@@ -726,9 +726,9 @@ func (q *Queries) PrepareReportSource(from, to string, projectID uint64, withPro
 
 	// 首次跟进人：按时间顺序扫 note 事件，每人每单取最早一条（系统事件无操作人，跳过）
 	type respRow struct {
-		IncidentID uint64     `db:"incident_id"`
-		ActorID    *uint64    `db:"actor_id"`
-		CreatedAt  time.Time  `db:"created_at"`
+		IncidentID uint64    `db:"incident_id"`
+		ActorID    *uint64   `db:"actor_id"`
+		CreatedAt  time.Time `db:"created_at"`
 	}
 	var resps []respRow
 	_ = q.selectx(&resps, "SELECT incident_id, actor_id, created_at FROM incident_timelines WHERE event_type = 'note' ORDER BY created_at")

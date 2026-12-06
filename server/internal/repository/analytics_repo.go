@@ -126,15 +126,15 @@ func (r *Repository) MarkDirtyProcessed(ids []uint64, at time.Time) error {
 // ---------- KPI 统计 ----------
 
 type KPIStatUpdate struct {
-	ID            uint64
-	RawJSON       string
-	ScoreJSON     string
-	WeightJSON    string
-	TotalScore    float64
-	Bonus         float64
-	Fingerprint   string
+	ID             uint64
+	RawJSON        string
+	ScoreJSON      string
+	WeightJSON     string
+	TotalScore     float64
+	Bonus          float64
+	Fingerprint    string
 	CaliberVersion string
-	RecalcCount   int
+	RecalcCount    int
 }
 
 // KPIStatsForPeriods 一次读取多个周期、多个项目的 KPI 结算记录。
@@ -262,6 +262,24 @@ type batchColumn struct {
 // batchUpdateByID 按主键批量更新：SET col = CASE id WHEN ? THEN ? ... END WHERE id IN (...)。
 // 表名与列名全部来自调用方固定常量，参数统一走占位符。
 func (r *Repository) batchUpdateByID(table string, ids []uint64, cols []batchColumn, chunkSize int) error {
+	// Postgres 无法为 CASE id WHEN ? THEN ? 中的参数推断目标列类型，会按 text 解析，
+	// 写入 numeric 列时直接报 column ... is of type numeric but expression is of type text，
+	// 导致多日补结算整体失败；逐行更新语句简单，类型可由目标列推断。
+	if r.DB.DriverName() == "postgres" {
+		for i := range ids {
+			sets := make([]string, 0, len(cols))
+			args := make([]interface{}, 0, len(cols)+1)
+			for _, col := range cols {
+				sets = append(sets, col.name+" = ?")
+				args = append(args, col.val(i))
+			}
+			args = append(args, ids[i])
+			if _, err := r.Exec("UPDATE "+table+" SET "+strings.Join(sets, ", ")+" WHERE id = ?", args...); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	for start := 0; start < len(ids); start += chunkSize {
 		end := start + chunkSize
 		if end > len(ids) {
