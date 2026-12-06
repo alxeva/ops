@@ -48,9 +48,21 @@ docker compose up -d --build
 | --- | --- |
 | ![故障管理](docs/screenshots/incidents.png) | ![故障详情](docs/screenshots/incident-detail.png) |
 
-| 统计报表 | 后台任务 |
+| 项目管理 | 改进计划 |
 | --- | --- |
-| ![统计报表](docs/screenshots/statistic.png) | ![后台任务](docs/screenshots/jobs.png) |
+| ![项目管理](docs/screenshots/projects.png) | ![改进计划](docs/screenshots/improvements.png) |
+
+| 任务中心 | 知识库 |
+| --- | --- |
+| ![任务中心](docs/screenshots/tasks.png) | ![知识库](docs/screenshots/knowledge.png) |
+
+| KPI 考核 | 统计报表 |
+| --- | --- |
+| ![KPI 考核](docs/screenshots/kpi.png) | ![统计报表](docs/screenshots/statistic.png) |
+
+| 审批中心 | 后台任务 |
+| --- | --- |
+| ![审批中心](docs/screenshots/approvals.png) | ![后台任务](docs/screenshots/jobs.png) |
 
 ## 为什么是 OPS
 

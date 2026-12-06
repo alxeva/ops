@@ -48,9 +48,21 @@ Open `http://localhost:8080` and sign in with `admin / admin123` — **change th
 | --- | --- |
 | ![Incidents](docs/screenshots/incidents.png) | ![Incident detail](docs/screenshots/incident-detail.png) |
 
-| Statistics report | Background jobs |
+| Projects | Improvement items |
 | --- | --- |
-| ![Statistics](docs/screenshots/statistic.png) | ![Jobs](docs/screenshots/jobs.png) |
+| ![Projects](docs/screenshots/projects.png) | ![Improvements](docs/screenshots/improvements.png) |
+
+| Task center | Knowledge base |
+| --- | --- |
+| ![Tasks](docs/screenshots/tasks.png) | ![Knowledge](docs/screenshots/knowledge.png) |
+
+| KPI review | Statistics |
+| --- | --- |
+| ![KPI](docs/screenshots/kpi.png) | ![Statistics](docs/screenshots/statistic.png) |
+
+| Approvals | Background jobs |
+| --- | --- |
+| ![Approvals](docs/screenshots/approvals.png) | ![Jobs](docs/screenshots/jobs.png) |
 
 ## Why OPS
 
