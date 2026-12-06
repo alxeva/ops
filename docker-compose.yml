@@ -1,0 +1,66 @@
+# Docker Compose 源码构建部署：应用 + MySQL 8（含数据卷与健康检查）
+#
+# 使用：
+#   cp .env.example .env   # 填写 JWT_SECRET、MYSQL_PASSWORD、MYSQL_ROOT_PASSWORD
+#   docker compose up -d --build
+# 访问 http://localhost:8080，默认管理员 admin / admin123（登录后立即修改密码）
+#
+# 只想拉取现成镜像：见 docker/docker-compose.yml（ghcr.io/alxeva/ops）
+# 使用 PostgreSQL：把 mysql 服务替换为 postgres:16，并将 app 的驱动与 DSN 改为
+#   OPS_DATABASE_DRIVER: postgres
+#   OPS_DATABASE_DSN: "postgres://ops:${MYSQL_PASSWORD}@postgres:5432/ops?sslmode=disable"
+
+name: ops
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: ops-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请复制 .env.example 为 .env 并填写 MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ops
+      MYSQL_USER: ops
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请复制 .env.example 为 .env 并填写 MYSQL_PASSWORD}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ops:latest
+    container_name: ops-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Asia/Shanghai
+      OPS_SERVER_TIMEZONE: Asia/Shanghai
+      OPS_DATABASE_DRIVER: mysql
+      # 凭据走独立变量，DSN 中可省略 user:pass@ 前缀（服务端会注入）
+      OPS_DATABASE_USER: ops
+      OPS_DATABASE_PASSWORD: ${MYSQL_PASSWORD:?请复制 .env.example 为 .env 并填写 MYSQL_PASSWORD}
+      OPS_DATABASE_DSN: tcp(mysql:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local
+      OPS_AUTH_JWT_SECRET: ${JWT_SECRET:?请复制 .env.example 为 .env 并设置 JWT_SECRET（openssl rand -hex 24 生成）}
+    volumes:
+      - ops-data:/app/server/data
+      - ops-logs:/app/server/logs
+
+volumes:
+  mysql-data:
+  ops-data:
+  ops-logs:

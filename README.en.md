@@ -1,18 +1,69 @@
 # OPS — On-Call Duty & Incident Management Platform
 
+<p>
+  <a href="https://github.com/alxeva/ops/releases"><img src="https://img.shields.io/github/v/release/alxeva/ops?color=2f6fed" alt="release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license"></a>
+  <img src="https://img.shields.io/badge/Go-1.23-00ADD8?logo=go&logoColor=white" alt="go">
+  <img src="https://img.shields.io/badge/Vue-3-42b883?logo=vuedotjs&logoColor=white" alt="vue">
+  <img src="https://img.shields.io/badge/Docker-ghcr.io%2Falxeva%2Fops-2496ED?logo=docker&logoColor=white" alt="docker">
+  <a href="https://github.com/alxeva/ops/stargazers"><img src="https://img.shields.io/github/stars/alxeva/ops?style=social" alt="stars"></a>
+</p>
+
 > [简体中文](README.md) | English
 
-> An all-in-one platform for on-call scheduling, incident lifecycle management, and performance review, built for small-to-medium SRE/ops teams.
-> Go (Gin + sqlx) + Vue 3 (Element Plus + ECharts), with MySQL / PostgreSQL support.
+**One self-hosted platform for who is on call, whether inspections happened, how incidents close, and how performance is scored.** Built for 10–100 person ops/SRE teams that want to replace spreadsheets, chat scrollback and manual monthly reports.
+
+- **On-call scheduling**: daily/weekly repeats, skip weekends and holidays, temporary adjustments, leave and handover linkage
+- **Inspection tasks**: template-driven daily generation, idempotent dedupe, historical backfill with automatic recalculation
+- **Incident lifecycle**: response → follow-up → root cause → reassignment → reopen, with SLA and response-time metrics
+- **KPI review**: monthly/quarterly/yearly settlement, configurable weights, versioned measurement calibers
+- **Daily reports & reconciliation**: materialized by project/person, 120-day automatic reconciliation
+
+Stack: Go 1.23 (Gin + sqlx) + Vue 3 (Element Plus + ECharts), MySQL 8 / PostgreSQL 14+, deploy as a single binary or with Docker.
+
+## Quick Start
+
+```bash
+git clone https://github.com/alxeva/ops.git && cd ops
+cp .env.example .env   # set JWT_SECRET (openssl rand -hex 24), MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD
+docker compose up -d --build
+```
+
+Open `http://localhost:8080` and sign in with `admin / admin123` — **change the password immediately**.
 
 ## Live Demo
 
-<!-- Replace the placeholder below with the actual Render URL after deployment, e.g. https://ops-demo-xxxx.onrender.com -->
-
 - **Demo URL**: [https://ops-nmcr.onrender.com](https://ops-nmcr.onrender.com)
-- **Admin account**: `admin` / `admin123` (seeded demo data)
+- **Admin account**: `admin` / `admin123` (seeded demo data, not for production)
 - UI language can be switched from the top bar (简体中文 / English / 日本語 / 한국어 / Español)
 - The free hosting instance sleeps after 15 minutes of inactivity; the first visit may take about 1 minute of cold start
+
+## Screenshots
+
+| On-call dashboard | Shift scheduling |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Scheduling](docs/screenshots/schedule.png) |
+
+| Incident list | Incident detail |
+| --- | --- |
+| ![Incidents](docs/screenshots/incidents.png) | ![Incident detail](docs/screenshots/incident-detail.png) |
+
+| Statistics report | Background jobs |
+| --- | --- |
+| ![Statistics](docs/screenshots/statistic.png) | ![Jobs](docs/screenshots/jobs.png) |
+
+## Why OPS
+
+| Capability | Spreadsheets | Alerting platforms | PagerDuty-style SaaS | OPS |
+| --- | :---: | :---: | :---: | :---: |
+| On-call scheduling & handover | Manual | Partial | Yes | Yes |
+| Inspections & missed-inspection stats | Manual | No | No | Yes |
+| Full incident lifecycle | Manual | Partial | Yes | Yes |
+| KPI review with versioned calibers | Manual | No | No | Yes |
+| Self-hosted / offline intranet | Yes | Yes | No | Yes |
+| Chinese UI & server-side messages | Yes | Varies | No | Yes |
+
+> The comparison reflects each product's public positioning, not a benchmark. If you only need alert routing and observability, a dedicated monitoring stack fits better; OPS focuses on the team loop of on-call + inspection + incident + review.
 
 ## Features
 

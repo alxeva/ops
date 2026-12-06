@@ -1,18 +1,69 @@
 # OPS — 运维值班与故障管理平台
 
+<p>
+  <a href="https://github.com/alxeva/ops/releases"><img src="https://img.shields.io/github/v/release/alxeva/ops?color=2f6fed" alt="release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license"></a>
+  <img src="https://img.shields.io/badge/Go-1.23-00ADD8?logo=go&logoColor=white" alt="go">
+  <img src="https://img.shields.io/badge/Vue-3-42b883?logo=vuedotjs&logoColor=white" alt="vue">
+  <img src="https://img.shields.io/badge/Docker-ghcr.io%2Falxeva%2Fops-2496ED?logo=docker&logoColor=white" alt="docker">
+  <a href="https://github.com/alxeva/ops/stargazers"><img src="https://img.shields.io/github/stars/alxeva/ops?style=social" alt="stars"></a>
+</p>
+
 > 简体中文 | [English](README.en.md)
 
-> 面向中小运维团队的值班管理、故障闭环与考核统计一体化平台。
-> Go (Gin + sqlx) + Vue 3 (Element Plus + ECharts)，支持 MySQL / PostgreSQL。
+**把「谁在值班、巡检做没做、故障怎么闭环、绩效怎么算」放进一个自托管平台。** 面向 10–100 人规模的运维 / SRE 团队，替代 Excel 排班 + 群消息找记录 + 月底手工统计。
+
+- **值班排班**：按天/周重复、跳过周末与节假日、临时调整与请假交接联动
+- **巡检任务**：模板按日生成、幂等去重、补跑历史自动重算统计
+- **故障闭环**：响应 → 跟进 → 归因 → 转派 → 重开，SLA 与响应时效可度量
+- **KPI 考核**：月/季/年结算，指标权重可配，考核口径版本化可追溯
+- **日报对账**：按项目/人员维度物化，近 120 天自动对账，数字经得起追问
+
+技术栈：Go 1.23（Gin + sqlx）+ Vue 3（Element Plus + ECharts），支持 MySQL 8 / PostgreSQL 14+，可单二进制或 Docker 部署。
+
+## 一分钟启动
+
+```bash
+git clone https://github.com/alxeva/ops.git && cd ops
+cp .env.example .env   # 填写 JWT_SECRET（openssl rand -hex 24）、MYSQL_PASSWORD、MYSQL_ROOT_PASSWORD
+docker compose up -d --build
+```
+
+打开 `http://localhost:8080`，账号 `admin / admin123`，**首次登录请立即修改密码**。
 
 ## 在线体验
 
-<!-- 部署后将下方占位地址替换为 Render 实际分配的地址，如 https://ops-demo-xxxx.onrender.com -->
-
 - **体验地址**：[https://ops-nmcr.onrender.com](https://ops-nmcr.onrender.com)
-- **管理员账号**：`admin` / `admin123`（内置演示数据）
-- 登录后可在右上角切换界面语言（简体中文 / English / 日本語 / 한국어 / Español）
-- 免费托管实例 15 分钟无访问会休眠，首次访问需等待约 1 分钟冷启动，属正常现象
+- **管理员账号**：`admin` / `admin123`（内置演示数据，请勿用于生产）
+- 顶栏可切换界面语言（简体中文 / English / 日本語 / 한국어 / Español）
+- 免费实例 15 分钟无访问会休眠，首次访问约需 1 分钟冷启动，属正常现象
+
+## 界面预览
+
+| 值班台 | 排班管理 |
+| --- | --- |
+| ![值班台](docs/screenshots/dashboard.png) | ![排班管理](docs/screenshots/schedule.png) |
+
+| 故障管理 | 故障详情 |
+| --- | --- |
+| ![故障管理](docs/screenshots/incidents.png) | ![故障详情](docs/screenshots/incident-detail.png) |
+
+| 统计报表 | 后台任务 |
+| --- | --- |
+| ![统计报表](docs/screenshots/statistic.png) | ![后台任务](docs/screenshots/jobs.png) |
+
+## 为什么是 OPS
+
+| 能力 | Excel / 在线表格 | 通用告警平台 | PagerDuty 类 SaaS | OPS |
+| --- | :---: | :---: | :---: | :---: |
+| 值班排班与交接联动 | 手动 | 部分 | 支持 | 支持 |
+| 巡检任务与漏检统计 | 手动 | 不支持 | 不支持 | 支持 |
+| 故障全流程闭环 | 手动 | 部分 | 支持 | 支持 |
+| KPI 考核与口径版本化 | 手动 | 不支持 | 不支持 | 支持 |
+| 数据自托管 / 内网离线 | 支持 | 支持 | 不支持 | 支持 |
+| 中文界面与服务端中文报错 | 支持 | 视产品而定 | 不支持 | 支持 |
+
+> 对比仅基于各产品公开的功能定位，非精确评测。若只需要告警收敛与可观测性，专业监控告警系统更合适；OPS 侧重「值班 + 巡检 + 故障 + 考核」的团队闭环。
 
 ## 功能特性
 
