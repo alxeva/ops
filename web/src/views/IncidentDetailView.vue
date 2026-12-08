@@ -363,7 +363,8 @@
           <span> · {{ $t('incidents.kb.updated', { time: fmtTime(kbArticle?.updated_at) }) }}</span>
           <a class="btn-link xs" style="margin-left: 10px" @click="openKbDetail">{{ $t('incidents.kb.openFull') }}</a>
         </div>
-        <div style="white-space: pre-wrap; line-height: 1.8; font-size: 13px">{{ kbArticle?.content || $t('incidents.kb.noContent') }}</div>
+        <div v-if="kbArticle?.content" class="kb-content md-body" v-html="kbContentHtml"></div>
+        <div v-else style="line-height: 1.8; font-size: 13px">{{ $t('incidents.kb.noContent') }}</div>
       </div>
     </el-drawer>
   </div>
@@ -378,6 +379,8 @@ import { improvementApi, incidentApi, knowledgeApi, taskApi } from '@/api'
 import { useAuthStore } from '@/stores/auth'
 import { useMetaStore } from '@/stores/meta'
 import { fmtTime, addDays, today, priorityLabel, statusLabel } from '@/utils/format'
+import MarkdownIt from 'markdown-it'
+import DOMPurify from 'dompurify'
 
 const route = useRoute()
 const router = useRouter()
@@ -399,6 +402,10 @@ const improvementVisible = ref(false)
 const kbVisible = ref(false)
 const kbLoading = ref(false)
 const kbArticle = ref<any>(null)
+
+// 抽屉中的知识正文走 Markdown 渲染，与知识库详情页保持一致
+const kbMd = new MarkdownIt({ html: false, linkify: true, breaks: true })
+const kbContentHtml = computed(() => DOMPurify.sanitize(kbMd.render(kbArticle.value?.content || '')))
 
 const incident = computed(() => detail.value?.incident || {})
 const timeline = computed(() => detail.value?.timeline || [])
