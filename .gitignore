@@ -22,5 +22,6 @@ server/data/
 .trae-html-share-packages/
 .tmp-shots/
 .product/
+.screenshots/
 .neon
 .env.local
