@@ -56,7 +56,7 @@ USER ops
 ENV OPS_SERVER_ADDR=":8080" \
     OPS_SERVER_TIMEZONE="Asia/Shanghai" \
     OPS_DATABASE_DRIVER="mysql" \
-    OPS_DATABASE_DSN="ops@tcp(127.0.0.1:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local" \
+    OPS_DATABASE_DSN="ops@tcp(127.0.0.1:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local&multiStatements=true" \
     OPS_DATABASE_USER="" \
     OPS_DATABASE_PASSWORD="" \
     OPS_DATABASE_MAX_OPEN=10 \

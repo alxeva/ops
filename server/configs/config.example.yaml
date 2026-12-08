@@ -11,7 +11,7 @@ server:
 
 database:
   driver: "mysql"                 # mysql | postgres
-  dsn: "user@tcp(127.0.0.1:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local"
+  dsn: "user@tcp(127.0.0.1:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local&multiStatements=true"
                                   # postgres 示例: "postgres://127.0.0.1:5432/ops?sslmode=disable"
   user: ""                        # 非空时覆盖 DSN 中的凭据
   password: ""

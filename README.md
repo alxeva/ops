@@ -118,7 +118,7 @@ docker run -d --name ops-mysql --network ops-net \
 # 3. 启动 OPS（JWT 密钥用 openssl rand -hex 24 生成）
 docker run -d --name ops-app --network ops-net -p 8080:8080 \
   -e OPS_DATABASE_DRIVER=mysql \
-  -e OPS_DATABASE_DSN="ops:请替换应用密码@tcp(ops-mysql:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local" \
+  -e OPS_DATABASE_DSN="ops:请替换应用密码@tcp(ops-mysql:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local&multiStatements=true" \
   -e OPS_AUTH_JWT_SECRET=请替换为openssl生成的强随机密钥 \
   -v ops-data:/app/server/data -v ops-logs:/app/server/logs \
   --restart unless-stopped ghcr.io/alxeva/ops:latest

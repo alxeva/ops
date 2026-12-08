@@ -164,7 +164,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("server.timezone", "Asia/Shanghai")
 	v.SetDefault("server.debug", false)
 	v.SetDefault("database.driver", "mysql") // mysql | postgres
-	v.SetDefault("database.dsn", "ops@tcp(127.0.0.1:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local")
+	v.SetDefault("database.dsn", "ops@tcp(127.0.0.1:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local&multiStatements=true")
 	v.SetDefault("database.log-sql", false)
 	v.SetDefault("database.max-open", 10)              // 连接池上限
 	v.SetDefault("database.max-idle", 5)               // 最大空闲连接

@@ -36,7 +36,7 @@ func main() {
 	fs.String("tz", "Asia/Shanghai", "时区（覆盖配置文件 server.timezone）")
 	fs.Bool("debug", false, "调试模式（覆盖配置文件 server.debug）")
 	fs.String("db-driver", "mysql", "数据库驱动 mysql|postgres（覆盖配置文件 database.driver）")
-	fs.String("db-dsn", "ops@tcp(127.0.0.1:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local", "数据库连接串（覆盖配置文件 database.dsn）")
+	fs.String("db-dsn", "ops@tcp(127.0.0.1:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local&multiStatements=true", "数据库连接串（覆盖配置文件 database.dsn）")
 	fs.String("db-user", "", "数据库用户名（覆盖配置文件 database.user）")
 	fs.String("db-password", "", "数据库密码（覆盖配置文件 database.password）")
 	fs.Bool("db-log-sql", false, "打印执行的 SQL 与参数（覆盖配置文件 database.log_sql）")

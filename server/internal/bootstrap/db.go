@@ -86,8 +86,9 @@ func withMySQLCredentials(dsn, user, password string) (string, error) {
 // withMySQLDefaults 补齐常用参数，避免驱动默认值导致时间字段无法扫描。
 // dial/read/write timeout 为网络层兜底（秒）：连接建立、读、写超时，
 // 防止网络抖动把连接永久挂死；read 需覆盖报表类慢查询，DSN 显式值优先。
+// multiStatements 支持整文件执行迁移脚本（含多条语句），漏配会导致迁移失败。
 func withMySQLDefaults(dsn string, dialSec, readSec, writeSec int) string {
-	defaults := []string{"charset=utf8mb4", "parseTime=True", "loc=Local",
+	defaults := []string{"charset=utf8mb4", "parseTime=True", "loc=Local", "multiStatements=true",
 		fmt.Sprintf("timeout=%ds", dialSec),
 		fmt.Sprintf("readTimeout=%ds", readSec),
 		fmt.Sprintf("writeTimeout=%ds", writeSec)}
