@@ -516,9 +516,10 @@ h1, h2, h3, h4 { margin: 0; font-weight: 600; }
 .md-body > *:first-child { margin-top: 0; }
 .md-body h2, .md-body h3, .md-body h4, .md-body h5 { margin: 14px 0 6px; color: #0f172a; line-height: 1.5; }
 .md-body h2 { font-size: 17px; } .md-body h3 { font-size: 15px; } .md-body h4, .md-body h5 { font-size: 13.5px; }
-.md-body p { margin: 7px 0; }
-.md-body ul, .md-body ol { margin: 7px 0 7px 22px; }
-.md-body li { margin: 3px 0; }
+.md-body p { margin: 14px 0; }
+.md-body ul, .md-body ol { margin: 10px 0 10px 14px; padding: 0; }
+.md-body li { margin: 4px 0; }
+.md-body ul ul, .md-body ul ol, .md-body ol ul, .md-body ol ol { margin: 4px 0 4px 14px; }
 .md-body blockquote { margin: 8px 0; padding: 7px 12px; border-left: 3px solid #cbd5e1; background: #f8fafc; color: #475569; }
 .md-body pre { margin: 8px 0; padding: 11px 13px; background: #0f172a; color: #e2e8f0; border-radius: 7px; overflow-x: auto; font-size: 12px; line-height: 1.7; }
 .md-body code { padding: 1px 5px; background: #f1f5f9; border-radius: 4px; font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
