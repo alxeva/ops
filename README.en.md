@@ -118,7 +118,7 @@ docker run -d --name ops-mysql --network ops-net \
 # 3. Start OPS (generate the JWT secret with `openssl rand -hex 24`)
 docker run -d --name ops-app --network ops-net -p 8080:8080 \
   -e OPS_DATABASE_DRIVER=mysql \
-  -e OPS_DATABASE_DSN="ops:replace-app-password@tcp(ops-mysql:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local&multiStatements=true" \
+  -e OPS_DATABASE_DSN="ops:replace-app-password@tcp(ops-mysql:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local" \
   -e OPS_AUTH_JWT_SECRET=replace-with-openssl-generated-secret \
   -v ops-data:/app/server/data -v ops-logs:/app/server/logs \
   --restart unless-stopped ghcr.io/alxeva/ops:latest

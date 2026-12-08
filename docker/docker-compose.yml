@@ -52,7 +52,7 @@ services:
       # 凭据走独立变量，DSN 中可省略 user:pass@ 前缀（服务端会注入）
       OPS_DATABASE_USER: ops
       OPS_DATABASE_PASSWORD: ${MYSQL_PASSWORD:?请在 docker/ 目录创建 .env（参考 .env.example）}
-      OPS_DATABASE_DSN: tcp(mysql:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local&multiStatements=true
+      OPS_DATABASE_DSN: tcp(mysql:3306)/ops?charset=utf8mb4&parseTime=True&loc=Local
       OPS_AUTH_JWT_SECRET: ${JWT_SECRET:?请在 docker/ 目录创建 .env 并设置 JWT_SECRET（openssl rand -hex 24 生成）}
     volumes:
       - ops-data:/app/server/data
