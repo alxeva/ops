@@ -520,6 +520,9 @@ h1, h2, h3, h4 { margin: 0; font-weight: 600; }
 .md-body ul, .md-body ol { margin: 10px 0 10px 14px; padding: 0; }
 .md-body li { margin: 4px 0; }
 .md-body ul ul, .md-body ul ol, .md-body ol ul, .md-body ol ol { margin: 4px 0 4px 14px; }
+/* 段落与紧邻列表之间收紧间距，避免标题类短行与列表间出现大空隙 */
+.md-body p:has(+ ul), .md-body p:has(+ ol) { margin-bottom: 6px; }
+.md-body ul:has(+ p), .md-body ol:has(+ p) { margin-bottom: 12px; }
 .md-body blockquote { margin: 8px 0; padding: 7px 12px; border-left: 3px solid #cbd5e1; background: #f8fafc; color: #475569; }
 .md-body pre { margin: 8px 0; padding: 11px 13px; background: #0f172a; color: #e2e8f0; border-radius: 7px; overflow-x: auto; font-size: 12px; line-height: 1.7; }
 .md-body code { padding: 1px 5px; background: #f1f5f9; border-radius: 4px; font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
