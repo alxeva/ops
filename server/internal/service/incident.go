@@ -56,6 +56,23 @@ func idsJSON(ids []uint64) string {
 	return string(b)
 }
 
+// sameIDs 按顺序比较存量责任人列表与新列表是否一致。
+// owner_ids 为 JSON 类型列，读回的是数据库规范化文本（MySQL 8 / JSONB 会在逗号后加空格），
+// 与 idsJSON 生成的紧凑文本做字符串比较永远不等，会导致每轮刷新误判“有变化”并刷屏时间线，
+// 因此必须解析成 ID 后按序比较（顺序含主责任人语义，不能改用集合比较）。
+func sameIDs(raw string, ids []uint64) bool {
+	parsed := parseIDsJSON(raw)
+	if len(parsed) != len(ids) {
+		return false
+	}
+	for i := range parsed {
+		if parsed[i] != ids[i] {
+			return false
+		}
+	}
+	return true
+}
+
 // parseIDsJSON 解析 JSON 数组形式的用户 ID 列表，兼容历史数字数组与新的字符串数组。
 func parseIDsJSON(raw string) []uint64 {
 	if raw == "" {
@@ -555,7 +572,7 @@ func (s *IncidentService) SyncOwnersByDuty(reason string) (int, error) {
 	newJSON := idsJSON(owners)
 	changed := make([]entity.Incident, 0, len(items))
 	for _, it := range items {
-		if it.OwnerIDs != newJSON {
+		if !sameIDs(it.OwnerIDs, owners) {
 			changed = append(changed, it)
 		}
 	}
