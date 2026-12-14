@@ -85,7 +85,7 @@
               <el-option :label="$t('system.jobs.statusRunning')" value="running" />
             </el-select>
             <button
-              v-if="selectedLatest?.status === 'failed' && auth.isAdmin"
+              v-if="selectedLatest?.status === 'failed'"
               class="btn sm primary"
               :disabled="running"
               @click="rerun(selectedLatest)"
@@ -93,7 +93,7 @@
               {{ $t('system.jobs.rerunLatest') }}
             </button>
             <button
-              v-if="auth.isAdmin && selectedReplayable"
+              v-if="selectedReplayable"
               class="btn sm"
               @click="openCatchUp"
             >
@@ -132,7 +132,7 @@
                       <button class="btn sm" @click="toggleDetail(row)">
                         {{ expandedId === row.id ? $t('common.collapse') : $t('common.detail') }}
                       </button>
-                      <button v-if="row.status === 'failed' && auth.isAdmin" class="btn sm" @click="rerun(row)">{{ $t('system.jobs.rerun') }}</button>
+                      <button v-if="row.status === 'failed'" class="btn sm" @click="rerun(row)">{{ $t('system.jobs.rerun') }}</button>
                     </td>
                   </tr>
                   <tr v-if="expandedId === row.id" class="expand-row">
@@ -229,11 +229,9 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import { analyticsApi } from '@/api'
-import { useAuthStore } from '@/stores/auth'
 import { fmtTime } from '@/utils/format'
 
 const { t } = useI18n()
-const auth = useAuthStore()
 
 // 任务类型清单：展示文案统一走 system.jobs.types.* 文案
 const JOB_TYPES: { type: string; replayable?: boolean }[] = [
@@ -457,10 +455,6 @@ async function loadAttempts(row: any) {
 }
 
 async function rerun(row: any) {
-  if (!auth.isAdmin) {
-    ElMessage.warning(t('system.jobs.adminOnlyRerun'))
-    return
-  }
   running.value = true
   try {
     // T+1 任务（报表结算/统计对账/KPI 结算）漏跑时缺的是「预期业务日期」（昨天）的成功记录，

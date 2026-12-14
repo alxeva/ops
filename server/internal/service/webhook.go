@@ -55,9 +55,6 @@ func randomHex(n int) string {
 // GenerateToken 生成新 Token 并使该「项目+环境」的旧 Token 失效；完整 Token 仅返回一次。
 // 格式：ops_wh_<HS256 签名的 JWT>，服务端验签防伪造，查库校验撤回状态。
 func (s *WebhookService) GenerateToken(p principal.Principal, projectID uint64, env string) (string, error) {
-	if !p.IsAdmin() {
-		return "", apperr.Forbidden("仅管理员可管理告警接入")
-	}
 	if projectID == 0 || env == "" {
 		return "", apperr.BadRequest("项目与环境不能为空")
 	}
@@ -73,9 +70,9 @@ func (s *WebhookService) GenerateToken(p principal.Principal, projectID uint64, 
 		ProjectID: projectID,
 		Env:       env,
 		RegisteredClaims: jwt.RegisteredClaims{
-			Issuer:    "ops-webhook",
-			ID:        randomHex(12),
-			IssuedAt:  jwt.NewNumericDate(now),
+			Issuer:   "ops-webhook",
+			ID:       randomHex(12),
+			IssuedAt: jwt.NewNumericDate(now),
 			// 长有效期，实际失效以页面撤回为准
 			ExpiresAt: jwt.NewNumericDate(now.AddDate(10, 0, 0)),
 		},
@@ -95,9 +92,6 @@ func (s *WebhookService) GenerateToken(p principal.Principal, projectID uint64, 
 }
 
 func (s *WebhookService) RevokeToken(p principal.Principal, id uint64) error {
-	if !p.IsAdmin() {
-		return apperr.Forbidden("仅管理员可管理告警接入")
-	}
 	return s.repo.RevokeWebhookToken(p, id, time.Now())
 }
 
@@ -164,11 +158,8 @@ func (s *WebhookService) parseWebhookJWT(raw string) (*webhookClaims, error) {
 	return claims, nil
 }
 
-// TestIngest 管理员模拟推送：不依赖明文 Token，按项目 + 环境取有效 Token 后走同一建单逻辑。
+// TestIngest 模拟推送：不依赖明文 Token，按项目 + 环境取有效 Token 后走同一建单逻辑。
 func (s *WebhookService) TestIngest(p principal.Principal, projectID uint64, env string, raw []byte) (*IngestResult, error) {
-	if !p.IsAdmin() {
-		return nil, apperr.Forbidden("仅管理员可模拟告警推送")
-	}
 	tk, err := s.repo.FindActiveWebhookToken(projectID, env)
 	if err != nil {
 		return nil, apperr.BadRequest("该项目与环境尚未生成有效 Token，请先生成 Token")

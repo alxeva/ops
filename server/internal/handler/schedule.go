@@ -241,7 +241,7 @@ func (h *Handler) RejectLeave(c *gin.Context) {
 
 func (h *Handler) PendingLeaves(c *gin.Context) {
 	page, size := pageParams(c)
-	q := service.LeaveQuery{Status: "pending", All: c.Query("all") == "true"}
+	q := service.LeaveQuery{Status: "pending", All: c.Query("all") == "true", ScopeAll: true}
 	if !q.All {
 		q.Page, q.Size = page, size
 	}
@@ -262,6 +262,7 @@ func (h *Handler) ApprovalRecords(c *gin.Context) {
 		DateTo:   c.Query("date_to"),
 		Page:     page,
 		Size:     size,
+		ScopeAll: true,
 	}
 	if q.Status == "" && len(q.Statuses) == 0 {
 		q.Status = "approved"

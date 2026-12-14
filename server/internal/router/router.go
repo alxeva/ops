@@ -105,8 +105,8 @@ func New(cfg *config.Config, h *handler.Handler, authSvc *service.AuthService) *
 		auth.POST("/leaves/:id/revoke", h.RevokeLeave)
 		auth.POST("/leaves/:id/approve", middleware.RequireManager(), h.ApproveLeave)
 		auth.POST("/leaves/:id/reject", middleware.RequireManager(), h.RejectLeave)
-		auth.GET("/approvals/leaves", middleware.RequireManager(), h.PendingLeaves)
-		auth.GET("/approvals/records", middleware.RequireManager(), h.ApprovalRecords)
+		auth.GET("/approvals/leaves", h.PendingLeaves)
+		auth.GET("/approvals/records", h.ApprovalRecords)
 
 		// 巡检模板
 		auth.GET("/templates", h.ListTemplates)
@@ -168,21 +168,28 @@ func New(cfg *config.Config, h *handler.Handler, authSvc *service.AuthService) *
 
 		// 分析
 		auth.GET("/analytics/attribution", h.Attribution)
-		auth.POST("/analytics/reports/query", middleware.RequireManager(), h.ReportQuery)
-		auth.GET("/analytics/reports/trend", middleware.RequireManager(), h.ReportTrend)
-		auth.GET("/analytics/kpi", middleware.RequireManager(), h.KPI)
-		auth.GET("/analytics/kpi/trend", middleware.RequireManager(), h.KPITrend)
-		auth.GET("/analytics/kpi/:userId", middleware.RequireManager(), h.KPIDetail)
-		auth.GET("/analytics/stat/meta", middleware.RequireManager(), h.StatMeta)
-		auth.GET("/analytics/stat/dirty-ranges", middleware.RequireManager(), h.StatDirtyRanges)
-		auth.GET("/analytics/jobs", middleware.RequireManager(), h.ListJobs)
-		auth.GET("/analytics/jobs/latest", middleware.RequireManager(), h.LatestJobs)
-		auth.GET("/analytics/jobs/attempts", middleware.RequireManager(), h.JobAttempts)
-		auth.POST("/analytics/stat/recalc", middleware.RequireManager(), h.StatRecalc)
-		auth.POST("/analytics/jobs/run", middleware.RequireAdmin(), h.RunJob)
+		auth.POST("/analytics/reports/query", h.ReportQuery)
+		auth.GET("/analytics/reports/trend", h.ReportTrend)
+		auth.GET("/analytics/kpi", h.KPI)
+		auth.GET("/analytics/kpi/trend", h.KPITrend)
+		auth.GET("/analytics/kpi/:userId", h.KPIDetail)
+		auth.GET("/analytics/stat/meta", h.StatMeta)
+		auth.GET("/analytics/stat/dirty-ranges", h.StatDirtyRanges)
+		auth.GET("/analytics/jobs", h.ListJobs)
+		auth.GET("/analytics/jobs/latest", h.LatestJobs)
+		auth.GET("/analytics/jobs/attempts", h.JobAttempts)
+		auth.POST("/analytics/stat/recalc", h.StatRecalc)
+		auth.POST("/analytics/jobs/run", h.RunJob)
 
 		// 审计
 		auth.GET("/audit/logs", middleware.RequireManager(), h.ListAudit)
+
+		// 告警接入：所有登录用户均可完整管理，保留 /admin/webhook 路径以兼容现有接口调用。
+		auth.GET("/admin/webhook/tokens", h.ListWebhookTokens)
+		auth.POST("/admin/webhook/tokens", h.GenerateWebhookToken)
+		auth.DELETE("/admin/webhook/tokens/:id", h.RevokeWebhookToken)
+		auth.GET("/admin/webhook/logs", h.WebhookLogs)
+		auth.POST("/admin/webhook/simulate", h.SimulateWebhook)
 
 		// 管理
 		admin := auth.Group("/admin", middleware.RequireAdmin())
@@ -206,16 +213,11 @@ func New(cfg *config.Config, h *handler.Handler, authSvc *service.AuthService) *
 			admin.DELETE("/dicts/:id", h.DeleteDict)
 			admin.GET("/sla", h.ListSLA)
 			admin.PUT("/sla", h.UpdateSLA)
-			admin.GET("/webhook/tokens", h.ListWebhookTokens)
-			admin.POST("/webhook/tokens", h.GenerateWebhookToken)
-			admin.DELETE("/webhook/tokens/:id", h.RevokeWebhookToken)
-			admin.GET("/webhook/logs", h.WebhookLogs)
-			admin.POST("/webhook/simulate", h.SimulateWebhook)
 			admin.GET("/handover/preview", h.PreviewHandover)
 			admin.GET("/handover", h.ListHandovers)
 			admin.POST("/handover", h.ExecuteHandover)
 		}
-		auth.GET("/kpi/weights", middleware.RequireManager(), h.GetWeights)
+		auth.GET("/kpi/weights", h.GetWeights)
 		auth.PUT("/kpi/weights", middleware.RequireManager(), h.UpdateWeights)
 	}
 

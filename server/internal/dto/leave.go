@@ -31,6 +31,8 @@ type LeaveQuery struct {
 	Size     int
 	// All 为 true 时按业务条件取回全部记录，不做分页截断。
 	All bool
+	// ScopeAll 供审批中心查看全部人员记录；普通“我的请假”查询仍按本人/顶班范围过滤。
+	ScopeAll bool
 	// SkipCount 仅取列表、不需要总条数时置 true，省掉一次 count 查询。
 	SkipCount bool
 }

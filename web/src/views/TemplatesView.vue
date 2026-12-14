@@ -5,7 +5,7 @@
         {{ $t('tasks.tplHeaderHint') }}
       </span>
       <div class="spacer"></div>
-      <button class="btn primary" @click="openCreate">{{ $t('tasks.newTemplate') }}</button>
+      <button v-if="auth.isManager" class="btn primary" @click="openCreate">{{ $t('tasks.newTemplate') }}</button>
     </div>
 
     <div class="card">
@@ -65,7 +65,7 @@
               <span class="badge" :class="row.active ? 'green' : 'gray'">{{ row.active ? $t('tasks.enable') : $t('tasks.disable') }}</span>
             </template>
           </el-table-column>
-          <el-table-column :label="$t('common.actions')" width="190" align="right">
+          <el-table-column v-if="auth.isManager" :label="$t('common.actions')" width="190" align="right">
             <template #default="{ row }">
               <span class="nowrap">
                 <button class="btn sm" @click="openEdit(row)">{{ $t('common.edit') }}</button>
@@ -170,9 +170,11 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { templateApi } from '@/api'
 import { useMetaStore } from '@/stores/meta'
+import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
 const router = useRouter()
+const auth = useAuthStore()
 const meta = useMetaStore()
 const rows = ref<any[]>([])
 const loading = ref(false)

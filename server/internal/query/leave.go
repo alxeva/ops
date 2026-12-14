@@ -129,7 +129,7 @@ func (q *Queries) ListLeaves(p principal.Principal, in dto.LeaveQuery) ([]dto.Le
 	}
 	if in.Mine {
 		c.add("leave_requests.user_id = ?", p.UserID)
-	} else if !p.IsManager() {
+	} else if !p.IsManager() && !in.ScopeAll {
 		var backupLeaves []uint64
 		_ = q.selectx(&backupLeaves, "SELECT leave_id FROM leave_backups WHERE backup_user_id = ?", p.UserID)
 		if len(backupLeaves) > 0 {
