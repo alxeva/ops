@@ -152,30 +152,33 @@ func (r *Repository) KPIStatsForPeriods(periodType string, periods []string, pro
 	return out
 }
 
-// KPIStatWeights 返回各历史周期已结算记录使用的权重，用于判断是否需要重算。
-func (r *Repository) KPIStatWeights(periodType string, periods []string, projectID uint64) map[string]string {
+// KPIStatCaliberWeights 返回各周期已结算记录使用的口径版本与权重，用于判断是否需要重算。
+// 返回值把两者合并为一个指纹；同一周期不一致时置空，触发整周期重新结算。
+func (r *Repository) KPIStatCaliberWeights(periodType string, periods []string, projectID uint64) map[string]string {
 	out := map[string]string{}
 	if len(periods) == 0 {
 		return out
 	}
 	var rows []struct {
-		Period     string `db:"period"`
-		WeightJSON string `db:"weight_json"`
+		Period         string `db:"period"`
+		WeightJSON     string `db:"weight_json"`
+		CaliberVersion string `db:"caliber_version"`
 	}
-	query, args, err := sqlx.In(`SELECT period, weight_json FROM kp_iperiod_stats
-		WHERE period_type = ? AND project_id = ? AND period IN (?) GROUP BY period, weight_json`,
+	query, args, err := sqlx.In(`SELECT period, weight_json, caliber_version FROM kp_iperiod_stats
+		WHERE period_type = ? AND project_id = ? AND period IN (?) GROUP BY period, weight_json, caliber_version`,
 		periodType, projectID, periods)
 	if err != nil {
 		return out
 	}
 	_ = r.Select(&rows, query, args...)
 	for _, row := range rows {
-		// 同一周期出现不同权重说明只重算了部分记录，视为未结算
-		if prev, ok := out[row.Period]; ok && prev != row.WeightJSON {
+		fingerprint := row.CaliberVersion + "|" + row.WeightJSON
+		// 同一周期出现不同口径或权重说明只重算了部分记录，视为未结算
+		if prev, ok := out[row.Period]; ok && prev != fingerprint {
 			out[row.Period] = ""
 			continue
 		}
-		out[row.Period] = row.WeightJSON
+		out[row.Period] = fingerprint
 	}
 	return out
 }
@@ -183,6 +186,7 @@ func (r *Repository) KPIStatWeights(periodType string, periods []string, project
 // ImprovementBonusRecord 计入 KPI 奖励的改进项，按审核日期归属周期。
 type ImprovementBonusRecord struct {
 	UserID       uint64 `db:"user_id"`
+	ProjectID    uint64 `db:"project_id"`
 	ReviewedDate string `db:"reviewed_date"`
 }
 
@@ -192,9 +196,69 @@ func (r *Repository) ImprovementBonusRecords(uids []uint64, start, end string) [
 	if len(uids) == 0 {
 		return out
 	}
-	query, args, err := sqlx.In(`SELECT submitted_by AS user_id, SUBSTR(reviewed_at, 1, 10) AS reviewed_date FROM improvements
+	query, args, err := sqlx.In(`SELECT submitted_by AS user_id, COALESCE(project_id, 0) AS project_id,
+		SUBSTR(reviewed_at, 1, 10) AS reviewed_date FROM improvements
 		WHERE deleted_at IS NULL AND submitted_by IN (?) AND status IN (?) AND reviewed_at >= ? AND reviewed_at <= ?`,
 		uids, []string{"ongoing", "verified", "closed"}, start+" 00:00:00", end+" 23:59:59")
+	if err != nil {
+		return out
+	}
+	_ = r.Select(&out, query, args...)
+	return out
+}
+
+// ContributionRecord 是知识、任务、故障的一条有效贡献事件。
+type ContributionRecord struct {
+	UserID    uint64    `db:"user_id"`
+	ProjectID uint64    `db:"project_id"`
+	CreatedAt time.Time `db:"created_at"`
+}
+
+// KnowledgeContributionRecords 读取首次发布的知识；按文章作者归属，避免主管代发布改变编写人贡献。
+func (r *Repository) KnowledgeContributionRecords(uids []uint64, start, end string) []ContributionRecord {
+	var out []ContributionRecord
+	if len(uids) == 0 {
+		return out
+	}
+	query, args, err := sqlx.In(`SELECT a.author_id AS user_id, COALESCE(a.project_id, 0) AS project_id, v.created_at
+		FROM knowledge_versions v INNER JOIN knowledge_articles a ON a.id = v.article_id
+		WHERE v.version_no = 1 AND a.deleted_at IS NULL AND a.author_id IN (?)
+		AND v.created_at >= ? AND v.created_at <= ?`,
+		uids, start+" 00:00:00", end+" 23:59:59")
+	if err != nil {
+		return out
+	}
+	_ = r.Select(&out, query, args...)
+	return out
+}
+
+// TaskContributionRecords 读取人工新建且未取消的任务，系统按模板生成的任务不计登记贡献。
+func (r *Repository) TaskContributionRecords(uids []uint64, start, end string) []ContributionRecord {
+	var out []ContributionRecord
+	if len(uids) == 0 {
+		return out
+	}
+	query, args, err := sqlx.In(`SELECT created_by AS user_id, COALESCE(project_id, 0) AS project_id, created_at
+		FROM tasks WHERE kind = 'plan' AND status <> 'cancelled' AND created_by IN (?)
+		AND created_at >= ? AND created_at <= ?`,
+		uids, start+" 00:00:00", end+" 23:59:59")
+	if err != nil {
+		return out
+	}
+	_ = r.Select(&out, query, args...)
+	return out
+}
+
+// IncidentContributionRecords 读取人工登记及巡检异常转故障的记录，告警 Webhook 自动建单不计登记贡献。
+func (r *Repository) IncidentContributionRecords(uids []uint64, start, end string) []ContributionRecord {
+	var out []ContributionRecord
+	if len(uids) == 0 {
+		return out
+	}
+	query, args, err := sqlx.In(`SELECT reporter_id AS user_id, COALESCE(project_id, 0) AS project_id, created_at
+		FROM incidents WHERE source IN ('manual', 'task') AND reporter_id IN (?)
+		AND created_at >= ? AND created_at <= ?`,
+		uids, start+" 00:00:00", end+" 23:59:59")
 	if err != nil {
 		return out
 	}

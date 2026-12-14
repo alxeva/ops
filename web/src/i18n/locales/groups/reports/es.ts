@@ -87,7 +87,7 @@ export default {
     process: 'Cálculo con los filtros actuales',
     rank: 'Puesto',
     person: 'Persona',
-    bonus: 'Bono por adopción',
+    bonus: 'Bono de contribución',
     totalScore: 'Puntuación global',
     source: 'Fuente y algoritmo',
     rawData: 'Datos brutos',
@@ -126,7 +126,7 @@ export default {
     responseRateFull: 'Tasa de respuesta a incidentes',
     improvementRate: 'Finalización de mejoras',
     attendanceRate: 'Tasa de asistencia',
-    improvementBonus: 'Bono por mejoras adoptadas'
+    contributionBonus: 'Bono de contribución'
   },
 
   // Unidades
@@ -139,7 +139,7 @@ export default {
   adjustWeights: 'Ajustar pesos',
   managerOnly: 'Solo supervisor/administrador',
   weightHint: 'Los pesos los ajustan y guardan de forma unificada los roles con permisos de administración en el cuadro de diálogo; los responsables de guardia son de solo lectura. Tras guardar, los pesos del KPI de personal y de los encabezados se aplican a la vez.',
-  formulaFoot: 'Puntuación global = min(100, Σ(puntuación × peso) ÷ Σ pesos participantes + bono por adopción de mejoras); una métrica sin datos (p. ej., sin turnos) no participa y los pesos se normalizan automáticamente. El bono no ocupa peso: +2 puntos por mejora adoptada, máximo +10 por periodo. Con varias personas de guardia se aplica «compartir + ponderar»: tareas e incidentes se comparten entre todos los de guardia, ×1.2 para quien completa/responde primero y ×0.8 para los demás, sin factor si hay una sola persona; una tasa individual puede superar o quedar por debajo del 100 % y la puntuación global no tiene tope.',
+  formulaFoot: 'Puntuación global = Σ(puntuación × peso) ÷ Σ pesos participantes + bono de contribución; una métrica sin datos (p. ej., sin turnos) no participa y los pesos se normalizan automáticamente. El bono no ocupa peso: primera publicación de conocimiento +2/artículo, tarea manual no cancelada +1/tarea, registro manual o convertido desde inspección +1/incidente, mejora adoptada +2/ítem; cada categoría tiene un máximo de +10 por periodo. Con varias personas de guardia se aplica «compartir + ponderar»: tareas e incidentes se comparten entre todos los de guardia, ×1.2 para quien completa/responde primero y ×0.8 para los demás, sin factor si hay una sola persona; una tasa individual puede superar o quedar por debajo del 100 % y la puntuación global no tiene tope.',
 
   // Tendencia KPI
   kpiTrendTitle: 'Tendencia KPI',
@@ -156,9 +156,9 @@ export default {
   sortHint: 'Ordenado por puntuación global · haga clic en una fila para ver el detalle',
   noKpiData: 'Sin datos de evaluación para el periodo actual',
   weightOf: 'Peso {w}',
-  bonusSub: '+2 por ítem, máx. +10',
-  adopted: '{n} adoptadas',
-  dataSourceFoot: 'Fuentes de datos: instancias de tareas (Centro de tareas), hora de primer seguimiento de incidentes (Gestión de incidentes), registros de turno reales y proyección del plan (Turnos/Aprobaciones), estado de mejoras (Planes de mejora). Los periodos históricos leen resultados de liquidación programada diaria; al corregir datos brutos, los periodos afectados se recalculan automáticamente. Todos los registros se pueden abrir para verificar.',
+  bonusSub: 'Cada categoría, máximo +10',
+  contributionShort: 'Conocimiento {knowledge} · Tareas {task} · Incidentes {incident} · Mejoras {improvement}',
+  dataSourceFoot: 'Fuentes: instancias de tareas y creadores (Centro de tareas), registrantes y origen de incidentes (Gestión de incidentes), primeras versiones publicadas y autores (Base de conocimiento), revisiones de mejoras (Planes de mejora), primera respuesta, turnos reales y proyección del plan. Los periodos históricos leen resultados liquidados programados y las correcciones recalculan automáticamente los periodos afectados.',
   sourceTitle: 'Fuentes de datos de las métricas',
 
   // Notas de origen de los pesos
@@ -168,7 +168,7 @@ export default {
     responseRate: 'Todos los responsables del incidente (owner_ids) forman el denominador; alcanzado = primer seguimiento − registro ≤ umbral de severidad (P1 15 min / P2 30 min / P3 60 min / P4 120 min); el volumen alcanzado se pondera (quien responde primero ×1.2, otros responsables ×0.8, único responsable ×1.0); sin seguimiento cuenta como no alcanzado',
     improvementRate: 'Mejoras en estado "Verificado" o "Cerrado" ÷ mejoras creadas en el periodo',
     attendanceRate: 'Real ÷ previsto: previsto = turnos planificados en los registros de guardia (ajustes manuales incluidos; la ausencia sin cobertura sigue contando como previsto); real = turnos con registro de fichaje ese día (el inicio de sesión ficha automáticamente, también hay fichaje manual; incluye coberturas y turnos añadidos). Las fechas históricas anteriores al fichaje calculan el real según los registros de guardia',
-    bonus: 'Mejoras enviadas por la persona y aprobadas por un supervisor (no pendientes/rechazadas) × 2 puntos, máximo 10 por periodo; se suman directamente a la puntuación ponderada sin afectar a la distribución de pesos'
+    bonus: 'Un único bono de contribución sin peso: primera publicación de conocimiento +2/artículo, tarea manual no cancelada +1/tarea, registro manual o convertido desde inspección +1/incidente, mejora adoptada +2/ítem; cada categoría tiene un máximo de 10 puntos por periodo y se atribuye a autor/creador/registrante/remitente.'
   },
 
   // Diálogo de pesos
@@ -182,26 +182,26 @@ export default {
 
   // Detalle de puntuación
   detailTitle: 'Detalle de puntuación KPI · {name}',
-  detailScoreLine: 'Puntuación global ({period}): base ponderada {base} + bono {bonus}',
-  detailFormulaHead: 'Puntuación global = min(100, Σ(puntuación × peso) ÷ Σ pesos participantes + bono). Peso participante total {used}, base ponderada = ',
-  detailFormulaTail: '÷ {used} = {base}, más el bono {bonus} → ',
+  detailScoreLine: 'Puntuación global ({period}): base ponderada {base} + bono de contribución {bonus}',
+  detailFormulaHead: 'Puntuación global = Σ(puntuación × peso) ÷ Σ pesos participantes + bono de contribución. Peso participante total {used}, base ponderada = ',
+  detailFormulaTail: '÷ {used} = {base}, más el bono de contribución {bonus} → ',
   detailFormulaEnd: '.',
-  sharedWeightHint: 'Ponderación de guardia compartida: tareas e incidentes se comparten entre todos los de guardia, ×1.2 para quien completa/responde primero, ×0.8 para los demás, ×1.0 si está solo; con el volumen ponderado, una tasa individual puede superar el 100 % y la puntuación global no tiene tope. El bono se calcula por remitente: cuentan las mejoras enviadas por la persona y aprobadas por un supervisor (al entrar en estado en curso/completado), independientemente de quién las impulse.',
-  checkEntryHint: 'Verificación: Centro de tareas por responsable, Gestión de incidentes por registrante, Gestión de turnos para turnos y ausencias, Planes de mejora por remitente/responsable.',
+  sharedWeightHint: 'Ponderación de guardia compartida: tareas e incidentes se comparten entre todos los de guardia, ×1.2 para quien completa/responde primero, ×0.8 para los demás, ×1.0 si está solo; con el volumen ponderado, una tasa individual puede superar el 100 % y la puntuación global no tiene tope. El bono de contribución sigue al autor real: conocimiento al autor, tareas al creador, incidentes al registrante y mejoras adoptadas al remitente, independientemente de quién las ejecute o impulse.',
+  checkEntryHint: 'Verificación: registros manuales de tareas por creador en el Centro de tareas, incidentes por registrante y origen en Gestión de incidentes, primeras publicaciones por autor en la Base de conocimiento, mejoras por remitente y fecha de revisión en Planes de mejora; turnos y ausencias en Turnos.',
   raw: {
     taskRate: 'Completado ponderado {done} ÷ {due} tareas debidas (×1.2 quien completa / ×0.8 los demás de guardia)',
     missRate: '{n} omitidos, puntuación 100 − {n}×10',
     responseRate: 'Alcanzado ponderado {ok} ÷ {n} incidentes asignados (quien responde primero ×1.2 / otros responsables ×0.8; P1≤15 min / P2≤30 min / P3≤60 min / P4≤120 min)',
     improvementRate: 'Completadas {done} ÷ {total} mejoras',
     attendanceRate: 'Previsto {expected} turnos, real {actual} turnos (el real según registros de fichaje)',
-    bonus: '{n} ítems adoptados (aprobados) × 2 puntos, máximo 10 puntos'
+    contributionBonus: 'Conocimiento {knowledge} ×2 = {knowledgeScore}; tareas registradas {task} ×1 = {taskScore}; incidentes registrados {incident} ×1 = {incidentScore}; mejoras adoptadas {improvement} ×2 = {improvementScore}. Cada categoría se limita a 10 puntos; la suma es este bono.'
   },
 
   // Gráficos
   chartIncidents: 'Incidentes',
   chartMissed: 'Ítems omitidos',
   chartAvgScore: 'Puntuación global media',
-  chartAvgBonus: 'Bono medio por adopción',
+  chartAvgBonus: 'Bono medio de contribución',
 
   // Otros
   allProjectAvg: 'Promedio de todos los proyectos',

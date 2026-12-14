@@ -87,7 +87,7 @@ export default {
     process: 'Calculation with Current Filters',
     rank: 'Rank',
     person: 'Person',
-    bonus: 'Adoption Bonus',
+    bonus: 'Contribution Bonus',
     totalScore: 'Overall Score',
     source: 'Source & Algorithm',
     rawData: 'Raw Data',
@@ -126,7 +126,7 @@ export default {
     responseRateFull: 'Incident Response Rate',
     improvementRate: 'Improvement Completion',
     attendanceRate: 'Attendance Rate',
-    improvementBonus: 'Improvement Bonus'
+    contributionBonus: 'Contribution Bonus'
   },
 
   // Units
@@ -139,7 +139,7 @@ export default {
   adjustWeights: 'Adjust Weights',
   managerOnly: 'Supervisor/Admin only',
   weightHint: 'Weights are adjusted and saved in the dialog by roles with admin rights and are read-only for regular duty officers; once saved, staff KPI and header weights take effect together.',
-  formulaFoot: 'Overall score = min(100, Σ(metric score × weight) ÷ Σ weights in calculation + improvement adoption bonus); a metric without data (e.g. no shifts) is excluded and weights are normalized automatically. The adoption bonus carries no weight: +2 points per adopted item, up to +10 per period. Shared duty is counted as "shared + weighted": tasks and incidents are borne by everyone on duty, with ×1.2 for the actual completer/first responder and ×0.8 for other on-duty staff, and no factor when on duty alone; an individual rate may end up above or below 100%, and the overall score is not capped.',
+  formulaFoot: 'Overall score = Σ(metric score × weight) ÷ Σ weights in calculation + contribution bonus; a metric without data (e.g. no shifts) is excluded and weights are normalized automatically. The contribution bonus carries no weight: first publication of knowledge +2/article, manually created non-cancelled tasks +1/task, manual or task-to-incident registrations +1/incident, adopted improvements +2/item; each category is capped at +10 per period. Shared duty is counted as "shared + weighted": tasks and incidents are borne by everyone on duty, with ×1.2 for the actual completer/first responder and ×0.8 for other on-duty staff, and no factor when on duty alone; an individual rate may end up above or below 100%, and the overall score is not capped.',
 
   // KPI trend
   kpiTrendTitle: 'KPI Trend',
@@ -156,9 +156,9 @@ export default {
   sortHint: 'Sorted by overall score · click a row for score details',
   noKpiData: 'No KPI data for the current period',
   weightOf: 'Weight {w}',
-  bonusSub: '+2 each, up to +10',
-  adopted: '{n} adopted',
-  dataSourceFoot: 'Data sources: task instances (Task Center), first follow-up time of incident tickets (Incident Management), actual duty records and plan projections (Scheduling/Approvals), improvement status (Improvement Plans). Historical periods read the daily scheduled settlement results, and correcting raw data recalculates the affected periods automatically. Every record can be opened for verification.',
+  bonusSub: 'Each category capped at +10',
+  contributionShort: 'Knowledge {knowledge} · Tasks {task} · Incidents {incident} · Improvements {improvement}',
+  dataSourceFoot: 'Data sources: task instances and creators (Task Center), incident registrants and sources (Incident Management), first published knowledge versions and authors (Knowledge Base), improvement review records (Improvement Plans), first follow-up times, actual duty records and plan projections. Historical periods read scheduled settlement results, and correcting raw data recalculates affected periods automatically.',
   sourceTitle: 'Metric Data Sources',
 
   // Weight source notes
@@ -168,7 +168,7 @@ export default {
     responseRate: 'All incident owners (owner_ids) form the denominator; attained = first follow-up - registration ≤ severity threshold (P1 15min / P2 30min / P3 60min / P4 120min); attained volume is weighted (first responder ×1.2, other owners ×0.8, single owner ×1.0), no follow-up counts as not attained',
     improvementRate: 'Improvements in "Verified" or "Closed" status ÷ improvements created within the range',
     attendanceRate: 'Actual ÷ expected: expected = planned shifts in duty records (manual adjustments included; leave without backup still counts as expected); actual = shifts with a check-in record that day (logging in checks in automatically, manual check-in also available; backup and added shifts included). Historical dates before check-in launch compute actual from duty records',
-    bonus: 'Improvements submitted by the person and approved by a supervisor (not pending/rejected) × 2 points, up to 10 points per period; added directly to the weighted score without affecting weight distribution'
+    bonus: 'One combined, weight-free contribution bonus: first published knowledge +2/article, manually created non-cancelled tasks +1/task, manual or task-to-incident registrations +1/incident, adopted improvements +2/item; each category is capped at 10 points per period and attributed to author/creator/registrant/submitter.'
   },
 
   // Weight dialog
@@ -182,26 +182,26 @@ export default {
 
   // Score details
   detailTitle: 'KPI Score Details · {name}',
-  detailScoreLine: 'Overall score ({period}): weighted base score {base} + adoption bonus {bonus}',
-  detailFormulaHead: 'Overall score = min(100, Σ(metric score × weight) ÷ Σ weights used + adoption bonus). Weights used total {used}; weighted base score = ',
-  detailFormulaTail: '÷ {used} = {base}, plus adoption bonus {bonus} → ',
+  detailScoreLine: 'Overall score ({period}): weighted base score {base} + contribution bonus {bonus}',
+  detailFormulaHead: 'Overall score = Σ(metric score × weight) ÷ Σ weights used + contribution bonus. Weights used total {used}; weighted base score = ',
+  detailFormulaTail: '÷ {used} = {base}, plus contribution bonus {bonus} → ',
   detailFormulaEnd: '.',
-  sharedWeightHint: 'Shared duty weighting: tasks and incidents are borne by everyone on duty, ×1.2 for the actual completer/first responder, ×0.8 for other on-duty staff, ×1.0 when on duty alone; with weighted volumes an individual rate can exceed 100%, and the overall score is not capped. The adoption bonus is counted by submitter: improvements submitted by the person and approved by a supervisor (reaching in-progress/completed status) count, regardless of who drives them.',
-  checkEntryHint: 'Verification: filter Task Center by owner, check incidents by registrant in Incident Management, verify shifts and leave in Scheduling, and check improvements by submitter/owner in Improvement Plans.',
+  sharedWeightHint: 'Shared duty weighting: tasks and incidents are borne by everyone on duty, ×1.2 for the actual completer/first responder, ×0.8 for other on-duty staff, ×1.0 when on duty alone; with weighted volumes an individual rate can exceed 100%, and the overall score is not capped. Contribution bonus follows the actual contributor: knowledge to the author, tasks to the creator, incidents to the registrant, and adopted improvements to the submitter, regardless of who executes or drives them.',
+  checkEntryHint: 'Verification: check manual task registrations by creator in Task Center, incidents by registrant and source in Incident Management, first published versions by author in Knowledge Base, and improvements by submitter and review date in Improvement Plans; verify shifts and leave in Scheduling.',
   raw: {
     taskRate: 'Weighted completions {done} ÷ {due} tasks due (×1.2 for the actual completer / ×0.8 for other on-duty staff)',
     missRate: '{n} missed, score 100 - {n}×10',
     responseRate: 'Weighted attained {ok} ÷ {n} owned incidents (first responder ×1.2 / other owners ×0.8; P1≤15min / P2≤30min / P3≤60min / P4≤120min)',
     improvementRate: 'Completed {done} ÷ {total} improvements',
     attendanceRate: 'Expected {expected} shifts, actual {actual} shifts (actual per check-in records)',
-    bonus: '{n} items adopted (approved) × 2 points, up to 10 points'
+    contributionBonus: 'Knowledge {knowledge} ×2 = {knowledgeScore}; task registrations {task} ×1 = {taskScore}; incident registrations {incident} ×1 = {incidentScore}; adopted improvements {improvement} ×2 = {improvementScore}. Each category is capped at 10 points; their sum is this contribution bonus.'
   },
 
   // Charts
   chartIncidents: 'Incidents',
   chartMissed: 'Missed items',
   chartAvgScore: 'Avg. Overall Score',
-  chartAvgBonus: 'Avg. Adoption Bonus',
+  chartAvgBonus: 'Avg. Contribution Bonus',
 
   // Misc
   allProjectAvg: 'All-project average',

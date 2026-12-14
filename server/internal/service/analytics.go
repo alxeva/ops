@@ -387,9 +387,10 @@ func (s *AnalyticsService) refreshKPIScopes(periodType string, periods []string,
 	now := time.Now()
 	cur := currentPeriod(periodType)
 	weightsJSON, _ := json.Marshal(s.currentWeights())
+	expectedCaliber := kpiCaliberVersion + "|" + string(weightsJSON)
 
-	// 各周期是否已结算、结算所用权重一次查出
-	settledWeights := s.repo.KPIStatWeights(periodType, periods, projectID)
+	// 各周期是否已按当前口径与权重结算，一次查出
+	settledCalibers := s.repo.KPIStatCaliberWeights(periodType, periods, projectID)
 
 	pending := make([]string, 0, len(periods))
 	background := make([]string, 0, 1)
@@ -400,8 +401,8 @@ func (s *AnalyticsService) refreshKPIScopes(periodType string, periods []string,
 	}
 	for _, period := range periods {
 		key := periodType + "|" + period + "|" + uintToString(projectID)
-		w, exists := settledWeights[period]
-		fresh := exists && w == string(weightsJSON)
+		w, exists := settledCalibers[period]
+		fresh := exists && w == expectedCaliber
 		if period == cur {
 			// 当前周期数据仍在变化：1 分钟内复用上次结果
 			if last, ok := s.kpiSettledAt[key]; ok && now.Sub(last) < time.Minute {
@@ -504,23 +505,60 @@ func (s *AnalyticsService) settleKPIPeriods(periodType string, periods []string,
 		existMap[st.Period+"|"+uintToString(st.ProjectID)+"|"+uintToString(st.UserID)] = st
 	}
 
-	// 奖励项一次读出，按审核日期归入所属周期
-	bonusByPeriod := map[string]map[uint64]int{}
-	for _, rec := range s.repo.ImprovementBonusRecords(uids, minStart, maxEnd) {
-		p := periodOfDate(periodType, rec.ReviewedDate)
-		m, ok := bonusByPeriod[p]
-		if !ok {
-			m = map[uint64]int{}
-			bonusByPeriod[p] = m
+	// 贡献事件一次读出，按周期、项目、人员分桶；全项目维度单独汇总，项目维度只计本项目。
+	type contributionKey struct {
+		period    string
+		projectID uint64
+		userID    uint64
+	}
+	type contributionCounts struct {
+		knowledge, task, incident, improvement int
+	}
+	contributions := map[contributionKey]*contributionCounts{}
+	bump := func(period string, projectID, userID uint64, kind string) {
+		if period == "" {
+			return
 		}
-		m[rec.UserID]++
+		key := contributionKey{period: period, projectID: projectID, userID: userID}
+		c, ok := contributions[key]
+		if !ok {
+			c = &contributionCounts{}
+			contributions[key] = c
+		}
+		switch kind {
+		case "knowledge":
+			c.knowledge++
+		case "task":
+			c.task++
+		case "incident":
+			c.incident++
+		case "improvement":
+			c.improvement++
+		}
+	}
+	bumpRecord := func(period string, projectID, userID uint64, kind string) {
+		bump(period, 0, userID, kind)
+		if projectID > 0 {
+			bump(period, projectID, userID, kind)
+		}
+	}
+	for _, rec := range s.repo.KnowledgeContributionRecords(uids, minStart, maxEnd) {
+		bumpRecord(periodOfDate(periodType, rec.CreatedAt.Format(dateutil.DateLayout)), rec.ProjectID, rec.UserID, "knowledge")
+	}
+	for _, rec := range s.repo.TaskContributionRecords(uids, minStart, maxEnd) {
+		bumpRecord(periodOfDate(periodType, rec.CreatedAt.Format(dateutil.DateLayout)), rec.ProjectID, rec.UserID, "task")
+	}
+	for _, rec := range s.repo.IncidentContributionRecords(uids, minStart, maxEnd) {
+		bumpRecord(periodOfDate(periodType, rec.CreatedAt.Format(dateutil.DateLayout)), rec.ProjectID, rec.UserID, "incident")
+	}
+	for _, rec := range s.repo.ImprovementBonusRecords(uids, minStart, maxEnd) {
+		bumpRecord(periodOfDate(periodType, rec.ReviewedDate), rec.ProjectID, rec.UserID, "improvement")
 	}
 
 	var creates []entity.KPIPeriodStat
 	var updates []repository.KPIStatUpdate
 	now := time.Now()
 	for _, it := range items {
-		bonusMap := bonusByPeriod[it.period]
 		for _, pid := range projects {
 			sub := src
 			if pid > 0 {
@@ -528,9 +566,24 @@ func (s *AnalyticsService) settleKPIPeriods(periodType string, periods []string,
 			}
 			for _, uid := range uids {
 				m := sub.Compute("staff", uid, 0, it.start, it.end)
+				contrib := contributions[contributionKey{period: it.period, projectID: pid, userID: uid}]
+				var knowledgeCount, taskCount, incidentCount, improvementCount int
+				if contrib != nil {
+					knowledgeCount, taskCount = contrib.knowledge, contrib.task
+					incidentCount, improvementCount = contrib.incident, contrib.improvement
+				}
+				knowledgeBonus := contributionPoints(knowledgeCount, 2)
+				taskBonus := contributionPoints(taskCount, 1)
+				incidentBonus := contributionPoints(incidentCount, 1)
+				improvementBonus := contributionPoints(improvementCount, 2)
+				contributionBonus := knowledgeBonus + taskBonus + incidentBonus + improvementBonus
 				raw := map[string]float64{"task_due": float64(m.TaskDue), "task_done": round2(m.TaskDone), "missed": float64(m.Missed),
 					"inc_total": float64(m.IncTotal), "resp_n": float64(m.RespN), "resp_ok": round2(m.RespOK),
-					"expected": float64(m.Expected), "actual": float64(m.Actual), "imp_total": float64(m.ImpTotal), "imp_done": float64(m.ImpDone)}
+					"expected": float64(m.Expected), "actual": float64(m.Actual), "imp_total": float64(m.ImpTotal), "imp_done": float64(m.ImpDone),
+					"knowledge_count": float64(knowledgeCount), "task_reg_count": float64(taskCount),
+					"incident_reg_count": float64(incidentCount), "improvement_adopted_count": float64(improvementCount),
+					"knowledge_bonus": knowledgeBonus, "task_reg_bonus": taskBonus,
+					"incident_reg_bonus": incidentBonus, "improvement_bonus": improvementBonus}
 				scores := map[string]float64{}
 				taskRate := pctF(m.TaskDone, m.TaskDue)
 				missScore := 100 - float64(m.Missed)*10
@@ -561,10 +614,7 @@ func (s *AnalyticsService) settleKPIPeriods(periodType string, periods []string,
 				if wsum > 0 {
 					total = total / float64(wsum)
 				}
-				bonus := float64(bonusMap[uid]) * 2
-				if bonus > 10 {
-					bonus = 10
-				}
+				bonus := contributionBonus
 				final := total + bonus
 				rawJSON, _ := json.Marshal(raw)
 				scoreJSON, _ := json.Marshal(scores)
@@ -593,6 +643,15 @@ func (s *AnalyticsService) settleKPIPeriods(periodType string, periods []string,
 	return s.repo.BatchInsertKPIStats(creates)
 }
 
+// contributionPoints 单类贡献按件计分，每类每周期最多 10 分；四类贡献合并展示为总加分。
+func contributionPoints(count, points int) float64 {
+	score := float64(count * points)
+	if score > 10 {
+		return 10
+	}
+	return score
+}
+
 func pct(n, d int) float64 {
 	if d <= 0 {
 		return 0
@@ -600,8 +659,8 @@ func pct(n, d int) float64 {
 	return round1(float64(n) / float64(d) * 100)
 }
 
-// kpiCaliberVersion KPI 考核口径版本；v3 = v2 基础上取消总分 100 封顶。
-const kpiCaliberVersion = "v3"
+// kpiCaliberVersion KPI 考核口径版本；v4 = 在改进采纳之外加入知识、任务登记、故障登记贡献，合并为贡献加分。
+const kpiCaliberVersion = "v4"
 
 func round2(v float64) float64 { return math.Round(v*100) / 100 }
 

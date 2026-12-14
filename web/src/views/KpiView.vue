@@ -148,11 +148,11 @@
               <div class="muted xs">{{ row.raw?.actual || 0 }}/{{ row.raw?.expected || 0 }}</div>
             </template>
           </el-table-column>
-          <el-table-column min-width="122" align="right">
+          <el-table-column min-width="150" align="right">
             <template #header>{{ $t('reports.col.bonus') }}<br /><span class="muted xs" style="font-weight: 400">{{ $t('reports.bonusSub') }}</span></template>
             <template #default="{ row }">
               <span class="strong" style="color: #15803d">+{{ num(row.bonus) }}</span>
-              <div class="muted xs">{{ $t('reports.adopted', { n: bonusCount(row.bonus) }) }}</div>
+              <div class="muted xs">{{ contributionSummary(row) }}</div>
             </template>
           </el-table-column>
           <el-table-column :label="$t('reports.col.totalScore')" width="96" align="right">
@@ -219,7 +219,7 @@
             <template #default="{ row }"><span class="strong">{{ row.name }}</span></template>
           </el-table-column>
           <el-table-column :label="$t('reports.col.rawData')" min-width="220" align="right">
-            <template #default="{ row }"><span class="small">{{ row.raw }}</span></template>
+            <template #default="{ row }"><span class="small" :style="row.isBonus ? { whiteSpace: 'pre-line' } : undefined">{{ row.raw }}</span></template>
           </el-table-column>
           <el-table-column :label="$t('reports.col.score')" width="96" align="right">
             <template #default="{ row }">
@@ -368,7 +368,15 @@ const num = (v: any) => {
   const n = Number(v)
   return Number.isFinite(n) ? Math.round(n * 10) / 10 : v
 }
-const bonusCount = (v: any) => Math.round(Number(v || 0) / 2)
+const contributionSummary = (row: any) => {
+  const raw = row?.raw || {}
+  return t('reports.contributionShort', {
+    knowledge: raw.knowledge_count || 0,
+    task: raw.task_reg_count || 0,
+    incident: raw.incident_reg_count || 0,
+    improvement: raw.improvement_adopted_count || 0
+  })
+}
 const scoreClass = (v: any) => {
   const n = Number(v)
   if (!Number.isFinite(n) || v === null || v === undefined) return ''
@@ -401,7 +409,7 @@ const sourceRows = computed(() => [
   { name: t('reports.metric.improvementRate'), source: WEIGHT_ITEMS.value[3].source },
   { name: t('reports.metric.attendanceRate'), source: WEIGHT_ITEMS.value[4].source },
   {
-    name: t('reports.metric.improvementBonus'),
+    name: t('reports.metric.contributionBonus'),
     source: t('reports.src.bonus')
   }
 ])
@@ -465,11 +473,20 @@ const detailItems = computed(() => {
   const bonus = Number(row.bonus || 0)
   items.push({
     key: 'bonus',
-    name: t('reports.metric.improvementBonus'),
+    name: t('reports.metric.contributionBonus'),
     weight: 0,
     score: bonus,
     weighted: bonus,
-    raw: t('reports.raw.bonus', { n: bonusCount(bonus) }),
+    raw: t('reports.raw.contributionBonus', {
+      knowledge: raw.knowledge_count || 0,
+      knowledgeScore: num(raw.knowledge_bonus || 0),
+      task: raw.task_reg_count || 0,
+      taskScore: num(raw.task_reg_bonus || 0),
+      incident: raw.incident_reg_count || 0,
+      incidentScore: num(raw.incident_reg_bonus || 0),
+      improvement: raw.improvement_adopted_count || 0,
+      improvementScore: num(raw.improvement_bonus || 0)
+    }),
     isBonus: true
   } as any)
   return items
