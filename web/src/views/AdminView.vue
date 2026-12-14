@@ -52,10 +52,11 @@
                     {{ row.status === 'active' ? $t('admin.users.active') : $t('admin.users.inactive') }}
                   </span>
                 </td>
-                <td class="right nowrap">
+                <td class="right nowrap user-actions">
                   <span v-if="row.role === 'admin'" class="muted xs">{{ $t('admin.users.adminProtected') }}</span>
                   <template v-else>
                     <button class="btn sm" @click="openUser(row)">{{ $t('common.edit') }}</button>
+                    <button class="btn sm" @click="openPassword(row)">{{ $t('admin.users.changePassword') }}</button>
                     <button v-if="!isSelf(row)" class="btn sm" @click="openHandoverFor(row)">{{ $t('admin.users.handoverButton') }}</button>
                     <button class="btn sm" :class="{ danger: row.status === 'active' }" @click="toggleUser(row)">
                       {{ row.status === 'active' ? $t('common.disable') : $t('common.enable') }}
@@ -369,6 +370,24 @@
       </template>
     </el-dialog>
 
+    <el-dialog v-model="passwordVisible" :title="$t('admin.passwordForm.title', { name: passwordTarget?.name || '' })" width="460px">
+      <div class="field">
+        <label>{{ $t('admin.passwordForm.newPassword') }}</label>
+        <el-input v-model="passwordForm.password" type="password" show-password :placeholder="$t('admin.passwordForm.passwordPlaceholder')" />
+      </div>
+      <div class="field">
+        <label>{{ $t('admin.passwordForm.confirmPassword') }}</label>
+        <el-input v-model="passwordForm.confirm" type="password" show-password @keyup.enter="submitPassword" />
+      </div>
+      <div class="hint">{{ $t('admin.passwordForm.hint') }}</div>
+      <template #footer>
+        <button class="btn" :disabled="passwordSaving" @click="resetDefaultPassword">{{ $t('admin.passwordForm.resetDefault') }}</button>
+        <span class="spacer"></span>
+        <button class="btn" @click="passwordVisible = false">{{ $t('common.cancel') }}</button>
+        <button class="btn primary" :disabled="passwordSaving" @click="submitPassword">{{ $t('common.save') }}</button>
+      </template>
+    </el-dialog>
+
     <!-- 班组弹窗 -->
     <el-dialog v-model="teamVisible" :title="teamForm.id ? $t('admin.teamForm.editTitle', { name: teamForm.name }) : $t('admin.teams.add')" width="480px">
       <div class="field">
@@ -589,6 +608,10 @@ const users = ref<any[]>([])
 const userLoading = ref(false)
 const userVisible = ref(false)
 const userSaving = ref(false)
+const passwordVisible = ref(false)
+const passwordSaving = ref(false)
+const passwordTarget = ref<any>(null)
+const passwordForm = reactive({ password: '', confirm: '' })
 const userForm = reactive<any>({ id: '', emp_no: '', name: '', email: '', phone: '', role: 'duty', team_id: '', password: '123456' })
 
 const teams = ref<any[]>([])
@@ -806,6 +829,55 @@ async function saveUser() {
     await Promise.all([loadUsers(), loadTeams(), meta.load(true)])
   } finally {
     userSaving.value = false
+  }
+}
+
+function openPassword(row: any) {
+  passwordTarget.value = row
+  passwordForm.password = ''
+  passwordForm.confirm = ''
+  passwordVisible.value = true
+}
+
+async function submitPassword() {
+  if (!passwordForm.password) {
+    ElMessage.warning(t('admin.passwordForm.required'))
+    return
+  }
+  if (passwordForm.password.length < 6) {
+    ElMessage.warning(t('admin.passwordForm.minLength'))
+    return
+  }
+  if (passwordForm.password !== passwordForm.confirm) {
+    ElMessage.warning(t('admin.passwordForm.mismatch'))
+    return
+  }
+  passwordSaving.value = true
+  try {
+    await adminApi.resetPassword(passwordTarget.value.id, {
+      password: passwordForm.password,
+      confirm: passwordForm.confirm
+    })
+    ElMessage.success(t('admin.msg.passwordChanged'))
+    passwordVisible.value = false
+  } finally {
+    passwordSaving.value = false
+  }
+}
+
+async function resetDefaultPassword() {
+  await ElMessageBox.confirm(
+    t('admin.passwordForm.resetConfirm', { name: passwordTarget.value?.name || '' }),
+    t('admin.passwordForm.resetTitle'),
+    { type: 'warning', confirmButtonText: t('admin.passwordForm.resetDefault'), cancelButtonText: t('common.cancel') }
+  )
+  passwordSaving.value = true
+  try {
+    await adminApi.resetPassword(passwordTarget.value.id)
+    ElMessage.success(t('admin.msg.passwordResetDefault'))
+    passwordVisible.value = false
+  } finally {
+    passwordSaving.value = false
   }
 }
 
@@ -1188,6 +1260,13 @@ onMounted(() => loadTab(tab.value))
 <style scoped>
 .tbl td {
   height: 44px;
+}
+.user-actions {
+  min-width: 270px;
+  white-space: nowrap;
+}
+.user-actions :deep(.btn + .btn) {
+  margin-left: 4px;
 }
 .dict-split {
   display: grid;

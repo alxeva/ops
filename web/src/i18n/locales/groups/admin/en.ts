@@ -28,6 +28,7 @@ export default {
     inactive: 'Disabled',
     adminProtected: 'Admin account is protected',
     handoverButton: 'Handover',
+    changePassword: 'Change Password',
     empty: 'No users yet',
     foot: 'Both employee No. and email can be used to log in; the default password is 123456. Disabled users cannot log in, will not be scheduled, and cannot be selected as cover. For resignation, transfer or long leave, use "Handover" to transfer ongoing tasks, incidents, projects, schedule plans and improvements in one go.'
   },
@@ -120,8 +121,21 @@ export default {
     editTitle: 'Edit User · {name}',
     emailLabel: 'Email (for login)',
     password: 'Initial Password',
-    hintEdit: 'The password can be changed by the user via "Change Password" at the top right after logging in.',
+    hintEdit: 'To change the password, use "Change Password" in the list; users can also change it via the top-right menu.',
     hintNew: 'New users can log in immediately (employee No. or email + initial password).'
+  },
+  passwordForm: {
+    title: 'Change Password · {name}',
+    newPassword: 'New Password',
+    confirmPassword: 'Confirm New Password',
+    passwordPlaceholder: 'At least 6 characters',
+    hint: 'The change takes effect immediately and is recorded in the audit log. Share the new password securely.',
+    required: 'Please enter a new password',
+    minLength: 'Password must be at least 6 characters',
+    mismatch: 'The two passwords do not match',
+    resetDefault: 'Reset to Default',
+    resetTitle: 'Reset to Default Password',
+    resetConfirm: 'Restore the password for {name} to the default 123456?'
   },
   // 班组弹窗
   teamForm: {
@@ -179,6 +193,8 @@ export default {
     userSaved: 'User information saved',
     userDisabled: 'Account disabled',
     userEnabled: 'Account enabled',
+    passwordChanged: 'Password changed',
+    passwordResetDefault: 'Password restored to the default',
     teamNameRequired: 'Team name is required',
     teamUpdated: 'Team updated',
     teamCreated: 'Team created',

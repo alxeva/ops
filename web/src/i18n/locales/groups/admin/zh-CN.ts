@@ -28,6 +28,7 @@ export default {
     inactive: '停用',
     adminProtected: '管理员账号受保护',
     handoverButton: '工作交接',
+    changePassword: '修改密码',
     empty: '暂无人员',
     foot: '工号与邮箱均可用于登录，默认密码 123456；停用人员无法登录、不会被排班，也不能被选为顶班人。人员离职、调岗或长期休假请使用「工作交接」，一次性转移在办任务、故障、项目、排班计划与改进项。'
   },
@@ -120,8 +121,22 @@ export default {
     editTitle: '编辑人员 · {name}',
     emailLabel: '邮箱（可登录）',
     password: '初始密码',
-    hintEdit: '密码由本人登录后在右上角「改密」自助修改。',
+    hintEdit: '如需修改密码，请使用列表中的「修改密码」；本人也可在右上角「改密」自助修改。',
     hintNew: '新增人员默认可立即登录（工号或邮箱 + 初始密码）。'
+  },
+  // 管理员修改他人密码
+  passwordForm: {
+    title: '修改密码 · {name}',
+    newPassword: '新密码',
+    confirmPassword: '确认新密码',
+    passwordPlaceholder: '至少 6 位',
+    hint: '修改立即生效，操作会写入审计日志；请通过安全方式将新密码告知本人。',
+    required: '请输入新密码',
+    minLength: '新密码至少 6 位',
+    mismatch: '两次输入的新密码不一致',
+    resetDefault: '恢复默认密码',
+    resetTitle: '恢复默认密码',
+    resetConfirm: '确定将 {name} 的密码恢复为默认密码 123456 吗？'
   },
   // 班组弹窗
   teamForm: {
@@ -179,6 +194,8 @@ export default {
     userSaved: '人员信息已保存',
     userDisabled: '账号已停用',
     userEnabled: '账号已启用',
+    passwordChanged: '密码已修改',
+    passwordResetDefault: '密码已恢复为默认密码',
     teamNameRequired: '班组名称不能为空',
     teamUpdated: '班组已更新',
     teamCreated: '班组已创建',

@@ -66,11 +66,17 @@ func (h *Handler) UserStatus(c *gin.Context) {
 }
 
 func (h *Handler) ResetUserPassword(c *gin.Context) {
-	if err := h.S.Org.ResetPassword(h.user(c), pathID(c, "id")); err != nil {
+	var req struct {
+		Password string `json:"password"`
+		Confirm  string `json:"confirm"`
+	}
+	// 兼容旧调用：空请求体表示恢复默认密码；显式传入时必须二次确认。
+	_ = c.ShouldBindJSON(&req)
+	if err := h.S.Org.ResetPassword(h.user(c), pathID(c, "id"), req.Password, req.Confirm); err != nil {
 		fail(c, err)
 		return
 	}
-	response.OK(c, gin.H{"ok": true, "password": "123456"})
+	response.OK(c, gin.H{"ok": true})
 }
 
 // ---------- 班组 / 班次 / 字典 ----------

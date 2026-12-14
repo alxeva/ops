@@ -28,6 +28,7 @@ export default {
     inactive: '無効',
     adminProtected: '管理者アカウントは保護されています',
     handoverButton: '業務引き継ぎ',
+    changePassword: 'パスワード変更',
     empty: 'ユーザーがいません',
     foot: '社員番号とメールアドレスのどちらでもログインでき、初期パスワードは 123456 です。無効化されたユーザーはログインできず、シフトに割り当てられず、代役としても選択できません。退職・異動・長期休暇の場合は「業務引き継ぎ」を使い、進行中のタスク・障害・プロジェクト・シフト計画・改善項目を一括で引き継いでください。'
   },
@@ -120,8 +121,21 @@ export default {
     editTitle: 'ユーザー編集 · {name}',
     emailLabel: 'メールアドレス（ログイン可）',
     password: '初期パスワード',
-    hintEdit: 'パスワードは本人がログイン後、右上の「パスワード変更」から変更できます。',
+    hintEdit: 'パスワードは一覧の「パスワード変更」から設定できます。本人も右上のメニューから変更可能です。',
     hintNew: '新規ユーザーはすぐにログインできます（社員番号またはメールアドレス + 初期パスワード）。'
+  },
+  passwordForm: {
+    title: 'パスワード変更 · {name}',
+    newPassword: '新しいパスワード',
+    confirmPassword: '新しいパスワード（確認）',
+    passwordPlaceholder: '6文字以上',
+    hint: '変更はすぐに有効になり、監査ログに記録されます。新しいパスワードは安全な方法で本人に伝えてください。',
+    required: '新しいパスワードを入力してください',
+    minLength: 'パスワードは6文字以上で入力してください',
+    mismatch: '入力したパスワードが一致しません',
+    resetDefault: '初期パスワードに戻す',
+    resetTitle: '初期パスワードに戻す',
+    resetConfirm: '{name} のパスワードを初期値 123456 に戻しますか？'
   },
   // 班组弹窗
   teamForm: {
@@ -179,6 +193,8 @@ export default {
     userSaved: 'ユーザー情報を保存しました',
     userDisabled: 'アカウントを無効化しました',
     userEnabled: 'アカウントを有効化しました',
+    passwordChanged: 'パスワードを変更しました',
+    passwordResetDefault: 'パスワードを初期値に戻しました',
     teamNameRequired: 'チーム名は必須です',
     teamUpdated: 'チームを更新しました',
     teamCreated: 'チームを作成しました',

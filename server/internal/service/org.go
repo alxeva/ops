@@ -151,8 +151,25 @@ func (s *OrgService) SetUserStatus(p principal.Principal, id uint64, status stri
 	return nil
 }
 
-func (s *OrgService) ResetPassword(p principal.Principal, id uint64) error {
-	hash, _ := bcrypt.GenerateFromPassword([]byte("123456"), bcrypt.DefaultCost)
+func (s *OrgService) ResetPassword(p principal.Principal, id uint64, password, confirm string) error {
+	if password == "" && confirm == "" {
+		password = "123456"
+	} else {
+		if len(password) < 6 {
+			return apperr.BadRequest("新密码长度不得少于 6 位")
+		}
+		if password != confirm {
+			return apperr.BadRequest("两次输入的密码不一致")
+		}
+	}
+	user, err := s.repo.FindUserByID(id)
+	if err != nil {
+		return apperr.NotFound("用户不存在")
+	}
+	if user.Role == "admin" {
+		return apperr.Forbidden("管理员账号受保护，不能通过人员列表修改密码")
+	}
+	hash, _ := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err := s.repo.SetUserPassword(id, string(hash), time.Now()); err != nil {
 		return err
 	}

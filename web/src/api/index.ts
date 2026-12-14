@@ -144,7 +144,8 @@ export const adminApi = {
   createUser: (data: any) => http.post('/admin/users', data) as any,
   updateUser: (id: number | string, data: any) => http.put(`/admin/users/${id}`, data) as any,
   userStatus: (id: number | string, status: string) => http.patch(`/admin/users/${id}/status`, { status }) as any,
-  resetPassword: (id: number | string) => http.post(`/admin/users/${id}/reset-password`) as any,
+  resetPassword: (id: number | string, data?: { password: string; confirm: string }) =>
+    http.post(`/admin/users/${id}/reset-password`, data || {}) as any,
   teams: () => http.get('/admin/teams') as any,
   saveTeam: (data: any) => (data.id ? http.put(`/admin/teams/${data.id}`, data) : http.post('/admin/teams', data)) as any,
   deleteTeam: (id: number | string) => http.delete(`/admin/teams/${id}`) as any,

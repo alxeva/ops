@@ -28,6 +28,7 @@ export default {
     inactive: 'Desactivado',
     adminProtected: 'La cuenta de administrador está protegida',
     handoverButton: 'Traspaso',
+    changePassword: 'Cambiar contraseña',
     empty: 'Sin usuarios',
     foot: 'Tanto el n.º de empleado como el correo pueden usarse para iniciar sesión; la contraseña predeterminada es 123456. Los usuarios desactivados no pueden iniciar sesión, no se les asignan turnos ni pueden ser elegidos como cubridor. Ante bajas, traslados o permisos largos, use «Traspaso» para transferir de una vez las tareas en curso, incidentes, proyectos, planes de turnos y mejoras.'
   },
@@ -120,8 +121,21 @@ export default {
     editTitle: 'Editar usuario · {name}',
     emailLabel: 'Correo (para iniciar sesión)',
     password: 'Contraseña inicial',
-    hintEdit: 'La contraseña puede cambiarla el propio usuario en «Cambiar contraseña», en la esquina superior derecha, tras iniciar sesión.',
+    hintEdit: 'Para cambiar la contraseña, use «Cambiar contraseña» en la lista; el usuario también puede hacerlo desde el menú superior derecho.',
     hintNew: 'Los usuarios nuevos pueden iniciar sesión de inmediato (n.º de empleado o correo + contraseña inicial).'
+  },
+  passwordForm: {
+    title: 'Cambiar contraseña · {name}',
+    newPassword: 'Nueva contraseña',
+    confirmPassword: 'Confirmar nueva contraseña',
+    passwordPlaceholder: 'Mínimo 6 caracteres',
+    hint: 'El cambio surte efecto inmediatamente y queda registrado en la auditoría. Entregue la nueva contraseña por un canal seguro.',
+    required: 'Introduzca una nueva contraseña',
+    minLength: 'La contraseña debe tener al menos 6 caracteres',
+    mismatch: 'Las dos contraseñas no coinciden',
+    resetDefault: 'Restaurar predeterminada',
+    resetTitle: 'Restaurar contraseña predeterminada',
+    resetConfirm: '¿Restaurar la contraseña de {name} a la predeterminada 123456?'
   },
   // 班组弹窗
   teamForm: {
@@ -179,6 +193,8 @@ export default {
     userSaved: 'Información del usuario guardada',
     userDisabled: 'Cuenta desactivada',
     userEnabled: 'Cuenta activada',
+    passwordChanged: 'Contraseña modificada',
+    passwordResetDefault: 'Contraseña restaurada al valor predeterminado',
     teamNameRequired: 'El nombre del equipo es obligatorio',
     teamUpdated: 'Equipo actualizado',
     teamCreated: 'Equipo creado',

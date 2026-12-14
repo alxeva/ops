@@ -28,6 +28,7 @@ export default {
     inactive: '중지',
     adminProtected: '관리자 계정은 보호됩니다',
     handoverButton: '업무 인수인계',
+    changePassword: '비밀번호 변경',
     empty: '사용자가 없습니다',
     foot: '사번과 이메일 모두 로그인에 사용할 수 있으며 기본 비밀번호는 123456입니다. 중지된 사용자는 로그인할 수 없고, 스케줄에 배정되지 않으며, 대근자로 선택될 수도 없습니다. 퇴사·이동·장기 휴가 시 "업무 인수인계"를 사용하여 진행 중인 작업·장애·프로젝트·스케줄 계획·개선 항목을 한 번에 이전하세요.'
   },
@@ -120,8 +121,21 @@ export default {
     editTitle: '사용자 편집 · {name}',
     emailLabel: '이메일(로그인 가능)',
     password: '초기 비밀번호',
-    hintEdit: '비밀번호는 본인이 로그인 후 오른쪽 위 "비밀번호 변경"에서 직접 수정할 수 있습니다.',
+    hintEdit: '비밀번호는 목록의 "비밀번호 변경"으로 설정할 수 있으며, 본인도 오른쪽 위 메뉴에서 변경할 수 있습니다.',
     hintNew: '새 사용자는 즉시 로그인할 수 있습니다(사번 또는 이메일 + 초기 비밀번호).'
+  },
+  passwordForm: {
+    title: '비밀번호 변경 · {name}',
+    newPassword: '새 비밀번호',
+    confirmPassword: '새 비밀번호 확인',
+    passwordPlaceholder: '최소 6자',
+    hint: '변경 즉시 적용되며 감사 로그에 기록됩니다. 새 비밀번호는 안전한 방식으로 본인에게 전달하세요.',
+    required: '새 비밀번호를 입력하세요',
+    minLength: '비밀번호는 최소 6자 이상이어야 합니다',
+    mismatch: '입력한 두 비밀번호가 일치하지 않습니다',
+    resetDefault: '기본 비밀번호로 복원',
+    resetTitle: '기본 비밀번호로 복원',
+    resetConfirm: '{name}의 비밀번호를 기본값 123456으로 복원하시겠습니까?'
   },
   // 班组弹窗
   teamForm: {
@@ -179,6 +193,8 @@ export default {
     userSaved: '사용자 정보가 저장되었습니다',
     userDisabled: '계정이 중지되었습니다',
     userEnabled: '계정이 활성화되었습니다',
+    passwordChanged: '비밀번호가 변경되었습니다',
+    passwordResetDefault: '비밀번호가 기본값으로 복원되었습니다',
     teamNameRequired: '팀 이름은 필수입니다',
     teamUpdated: '팀이 수정되었습니다',
     teamCreated: '팀이 생성되었습니다',
