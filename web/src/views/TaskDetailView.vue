@@ -4,7 +4,7 @@
 
     <template v-else>
       <div class="row mb">
-        <a class="btn-link" @click="$router.push('/tasks')">{{ $t('tasks.backToList') }}</a>
+        <a class="btn-link" @click="backToList">{{ $t('tasks.backToList') }}</a>
       </div>
 
       <div class="card">
@@ -449,6 +449,14 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const taskId = route.params.id as string
+const listReturnPath = computed(() => {
+  const target = route.query.return_to
+  if (typeof target !== 'string' || (target !== '/tasks' && !target.startsWith('/tasks?'))) {
+    return '/tasks'
+  }
+  return target
+})
+const backToList = () => router.push(listReturnPath.value)
 const auth = useAuthStore()
 const meta = useMetaStore()
 

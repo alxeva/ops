@@ -65,7 +65,7 @@
             <el-table-column :label="$t('tasks.colTask')" min-width="220">
               <template #default="{ row }">
                 <div>
-                  <a class="btn-link" @click="$router.push(`/tasks/${row.id}`)">{{ row.title }}</a>
+                  <a class="btn-link" @click="openDetail(row)">{{ row.title }}</a>
                 </div>
                 <div v-if="taskExtra(row)" class="muted xs">{{ taskExtra(row) }}</div>
               </template>
@@ -170,7 +170,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
@@ -191,15 +191,13 @@ const size = 10
 const loading = ref(false)
 const saving = ref(false)
 const counts = reactive({ all: 0, todo: 0, doing: 0, done: 0, cancelled: 0 })
-const filters = reactive({ status: '', project_id: '', dateRange: 'all', dateFrom: '', dateTo: '', mine: false })
+const filters = reactive({ status: '', project_id: '', dateRange: '3d', dateFrom: '', dateTo: '', mine: false })
 const customRange = ref<[string, string] | null>(null)
 
 const DATE_PRESETS = computed(() => [
-  { value: 'all', label: t('tasks.dateAll') },
   { value: 'today', label: t('common.today') },
-  { value: 'tomorrow', label: t('common.tomorrow') },
-  { value: '7d', label: t('tasks.dateNext7') },
-  { value: '30d', label: t('tasks.dateNext30') },
+  { value: '3d', label: t('tasks.dateWithin3') },
+  { value: '7d', label: t('tasks.dateWithin7') },
   { value: 'custom', label: t('tasks.dateCustom') }
 ])
 
@@ -252,6 +250,7 @@ function taskExtra(row: any) {
 
 async function load() {
   loading.value = true
+  syncRoute()
   try {
     const res = await taskApi.list({
       date_from: filters.dateFrom,
@@ -275,65 +274,133 @@ function search() {
   load()
 }
 
-function onDatePresetChange(value: string) {
-  if (value === 'custom') {
-    customRange.value = filters.dateFrom && filters.dateTo ? [filters.dateFrom, filters.dateTo] : null
-    return
-  }
-  const now = today()
-  filters.dateFrom = ''
-  filters.dateTo = ''
-  if (value === 'today') {
-    filters.dateFrom = now
-    filters.dateTo = now
-  } else if (value === 'tomorrow') {
-    const tomorrow = addDays(now, 1)
-    filters.dateFrom = tomorrow
-    filters.dateTo = tomorrow
-  } else if (value === '7d' || value === '30d') {
-    const days = value === '7d' ? 6 : 29
-    filters.dateFrom = now
-    filters.dateTo = addDays(now, days)
-  }
-  customRange.value = null
-  search()
-}
-
 function onCustomRangeChange(value: [string, string] | null) {
   if (!value?.[0] || !value?.[1]) {
-    filters.dateRange = 'all'
-    filters.dateFrom = ''
-    filters.dateTo = ''
-    customRange.value = null
-    search()
+    applyDatePreset('3d')
     return
   }
+  const matched = DATE_VALUES.find((preset) => preset !== 'custom' && matchesPreset(preset, value[0], value[1]))
+  filters.dateRange = matched || 'custom'
   filters.dateFrom = value[0]
   filters.dateTo = value[1]
   search()
 }
 
-function initDateFilter() {
-  // 兼容仪表盘等入口的单日跳转：?date=YYYY-MM-DD；同时支持 from/to。
-  const date = String(route.query.date || '')
-  const from = String(route.query.date_from || route.query.from || '')
-  const to = String(route.query.date_to || route.query.to || '')
+function queryValue(value: unknown) {
+  return typeof value === 'string' ? value : ''
+}
+
+const DATE_VALUES = ['today', '3d', '7d', 'custom']
+
+function presetRange(value: string) {
+  const now = today()
+  if (value === 'today') return { from: now, to: now }
+  if (value === '3d') return { from: addDays(now, -1), to: addDays(now, 1) }
+  if (value === '7d') return { from: addDays(now, -3), to: addDays(now, 3) }
+  return { from: '', to: '' }
+}
+
+function matchesPreset(value: string, from: string, to: string) {
+  const range = presetRange(value)
+  return range.from === from && range.to === to
+}
+
+const LIST_STATE_KEY = 'ops:tasks:list-query'
+const FILTER_KEYS = ['status', 'project_id', 'mine', 'page', 'date', 'date_from', 'from', 'date_to', 'to', 'dateRange', 'range']
+
+function storedQuery(): Record<string, unknown> {
+  try {
+    const raw = sessionStorage.getItem(LIST_STATE_KEY)
+    const parsed = raw ? JSON.parse(raw) : null
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+function initFromRoute() {
+  // 从详情返回时 URL 自带完整条件；从左侧菜单进入 /tasks 时恢复本会话最近一次筛选。
+  const hasExplicitQuery = FILTER_KEYS.some((key) => route.query[key] !== undefined)
+  const q: Record<string, unknown> = hasExplicitQuery ? route.query : storedQuery()
+  const status = queryValue(q.status)
+  filters.status = Object.keys(TASK_STATUS).includes(status) ? status : ''
+  filters.project_id = queryValue(q.project_id)
+  filters.mine = queryValue(q.mine) === 'true'
+  const requestedPage = Number(queryValue(q.page))
+  page.value = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+
+  const date = queryValue(q.date)
+  const from = queryValue(q.date_from) || queryValue(q.from)
+  const to = queryValue(q.date_to) || queryValue(q.to)
+  const preset = queryValue(q.dateRange) || queryValue(q.range)
   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     filters.dateRange = 'custom'
     filters.dateFrom = date
     filters.dateTo = date
     customRange.value = [date, date]
   } else if (/^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to)) {
-    filters.dateRange = 'custom'
+    const matched = DATE_VALUES.find((value) => value !== 'custom' && matchesPreset(value, from, to))
+    filters.dateRange = matched || 'custom'
     filters.dateFrom = from
     filters.dateTo = to
     customRange.value = [from, to]
+  } else if (DATE_VALUES.includes(preset) && preset !== 'custom') {
+    applyDatePreset(preset, false)
+  } else {
+    applyDatePreset('3d', false)
   }
+}
+
+function syncRoute() {
+  const query: Record<string, string> = {}
+  if (filters.status) query.status = filters.status
+  if (filters.project_id) query.project_id = filters.project_id
+  if (filters.mine) query.mine = 'true'
+  if (page.value > 1) query.page = String(page.value)
+  if (filters.dateFrom && filters.dateTo) {
+    query.date_from = filters.dateFrom
+    query.date_to = filters.dateTo
+    if (filters.dateRange !== 'custom') query.dateRange = filters.dateRange
+  }
+  const target = router.resolve({ path: '/tasks', query }).fullPath
+  syncedFullPath = target
+  try {
+    sessionStorage.setItem(LIST_STATE_KEY, JSON.stringify(query))
+  } catch {
+    // 浏览器禁用会话存储时仍可通过 URL 保留条件
+  }
+  router.replace({ path: '/tasks', query })
+}
+
+let syncedFullPath = ''
+
+function applyDatePreset(value: string, reload = true) {
+  const range = presetRange(value)
+  filters.dateFrom = range.from
+  filters.dateTo = range.to
+  filters.dateRange = value
+  customRange.value = null
+  if (reload) search()
+}
+
+function onDatePresetChange(value: string) {
+  if (value === 'custom') {
+    customRange.value = filters.dateFrom && filters.dateTo ? [filters.dateFrom, filters.dateTo] : null
+    return
+  }
+  applyDatePreset(value)
 }
 
 function onOwnerChange(v: any) {
   filters.mine = v === 'me'
   search()
+}
+
+function openDetail(row: any) {
+  router.push({
+    path: `/tasks/${row.id}`,
+    query: { return_to: syncedFullPath || route.fullPath }
+  })
 }
 
 function turn(delta: number) {
@@ -406,7 +473,10 @@ async function submitPlanTask() {
     })
     ElMessage.success(t('tasks.msgPlanCreated'))
     planVisible.value = false
-    router.push(`/tasks/${res.id}`)
+    router.push({
+      path: `/tasks/${res.id}`,
+      query: { return_to: syncedFullPath || route.fullPath }
+    })
   } catch {
     // 接口错误已由请求层提示
   } finally {
@@ -415,7 +485,16 @@ async function submitPlanTask() {
 }
 
 onMounted(() => {
-  initDateFilter()
+  initFromRoute()
   load()
 })
+
+watch(
+  () => route.fullPath,
+  (fullPath) => {
+    if ((fullPath !== '/tasks' && !fullPath.startsWith('/tasks?')) || fullPath === syncedFullPath) return
+    initFromRoute()
+    load()
+  }
+)
 </script>
