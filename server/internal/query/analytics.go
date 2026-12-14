@@ -274,18 +274,20 @@ func attributionOps(extra string) bool {
 
 // DashLeaves 用一条 UNION 同时取待批 top3 与最近 4 条，待批总数由窗口函数带回。
 func (q *Queries) DashLeaves(p principal.Principal) ([]dto.LeaveRow, []dto.LeaveRow, int64) {
+	today := dateutil.Today()
 	sel := "SELECT " + LeaveJoinSelect +
 		", %d AS bucket, COUNT(*) OVER() AS bucket_total FROM leave_requests " +
 		strings.Join(LeaveJoinTables, " ")
 	pendingSQL := "(" + fmt.Sprintf(sel, 1) +
-		" WHERE leave_requests.status = ? ORDER BY leave_requests.id DESC LIMIT 3)"
+		" WHERE leave_requests.status = ? AND leave_requests.end_date >= ? ORDER BY leave_requests.id DESC LIMIT 3)"
 	var c conds
 	if !p.IsManager() {
 		c.add(`(leave_requests.user_id = ? OR leave_requests.id IN
 			(SELECT leave_id FROM leave_backups WHERE backup_user_id = ?))`, p.UserID, p.UserID)
 	}
-	// 待审批的请假已在待办表中展示，最近请假只取已处理的记录，避免重复。
+	// 待审批的请假已在待办表中展示，最近请假只取未过期且已处理的记录，避免重复和历史过期信息占位。
 	c.add("leave_requests.status <> ?", "pending")
+	c.add("leave_requests.end_date >= ?", today)
 	recentSQL := "(" + fmt.Sprintf(sel, 2) + c.where() + " ORDER BY leave_requests.id DESC LIMIT 4)"
 
 	var items []struct {
@@ -293,7 +295,7 @@ func (q *Queries) DashLeaves(p principal.Principal) ([]dto.LeaveRow, []dto.Leave
 		Bucket      int   `db:"bucket"`
 		BucketTotal int64 `db:"bucket_total"`
 	}
-	args := append([]interface{}{"pending"}, c.values()...)
+	args := append([]interface{}{"pending", today}, c.values()...)
 	_ = q.selectx(&items, pendingSQL+" UNION ALL "+recentSQL, args...)
 
 	pending := make([]LeaveJoined, 0, len(items))
