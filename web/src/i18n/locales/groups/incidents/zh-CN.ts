@@ -64,9 +64,7 @@ export default {
   backToList: '← 返回故障列表',
   sourceTask: '巡检任务：{title}（{date}）',
   standalone: '独立登记',
-  fillOnClose: '关闭时填写',
   opsResponsible: '运维责任',
-  notOpsResponsible: '非运维责任',
   opsResponsibleSuffix: '（运维责任）',
   noResponse: '未响应',
   systemActor: '系统',
@@ -95,10 +93,13 @@ export default {
     scope: '影响范围',
     source: '来源',
     linkedImprovements: '关联改进项',
-    category: '故障归类',
-    categoryHint: '同类故障用于统计发生次数与频率',
-    attribution: '归因结论',
     desc: '现象描述'
+  },
+  similar: {
+    title: '同类故障历史',
+    hint: '同一项目 + 同一归类，按登记时间倒序；不含当前故障单。',
+    viewAll: '查看全部同类 →',
+    recentFooter: '仅显示最近 {shown} 条，共 {total} 条；可点击右上角查看全部。'
   },
   duration: {
     minutes: '{v} 分钟',

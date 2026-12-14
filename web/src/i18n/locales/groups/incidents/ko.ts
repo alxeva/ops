@@ -64,9 +64,7 @@ export default {
   backToList: '← 장애 목록으로 돌아가기',
   sourceTask: '점검 작업: {title}({date})',
   standalone: '독립 등록',
-  fillOnClose: '종결 시 작성',
   opsResponsible: '운영 책임',
-  notOpsResponsible: '운영 책임 아님',
   opsResponsibleSuffix: '(운영 책임)',
   noResponse: '미응답',
   systemActor: '시스템',
@@ -95,10 +93,13 @@ export default {
     scope: '영향 범위',
     source: '출처',
     linkedImprovements: '연결된 개선 항목',
-    category: '장애 분류',
-    categoryHint: '같은 분류의 장애는 발생 횟수와 빈도 통계에 사용됩니다',
-    attribution: '근본 원인 결론',
     desc: '현상 설명'
+  },
+  similar: {
+    title: '동일 유형 장애 이력',
+    hint: '같은 프로젝트 + 같은 분류, 등록 시간 내림차순이며 현재 장애는 제외합니다.',
+    viewAll: '동일 유형 전체 보기 →',
+    recentFooter: '전체 {total}건 중 최근 {shown}건만 표시합니다. 오른쪽 위 링크에서 전체를 확인하세요.'
   },
   duration: {
     minutes: '{v}분',

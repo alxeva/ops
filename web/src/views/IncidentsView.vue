@@ -5,6 +5,8 @@
         {{ $t('incidents.statsHint', { total: stats.total, unclosed: stats.unclosed, p1: stats.p1, closed: stats.closed }) }}
       </span>
       <span v-if="filters.project_id" class="badge purple">{{ $t('incidents.projectPrefix') }}<span :class="{ nil: (meta.project(filters.project_id)?.name || '—') === '—' }">{{ meta.project(filters.project_id)?.name || '—' }}</span></span>
+      <span v-else-if="filters.no_project" class="badge purple">{{ $t('incidents.noProject') }}</span>
+      <span v-if="filters.no_category" class="badge gray">{{ $t('incidents.uncategorized') }}</span>
       <div class="spacer"></div>
       <button class="btn primary" @click="openCreate">{{ $t('incidents.register') }}</button>
     </div>
@@ -20,7 +22,7 @@
           <el-select v-model="filters.level" :placeholder="$t('incidents.filter.allLevels')" clearable style="width: 110px" @change="search">
             <el-option v-for="l in LEVELS" :key="l" :label="l" :value="l" />
           </el-select>
-          <el-select v-model="filters.category" :placeholder="$t('incidents.filter.allCategories')" clearable style="width: 140px" @change="search">
+          <el-select v-model="filters.category" :placeholder="$t('incidents.filter.allCategories')" clearable style="width: 140px" @change="onCategoryChange">
             <el-option v-for="d in meta.dictItems('incident_category')" :key="d.code" :label="d.name" :value="d.code" />
           </el-select>
           <el-select
@@ -29,7 +31,7 @@
             clearable
             filterable
             style="width: 170px"
-            @change="search"
+            @change="onProjectChange"
           >
             <el-option v-for="p in meta.projects" :key="p.id" :label="p.name" :value="p.id" />
           </el-select>
@@ -183,7 +185,9 @@ const filters = reactive({
   status: 'all',
   level: '',
   category: '',
-  project_id: ''
+  no_category: false,
+  project_id: '',
+  no_project: false
 })
 
 const createForm = reactive<any>({
@@ -219,7 +223,9 @@ function buildParams() {
   return {
     level: filters.level,
     category: filters.category,
-    project_id: filters.project_id
+    no_category: filters.no_category || undefined,
+    project_id: filters.project_id,
+    no_project: filters.no_project || undefined
   }
 }
 
@@ -231,8 +237,10 @@ function initFromRoute() {
   const status = queryValue(route.query.status)
   filters.status = ['all', 'unclosed', 'closed'].includes(status) ? status : 'all'
   filters.level = queryValue(route.query.level)
-  filters.category = queryValue(route.query.category)
-  filters.project_id = queryValue(route.query.project_id)
+  filters.no_category = queryValue(route.query.no_category) === 'true'
+  filters.category = filters.no_category ? '' : queryValue(route.query.category)
+  filters.no_project = queryValue(route.query.no_project) === 'true'
+  filters.project_id = filters.no_project ? '' : queryValue(route.query.project_id)
   const requestedPage = Number(queryValue(route.query.page))
   page.value = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
 }
@@ -242,7 +250,9 @@ function syncRoute() {
   if (filters.status !== 'all') query.status = filters.status
   if (filters.level) query.level = filters.level
   if (filters.category) query.category = filters.category
+  if (filters.no_category) query.no_category = 'true'
   if (filters.project_id) query.project_id = filters.project_id
+  if (filters.no_project) query.no_project = 'true'
   if (page.value > 1) query.page = String(page.value)
   const target = router.resolve({ path: '/incidents', query }).fullPath
   syncedFullPath = target
@@ -270,6 +280,16 @@ async function load() {
 function search() {
   page.value = 1
   load()
+}
+
+function onCategoryChange() {
+  filters.no_category = false
+  search()
+}
+
+function onProjectChange() {
+  filters.no_project = false
+  search()
 }
 
 function turn(delta: number) {

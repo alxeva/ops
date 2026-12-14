@@ -95,29 +95,57 @@
               <span v-else class="muted">—</span>
             </div>
           </div>
-          <div class="fact-item">
-            <div class="k">{{ $t('incidents.info.category') }}</div>
-            <div class="v">
-              <span class="badge gray">{{ categoryLabel }}</span>
-              <span class="fact-hint">{{ $t('incidents.info.categoryHint') }}</span>
-            </div>
-          </div>
-          <div class="fact-item fact-attribution">
-            <div class="k">{{ $t('incidents.info.attribution') }}</div>
-            <div class="v">
-              <template v-if="incident.attribution">
-                <span>{{ attributionLabel }}</span>
-                <span v-if="incident.ops_responsible" class="badge red">{{ $t('incidents.opsResponsible') }}</span>
-                <span v-else class="badge gray">{{ $t('incidents.notOpsResponsible') }}</span>
-              </template>
-              <span v-else class="muted">{{ $t('incidents.fillOnClose') }}</span>
-            </div>
-          </div>
         </div>
         <div class="description-block">
           <div class="description-label">{{ $t('incidents.info.desc') }}</div>
           <div class="description-content" :class="{ nil: !incident.description }">{{ incident.description || '—' }}</div>
         </div>
+      </div>
+    </div>
+
+    <div v-if="similarIncidents.length" class="card mt">
+      <div class="card-head">
+        <div>
+          <div class="card-title">{{ $t('incidents.similar.title') }} <span class="muted xs">{{ $t('incidents.timeline.count', { count: similarTotal }) }}</span></div>
+          <div class="muted xs similar-hint">{{ $t('incidents.similar.hint') }}</div>
+        </div>
+        <a class="btn-link" @click="openAllSimilar">{{ $t('incidents.similar.viewAll') }}</a>
+      </div>
+      <div class="card-body tight">
+        <el-table
+          :data="similarIncidents"
+          size="small"
+          class="clickable-table"
+          @row-click="openSimilar"
+        >
+          <el-table-column :label="$t('incidents.col.incident')" min-width="280">
+            <template #default="{ row }">
+              <a class="btn-link similar-title" @click.stop="openSimilar(row)">{{ row.title }}</a>
+              <div class="mono muted xs">{{ row.incident_no }}</div>
+            </template>
+          </el-table-column>
+          <el-table-column :label="$t('incidents.col.level')" width="76">
+            <template #default="{ row }"><span class="badge" :class="levelCls(row.level)">{{ row.level }}</span></template>
+          </el-table-column>
+          <el-table-column :label="$t('incidents.col.status')" width="92">
+            <template #default="{ row }"><span class="badge" :class="incidentCls(row.status)">{{ incidentLabel(row.status) }}</span></template>
+          </el-table-column>
+          <el-table-column :label="$t('incidents.col.owner')" min-width="110">
+            <template #default="{ row }"><span :class="{ nil: similarOwner(row) === '—' }">{{ similarOwner(row) }}</span></template>
+          </el-table-column>
+          <el-table-column :label="$t('incidents.meta.attribution')" min-width="170">
+            <template #default="{ row }">
+              <span>{{ similarAttribution(row) }}</span>
+              <span v-if="row.ops_responsible" class="badge red">{{ $t('incidents.opsResponsible') }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column :label="$t('incidents.col.createdAt')" width="145">
+            <template #default="{ row }"><span class="muted xs">{{ fmtTime(row.created_at) }}</span></template>
+          </el-table-column>
+        </el-table>
+      </div>
+      <div v-if="similarTotal > similarIncidents.length" class="card-foot muted xs">
+        {{ $t('incidents.similar.recentFooter', { shown: similarIncidents.length, total: similarTotal }) }}
       </div>
     </div>
 
@@ -376,7 +404,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -389,7 +417,7 @@ import DOMPurify from 'dompurify'
 
 const route = useRoute()
 const router = useRouter()
-const incidentId = route.params.id as string
+const incidentId = computed(() => route.params.id as string)
 const listReturnPath = computed(() => {
   const target = route.query.return_to
   if (typeof target !== 'string' || (target !== '/incidents' && !target.startsWith('/incidents?'))) {
@@ -422,6 +450,8 @@ const kbContentHtml = computed(() => DOMPurify.sanitize(kbMd.render(kbArticle.va
 
 const incident = computed(() => detail.value?.incident || {})
 const timeline = computed(() => detail.value?.timeline || [])
+const similarIncidents = computed(() => detail.value?.similar_incidents || [])
+const similarTotal = computed(() => Number(detail.value?.similar_total || 0))
 const handovers = computed(() => timeline.value.filter((t: any) => t.event_type === 'handover'))
 const isClosed = computed(() => incident.value.status === 'closed')
 const isOwner = computed(() => {
@@ -453,6 +483,30 @@ const categoryLabel = computed(
 const attributionLabel = computed(
   () => incident.value.attribution_name || meta.dictLabel('attribution', incident.value.attribution) || t('incidents.unattributed')
 )
+
+function similarOwner(row: any) {
+  const names = (row.owners || []).map((u: any) => u.name).filter(Boolean)
+  if (!names.length && row.owner?.name) names.push(row.owner.name)
+  return names.length ? names.join(t('incidents.separator')) : '—'
+}
+
+function similarAttribution(row: any) {
+  return row.attribution_name || meta.dictLabel('attribution', row.attribution) || t('incidents.unattributed')
+}
+
+function openSimilar(row: any) {
+  if (!row?.id) return
+  router.push({ path: `/incidents/${row.id}`, query: { return_to: listReturnPath.value } })
+}
+
+function openAllSimilar() {
+  const query: Record<string, string> = { status: 'all' }
+  if (incident.value.category) query.category = incident.value.category
+  else query.no_category = 'true'
+  if (incident.value.project_id) query.project_id = String(incident.value.project_id)
+  else query.no_project = 'true'
+  router.push({ path: '/incidents', query })
+}
 
 const attributionOptions = computed(() =>
   meta.dictItems('attribution').map((d) => {
@@ -544,7 +598,7 @@ async function load() {
   await meta.load()
   loading.value = true
   try {
-    const res = await incidentApi.detail(incidentId)
+    const res = await incidentApi.detail(incidentId.value)
     detail.value = res
     const inc = res?.incident || {}
     sourceTask.value = null
@@ -557,12 +611,12 @@ async function load() {
       }
     }
     try {
-      const imps = await improvementApi.list({ all: true, source_incident_id: incidentId, with_stats: false })
+      const imps = await improvementApi.list({ all: true, source_incident_id: incidentId.value, with_stats: false })
       improvements.value = imps?.list || []
     } catch {
       improvements.value = []
     }
-    recommendations.value = (await knowledgeApi.recommend({ incident_id: incidentId })) || []
+    recommendations.value = (await knowledgeApi.recommend({ incident_id: incidentId.value })) || []
   } finally {
     loading.value = false
   }
@@ -581,7 +635,7 @@ async function submitNote() {
   }
   saving.value = true
   try {
-    await incidentApi.note(incidentId, { content: noteForm.content, status: noteForm.status })
+    await incidentApi.note(incidentId.value, { content: noteForm.content, status: noteForm.status })
     ElMessage.success(t('incidents.note.msgRecorded'))
     noteVisible.value = false
     await load()
@@ -619,7 +673,7 @@ async function submitClose() {
   }
   saving.value = true
   try {
-    await incidentApi.close(incidentId, { ...closeForm })
+    await incidentApi.close(incidentId.value, { ...closeForm })
     ElMessage.success(t('incidents.close.msgClosed'))
     closeVisible.value = false
     await load()
@@ -633,7 +687,7 @@ async function reopen() {
     inputPlaceholder: t('incidents.reopen.placeholder'),
     inputValidator: (v) => Boolean(v && v.trim()) || t('incidents.reopen.validator')
   })
-  await incidentApi.reopen(incidentId, value)
+  await incidentApi.reopen(incidentId.value, value)
   ElMessage.success(t('incidents.reopen.msgReopened'))
   await load()
 }
@@ -655,7 +709,7 @@ async function submitAttribution() {
   }
   saving.value = true
   try {
-    await incidentApi.attribution(incidentId, { ...attributionForm })
+    await incidentApi.attribution(incidentId.value, { ...attributionForm })
     ElMessage.success(t('incidents.attribution.msgUpdated'))
     attributionVisible.value = false
     await load()
@@ -681,7 +735,7 @@ async function submitHandover() {
   }
   saving.value = true
   try {
-    await incidentApi.handover(incidentId, { ...handoverForm })
+    await incidentApi.handover(incidentId.value, { ...handoverForm })
     ElMessage.success(t('incidents.handoverDlg.msgReassigned'))
     handoverVisible.value = false
     await load()
@@ -724,7 +778,7 @@ async function submitImprovement() {
   }
   saving.value = true
   try {
-    const res = await incidentApi.improvement(incidentId, { ...improvementForm })
+    const res = await incidentApi.improvement(incidentId.value, { ...improvementForm })
     ElMessage.success(t('incidents.improvement.msgCreated'))
     improvementVisible.value = false
     router.push(`/improvements/${res.id}`)
@@ -767,6 +821,9 @@ function openKbDetail() {
 }
 
 onMounted(load)
+watch(incidentId, (value, oldValue) => {
+  if (value && value !== oldValue) load()
+})
 </script>
 
 <style scoped>
@@ -858,15 +915,14 @@ onMounted(load)
 .fact-item .v > span {
   overflow-wrap: anywhere;
 }
-.fact-hint {
-  display: block;
-  margin-top: 5px;
-  color: #94a3b8;
-  font-size: 11.5px;
-  line-height: 1.55;
+.similar-hint {
+  margin-top: 3px;
 }
-.fact-attribution {
-  grid-column: span 2;
+.similar-title {
+  font-weight: 600;
+}
+:deep(.clickable-table tbody tr) {
+  cursor: pointer;
 }
 .description-block {
   margin-top: 14px;

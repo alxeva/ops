@@ -64,9 +64,7 @@ export default {
   backToList: '← インシデント一覧に戻る',
   sourceTask: '点検タスク：{title}（{date}）',
   standalone: '個別登録',
-  fillOnClose: 'クローズ時に入力',
   opsResponsible: '運用責任',
-  notOpsResponsible: '運用責任外',
   opsResponsibleSuffix: '（運用責任）',
   noResponse: '未応答',
   systemActor: 'システム',
@@ -95,10 +93,13 @@ export default {
     scope: '影響範囲',
     source: 'ソース',
     linkedImprovements: '関連改善項目',
-    category: 'インシデント分類',
-    categoryHint: '同じ分類のインシデントは発生回数と頻度の集計に使用されます',
-    attribution: '根本原因の結論',
     desc: '現象の説明'
+  },
+  similar: {
+    title: '同種インシデント履歴',
+    hint: '同じプロジェクト + 同じ分類、登録日時の新しい順。現在のインシデントは除きます。',
+    viewAll: 'すべての同種インシデント →',
+    recentFooter: '全 {total} 件中、最新 {shown} 件を表示。右上のリンクからすべて確認できます。'
   },
   duration: {
     minutes: '{v} 分',

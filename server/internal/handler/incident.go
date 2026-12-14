@@ -13,7 +13,9 @@ func (h *Handler) ListIncidents(c *gin.Context) {
 		Status:       c.Query("status"),
 		Level:        c.Query("level"),
 		ProjectID:    queryID(c, "project_id"),
+		NoProject:    boolQuery(c, "no_project"),
 		Category:     c.Query("category"),
+		NoCategory:   boolQuery(c, "no_category"),
 		SourceTaskID: queryID(c, "source_task_id"),
 		Keyword:      c.Query("keyword"),
 		Mine:         boolQuery(c, "mine"),
@@ -34,7 +36,7 @@ func (h *Handler) ListIncidents(c *gin.Context) {
 	}
 	res := paged(list, total, page, size)
 	if c.Query("with_stats") != "false" {
-		res["stats"] = h.Q.IncidentStats(u, q.ProjectID)
+		res["stats"] = h.Q.IncidentStats(u, q.ProjectID, q.NoProject)
 	}
 	response.OK(c, res)
 }

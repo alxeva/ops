@@ -24,10 +24,14 @@ func (q *Queries) ListIncidents(p principal.Principal, in dto.IncidentQuery) ([]
 	if in.Level != "" {
 		c.add("incidents.level = ?", in.Level)
 	}
-	if in.ProjectID > 0 {
+	if in.NoProject {
+		c.add("incidents.project_id IS NULL")
+	} else if in.ProjectID > 0 {
 		c.add("incidents.project_id = ?", in.ProjectID)
 	}
-	if in.Category != "" {
+	if in.NoCategory {
+		c.add("COALESCE(incidents.category, '') = ''")
+	} else if in.Category != "" {
 		c.add("incidents.category = ?", in.Category)
 	}
 	if in.SourceTaskID > 0 {
@@ -87,11 +91,13 @@ func (q *Queries) ListIncidents(p principal.Principal, in dto.IncidentQuery) ([]
 }
 
 // IncidentStats 故障角标：所有登录用户均统计全部可见故障，受项目筛选影响。
-func (q *Queries) IncidentStats(p principal.Principal, projectID uint64) dto.IncidentStats {
+func (q *Queries) IncidentStats(p principal.Principal, projectID uint64, noProject bool) dto.IncidentStats {
 	var st dto.IncidentStats
 	where := " WHERE 1=1"
 	var args []interface{}
-	if projectID > 0 {
+	if noProject {
+		where += " AND project_id IS NULL"
+	} else if projectID > 0 {
 		where += " AND project_id = ?"
 		args = append(args, projectID)
 	}
@@ -103,7 +109,7 @@ func (q *Queries) IncidentStats(p principal.Principal, projectID uint64) dto.Inc
 	return st
 }
 
-// GetIncident 读取故障详情整页：一条 JOIN 取回主记录，再取时间线（共 2 条 SQL）。
+// GetIncident 读取故障详情整页：主记录、时间线与同类历史记录。
 func (q *Queries) GetIncident(id uint64) (*dto.IncidentDetail, error) {
 	var rows []IncidentJoined
 	if err := q.selectx(&rows, "SELECT "+IncidentJoinSelect+
@@ -116,10 +122,43 @@ func (q *Queries) GetIncident(id uint64) (*dto.IncidentDetail, error) {
 	for _, t := range timeline {
 		tl = append(tl, dto.IncidentTimelineRow{IncidentTimeline: t})
 	}
-	detail := &dto.IncidentDetail{Incident: MapIncidentJoined(rows)[0], Timeline: tl}
-	ownersRows := []dto.IncidentRow{detail.Incident}
+	detail := &dto.IncidentDetail{Incident: MapIncidentJoined(rows)[0], Timeline: tl,
+		SimilarIncidents: []dto.IncidentRow{}}
+
+	// 同类口径与重复故障识别一致：同一项目 + 同一归类；未关联项目或归类时只匹配同样为空的记录。
+	projectID := detail.Incident.ProjectID
+	similarWhere := "incidents.id <> ?"
+	similarArgs := []interface{}{id}
+	if detail.Incident.Category != "" {
+		similarWhere += " AND incidents.category = ?"
+		similarArgs = append(similarArgs, detail.Incident.Category)
+	} else {
+		similarWhere += " AND COALESCE(incidents.category, '') = ''"
+	}
+	if projectID > 0 {
+		similarWhere += " AND incidents.project_id = ?"
+		similarArgs = append(similarArgs, projectID)
+	} else {
+		similarWhere += " AND incidents.project_id IS NULL"
+	}
+	var similarRows []struct {
+		IncidentJoined
+		TotalCount int64 `db:"total_count"`
+	}
+	_ = q.selectx(&similarRows, "SELECT "+IncidentJoinSelect+", COUNT(*) OVER() AS total_count FROM incidents "+
+		strings.Join(IncidentJoinTables, " ")+" WHERE "+similarWhere+
+		" ORDER BY incidents.created_at DESC, incidents.id DESC LIMIT 8", similarArgs...)
+	joinedSimilar := make([]IncidentJoined, 0, len(similarRows))
+	for _, r := range similarRows {
+		joinedSimilar = append(joinedSimilar, r.IncidentJoined)
+		detail.SimilarTotal = r.TotalCount
+	}
+	detail.SimilarIncidents = MapIncidentJoined(joinedSimilar)
+
+	ownersRows := append([]dto.IncidentRow{detail.Incident}, detail.SimilarIncidents...)
 	q.attachOwners(ownersRows)
 	detail.Incident = ownersRows[0]
+	detail.SimilarIncidents = ownersRows[1:]
 	return detail, nil
 }
 

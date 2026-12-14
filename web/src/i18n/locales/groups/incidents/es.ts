@@ -64,9 +64,7 @@ export default {
   backToList: '← Volver a la lista de incidentes',
   sourceTask: 'Tarea de inspección: {title} ({date})',
   standalone: 'Registro independiente',
-  fillOnClose: 'Se completa al cerrar',
   opsResponsible: 'Responsable de Operaciones',
-  notOpsResponsible: 'No Responsable de Operaciones',
   opsResponsibleSuffix: ' (Responsable de Operaciones)',
   noResponse: 'Sin respuesta',
   systemActor: 'Sistema',
@@ -95,10 +93,13 @@ export default {
     scope: 'Alcance del Impacto',
     source: 'Origen',
     linkedImprovements: 'Mejoras Vinculadas',
-    category: 'Categoría del Incidente',
-    categoryHint: 'Los incidentes de la misma categoría se usan para contar ocurrencias y frecuencia',
-    attribution: 'Conclusión de Causa Raíz',
     desc: 'Descripción del Síntoma'
+  },
+  similar: {
+    title: 'Historial de incidentes similares',
+    hint: 'Mismo proyecto y categoría, por fecha de registro descendente; excluye el incidente actual.',
+    viewAll: 'Ver todos los similares →',
+    recentFooter: 'Se muestran los {shown} más recientes de {total}. Use el enlace superior para ver todos.'
   },
   duration: {
     minutes: '{v} min',

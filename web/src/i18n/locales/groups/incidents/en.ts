@@ -64,9 +64,7 @@ export default {
   backToList: '← Back to incident list',
   sourceTask: 'Inspection task: {title} ({date})',
   standalone: 'Registered standalone',
-  fillOnClose: 'To be filled on close',
   opsResponsible: 'Ops Responsible',
-  notOpsResponsible: 'Not Ops Responsible',
   opsResponsibleSuffix: ' (Ops Responsible)',
   noResponse: 'Not responded',
   systemActor: 'System',
@@ -95,10 +93,13 @@ export default {
     scope: 'Impact Scope',
     source: 'Source',
     linkedImprovements: 'Linked Improvements',
-    category: 'Incident Category',
-    categoryHint: 'Incidents of the same category are used to count occurrence times and frequency',
-    attribution: 'Root Cause Conclusion',
     desc: 'Symptom Description'
+  },
+  similar: {
+    title: 'Similar Incident History',
+    hint: 'Same project and category, newest first; excludes the current incident.',
+    viewAll: 'View all similar →',
+    recentFooter: 'Showing the latest {shown} of {total}. Use the link above to view all.'
   },
   duration: {
     minutes: '{v} min',
