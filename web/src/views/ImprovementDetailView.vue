@@ -25,30 +25,52 @@
             </div>
           </div>
 
-          <div class="info-grid">
-            <div><div class="k">{{ $t('improvements.fieldTitle') }}</div><div class="v small"><span :class="{ nil: (imp.description || imp.title || '—') === '—' }">{{ imp.description || imp.title || '—' }}</span></div></div>
-            <div>
-              <div class="k">{{ $t('improvements.sourceLabel') }}</div>
-              <div class="v small">
-                <a v-if="sourceIncident" class="btn-link" @click="router.push(`/incidents/${sourceIncident.id}`)">{{ $t('improvements.incidentNoLink', { no: sourceIncident.incident_no }) }}</a>
-                <template v-if="sourceIncident && imp.source_task_id"> · </template>
-                <a v-if="imp.source_task_id" class="btn-link" @click="router.push(`/tasks/${imp.source_task_id}`)">
-                  {{ $t('improvements.taskLink', { title: imp.source_task_title || imp.source_task_no || imp.source_task_id }) }}
-                </a>
-                <span v-if="!sourceIncident && !imp.source_task_id">{{ $t('improvements.sourceManual') }}</span>
-              </div>
+          <div class="improvement-facts">
+            <section class="fact-block fact-problem">
+              <div class="fact-label">{{ $t('improvements.fieldTitle') }}</div>
+              <div class="fact-content" :class="{ nil: !(imp.description || imp.title) }">{{ imp.description || imp.title || '—' }}</div>
+            </section>
+
+            <div class="fact-grid">
+              <section class="fact-block">
+                <div class="fact-label">{{ $t('improvements.fieldRootCause') }}</div>
+                <div class="fact-content" :class="{ nil: !imp.root_cause }">{{ imp.root_cause || '—' }}</div>
+              </section>
+              <section class="fact-block">
+                <div class="fact-label">{{ $t('improvements.fieldMeasure') }}</div>
+                <div class="fact-content" :class="{ nil: !(imp.measure || imp.description) }">{{ imp.measure || imp.description || '—' }}</div>
+              </section>
             </div>
-            <div><div class="k">{{ $t('improvements.fieldRootCause') }}</div><div class="v small"><span :class="{ nil: (imp.root_cause || '—') === '—' }">{{ imp.root_cause || '—' }}</span></div></div>
-            <div><div class="k">{{ $t('improvements.fieldMeasure') }}</div><div class="v small"><span :class="{ nil: (imp.measure || imp.description || '—') === '—' }">{{ imp.measure || imp.description || '—' }}</span></div></div>
-            <div style="grid-column: 1 / -1">
-              <div class="k">{{ $t('improvements.submitReview') }}</div>
-              <div class="v small">
-                {{ $t('improvements.submitterColon') }}<span :class="{ nil: (imp.submitter?.name || '—') === '—' }">{{ imp.submitter?.name || '—' }}</span><template v-if="imp.submitted_at"> · {{ fmtTime(imp.submitted_at) }}</template>
-                <template v-if="imp.reviewed_at || reviewerName">
-                  <br />{{ $t('improvements.reviewerColon') }}<span :class="{ nil: (imp.reviewer?.name || reviewerName || '—') === '—' }">{{ imp.reviewer?.name || reviewerName || '—' }}</span> · {{ fmtTime(imp.reviewed_at) }}
-                  <template v-if="imp.review_note"><br />{{ $t('improvements.noteColon') }}{{ imp.review_note }}</template>
-                </template>
-                <template v-else><br /><span class="muted">{{ $t('improvements.notReviewed') }}</span></template>
+
+            <div class="review-strip">
+              <div class="review-item review-source">
+                <span class="review-label">{{ $t('improvements.sourceLabel') }}</span>
+                <span class="review-value">
+                  <a v-if="sourceIncident" class="btn-link" @click="router.push(`/incidents/${sourceIncident.id}`)">{{ $t('improvements.incidentNoLink', { no: sourceIncident.incident_no }) }}</a>
+                  <template v-if="sourceIncident && imp.source_task_id"> · </template>
+                  <a v-if="imp.source_task_id" class="btn-link" @click="router.push(`/tasks/${imp.source_task_id}`)">
+                    {{ $t('improvements.taskLink', { title: imp.source_task_title || imp.source_task_no || imp.source_task_id }) }}
+                  </a>
+                  <span v-if="!sourceIncident && !imp.source_task_id">{{ $t('improvements.sourceManual') }}</span>
+                </span>
+              </div>
+              <div class="review-item">
+                <span class="review-label">{{ $t('improvements.submitterColon') }}</span>
+                <span class="review-value">
+                  <span :class="{ nil: !imp.submitter?.name }">{{ imp.submitter?.name || '—' }}</span>
+                  <span v-if="imp.submitted_at" class="review-time">{{ fmtTime(imp.submitted_at) }}</span>
+                </span>
+              </div>
+              <div class="review-item review-approval">
+                <span class="review-label">{{ $t('improvements.reviewerColon') }}</span>
+                <span class="review-value">
+                  <template v-if="imp.reviewed_at || reviewerName">
+                    <span :class="{ nil: !(imp.reviewer?.name || reviewerName) }">{{ imp.reviewer?.name || reviewerName || '—' }}</span>
+                    <span v-if="imp.reviewed_at" class="review-time">{{ fmtTime(imp.reviewed_at) }}</span>
+                  </template>
+                  <span v-else class="muted">{{ $t('improvements.notReviewed') }}</span>
+                </span>
+                <div v-if="imp.review_note" class="review-note">{{ $t('improvements.noteColon') }}{{ imp.review_note }}</div>
               </div>
             </div>
           </div>
@@ -299,3 +321,125 @@ onMounted(async () => {
   await load()
 })
 </script>
+
+<style scoped>
+.improvement-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.fact-block {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #edf1f5;
+  border-radius: 6px;
+  background: #fafbfc;
+}
+.fact-problem {
+  border-left: 3px solid #dbeafe;
+  background: #f8fafc;
+}
+.fact-label,
+.review-label {
+  color: var(--ops-muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.fact-label {
+  margin-bottom: 6px;
+}
+.fact-content {
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.review-strip {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.25fr) repeat(2, minmax(170px, 1fr));
+  gap: 0;
+  padding: 11px 14px;
+  border: 1px solid #edf1f5;
+  border-radius: 6px;
+  background: #fff;
+}
+.review-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 16px;
+  border-left: 1px solid #edf1f5;
+}
+.review-item:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+.review-item:last-child {
+  padding-right: 0;
+}
+.review-value {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  min-width: 0;
+  color: #334155;
+  font-size: 12.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.review-time {
+  color: var(--ops-muted);
+  font-size: 11.5px;
+}
+.review-note {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+  .review-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 0;
+  }
+  .review-source {
+    grid-column: 1 / -1;
+    padding: 0 0 10px;
+    border-left: none;
+    border-bottom: 1px solid #edf1f5;
+  }
+  .review-item:nth-child(2) {
+    padding-left: 0;
+    border-left: none;
+  }
+}
+@media (max-width: 700px) {
+  .fact-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-strip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .review-item,
+  .review-source,
+  .review-item:nth-child(2) {
+    padding: 0;
+    border-left: none;
+    border-bottom: none;
+  }
+  .review-source {
+    padding-bottom: 10px;
+    border-bottom: 1px solid #edf1f5;
+  }
+}
+</style>
