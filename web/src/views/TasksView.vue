@@ -2,19 +2,23 @@
   <div class="page">
     <div class="card">
       <div class="card-head">
-        <div class="row" style="gap: 8px; align-items: center; flex-wrap: nowrap">
+        <div class="row" style="gap: 8px; align-items: center; flex-wrap: wrap">
           <div class="inline-form" style="gap: 4px; flex-wrap: nowrap">
             <span class="muted small">{{ $t('common.date') }}</span>
+            <el-select v-model="filters.dateRange" style="width: 116px" @change="onDatePresetChange">
+              <el-option v-for="opt in DATE_PRESETS" :key="opt.value" :label="opt.label" :value="opt.value" />
+            </el-select>
             <el-date-picker
-              v-model="filters.date"
-              type="date"
+              v-if="filters.dateRange === 'custom'"
+              v-model="customRange"
+              type="daterange"
               value-format="YYYY-MM-DD"
-              :clearable="false"
-              style="width: 130px"
-              @change="search"
+              range-separator="~"
+              :start-placeholder="$t('common.startTime')"
+              :end-placeholder="$t('common.endTime')"
+              style="width: 230px"
+              @change="onCustomRangeChange"
             />
-            <button class="btn sm" @click="quickDate(0)">{{ $t('common.today') }}</button>
-            <button class="btn sm" @click="quickDate(1)">{{ $t('common.tomorrow') }}</button>
           </div>
           <div class="inline-form" style="gap: 4px; flex-wrap: nowrap">
             <span class="muted small">{{ $t('common.status') }}</span>
@@ -167,7 +171,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { taskApi } from '@/api'
@@ -176,6 +180,7 @@ import { useMetaStore } from '@/stores/meta'
 import { TASK_STATUS, statusLabel, addDays, today } from '@/utils/format'
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const meta = useMetaStore()
@@ -186,7 +191,17 @@ const size = 10
 const loading = ref(false)
 const saving = ref(false)
 const counts = reactive({ all: 0, todo: 0, doing: 0, done: 0, cancelled: 0 })
-const filters = reactive({ status: '', project_id: '', date: today(), mine: false })
+const filters = reactive({ status: '', project_id: '', dateRange: 'all', dateFrom: '', dateTo: '', mine: false })
+const customRange = ref<[string, string] | null>(null)
+
+const DATE_PRESETS = computed(() => [
+  { value: 'all', label: t('tasks.dateAll') },
+  { value: 'today', label: t('common.today') },
+  { value: 'tomorrow', label: t('common.tomorrow') },
+  { value: '7d', label: t('tasks.dateNext7') },
+  { value: '30d', label: t('tasks.dateNext30') },
+  { value: 'custom', label: t('tasks.dateCustom') }
+])
 
 const planVisible = ref(false)
 const planForm = reactive<any>({
@@ -239,7 +254,8 @@ async function load() {
   loading.value = true
   try {
     const res = await taskApi.list({
-      date: filters.date,
+      date_from: filters.dateFrom,
+      date_to: filters.dateTo,
       status: filters.status,
       project_id: filters.project_id,
       mine: filters.mine,
@@ -259,9 +275,60 @@ function search() {
   load()
 }
 
-function quickDate(offset: number) {
-  filters.date = offset === 0 ? today() : addDays(today(), offset)
+function onDatePresetChange(value: string) {
+  if (value === 'custom') {
+    customRange.value = filters.dateFrom && filters.dateTo ? [filters.dateFrom, filters.dateTo] : null
+    return
+  }
+  const now = today()
+  filters.dateFrom = ''
+  filters.dateTo = ''
+  if (value === 'today') {
+    filters.dateFrom = now
+    filters.dateTo = now
+  } else if (value === 'tomorrow') {
+    const tomorrow = addDays(now, 1)
+    filters.dateFrom = tomorrow
+    filters.dateTo = tomorrow
+  } else if (value === '7d' || value === '30d') {
+    const days = value === '7d' ? 6 : 29
+    filters.dateFrom = now
+    filters.dateTo = addDays(now, days)
+  }
+  customRange.value = null
   search()
+}
+
+function onCustomRangeChange(value: [string, string] | null) {
+  if (!value?.[0] || !value?.[1]) {
+    filters.dateRange = 'all'
+    filters.dateFrom = ''
+    filters.dateTo = ''
+    customRange.value = null
+    search()
+    return
+  }
+  filters.dateFrom = value[0]
+  filters.dateTo = value[1]
+  search()
+}
+
+function initDateFilter() {
+  // 兼容仪表盘等入口的单日跳转：?date=YYYY-MM-DD；同时支持 from/to。
+  const date = String(route.query.date || '')
+  const from = String(route.query.date_from || route.query.from || '')
+  const to = String(route.query.date_to || route.query.to || '')
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    filters.dateRange = 'custom'
+    filters.dateFrom = date
+    filters.dateTo = date
+    customRange.value = [date, date]
+  } else if (/^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to)) {
+    filters.dateRange = 'custom'
+    filters.dateFrom = from
+    filters.dateTo = to
+    customRange.value = [from, to]
+  }
 }
 
 function onOwnerChange(v: any) {
@@ -283,12 +350,14 @@ async function openPlanTask() {
   // 惰性加载下拉选项（项目/人员），刷新页面后首次打开弹窗时补齐
   await meta.load()
   const project: any = filters.project_id ? meta.project(filters.project_id) : null
+  const now = today()
+  const defaultDate = filters.dateFrom && filters.dateFrom >= now ? filters.dateFrom : now
   Object.assign(planForm, {
     title: '',
     description: '',
     project_id: filters.project_id,
     env_code: (project?.env_codes || [])[0] || '',
-    task_date: filters.date || today(),
+    task_date: defaultDate,
     task_time: '10:00',
     // 默认负责人：当前用户为非 admin 时取本人，否则取第一个可选人员（admin 不可作为负责人）
     assignee_id: auth.user && auth.user.role !== 'admin' && auth.user.id ? auth.user.id : activeUsers.value[0]?.id || '',
@@ -345,5 +414,8 @@ async function submitPlanTask() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  initDateFilter()
+  load()
+})
 </script>
