@@ -11,7 +11,7 @@
             <span v-if="isDraft" class="badge amber">{{ $t('status.kb.draft') }}</span>
           </div>
           <div class="btn-row">
-            <button class="btn sm" @click="router.push('/knowledge')">{{ $t('knowledge.backToList') }}</button>
+            <button class="btn sm" @click="backToList">{{ $t('knowledge.backToList') }}</button>
             <button class="btn sm primary" @click="router.push(`/knowledge/${article.id}/edit`)">{{ editLabel }}</button>
             <button v-if="canDelete" class="btn sm danger" @click="remove">{{ $t('common.delete') }}</button>
           </div>
@@ -92,7 +92,7 @@
     <div v-else-if="!loading" class="card">
       <div class="card-body">
         <div class="empty">{{ $t('knowledge.notFound') }}</div>
-        <div class="tc mt"><button class="btn" @click="router.push('/knowledge')">{{ $t('knowledge.backToKb') }}</button></div>
+        <div class="tc mt"><button class="btn" @click="backToList">{{ $t('knowledge.backToKb') }}</button></div>
       </div>
     </div>
   </div>
@@ -114,6 +114,14 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const articleId = route.params.id as string
+const listReturnPath = computed(() => {
+  const target = route.query.return_to
+  if (typeof target !== 'string' || (target !== '/knowledge' && !target.startsWith('/knowledge?'))) {
+    return '/knowledge'
+  }
+  return target
+})
+const backToList = () => router.push(listReturnPath.value)
 const auth = useAuthStore()
 const meta = useMetaStore()
 const detail = ref<any>(null)
@@ -203,7 +211,7 @@ async function remove() {
   }
   await knowledgeApi.remove(article.value.id)
   ElMessage.success(t('common.deleteSuccess'))
-  router.push('/knowledge')
+  backToList()
 }
 
 onMounted(load)

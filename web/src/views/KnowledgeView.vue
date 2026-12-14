@@ -101,13 +101,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { knowledgeApi } from '@/api'
 import { useMetaStore } from '@/stores/meta'
 import { fmtTime } from '@/utils/format'
 
+const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const meta = useMetaStore()
@@ -133,8 +134,57 @@ const kbNo = (id: any) => (id ? `KB-${String(id).padStart(4, '0')}` : '—')
 
 const pages = computed(() => Math.max(1, Math.ceil(total.value / size)))
 
+const LIST_STATE_KEY = 'ops:knowledge:list-query'
+const FILTER_KEYS = ['type', 'project', 'project_id', 'category', 'keyword', 'page']
+
+function queryValue(value: unknown) {
+  return typeof value === 'string' ? value : ''
+}
+
+function storedQuery(): Record<string, unknown> {
+  try {
+    const raw = sessionStorage.getItem(LIST_STATE_KEY)
+    const parsed = raw ? JSON.parse(raw) : null
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+function initFromRoute() {
+  const hasExplicitQuery = FILTER_KEYS.some((key) => route.query[key] !== undefined)
+  const q: Record<string, unknown> = hasExplicitQuery ? route.query : storedQuery()
+  const type = queryValue(q.type)
+  filters.type = Object.keys(KB_TYPES.value).includes(type) ? type : 'all'
+  filters.project = queryValue(q.project) || queryValue(q.project_id) || 'all'
+  filters.category = queryValue(q.category) || 'all'
+  filters.keyword = queryValue(q.keyword)
+  const requestedPage = Number(queryValue(q.page))
+  page.value = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+}
+
+function syncRoute() {
+  const query: Record<string, string> = {}
+  if (filters.type !== 'all') query.type = filters.type
+  if (filters.project !== 'all') query.project = filters.project
+  if (filters.category !== 'all') query.category = filters.category
+  if (filters.keyword.trim()) query.keyword = filters.keyword.trim()
+  if (page.value > 1) query.page = String(page.value)
+  const target = router.resolve({ path: '/knowledge', query }).fullPath
+  syncedFullPath = target
+  try {
+    sessionStorage.setItem(LIST_STATE_KEY, JSON.stringify(query))
+  } catch {
+    // 会话存储不可用时仍保留 URL 条件
+  }
+  router.replace({ path: '/knowledge', query })
+}
+
+let syncedFullPath = ''
+
 async function load() {
   loading.value = true
+  syncRoute()
   try {
     const res = await knowledgeApi.list({
       type: filters.type === 'all' ? '' : filters.type,
@@ -146,6 +196,10 @@ async function load() {
     })
     rows.value = res.list || []
     total.value = res.total || 0
+    if (page.value > pages.value) {
+      page.value = pages.value
+      await load()
+    }
   } finally {
     loading.value = false
   }
@@ -175,8 +229,24 @@ function createNew() {
 }
 
 function open(row: any) {
-  router.push(`/knowledge/${row.id}`)
+  router.push({
+    path: `/knowledge/${row.id}`,
+    query: { return_to: syncedFullPath || route.fullPath }
+  })
 }
 
-onMounted(load)
+onMounted(() => {
+  initFromRoute()
+  load()
+})
+
+watch(
+  () => route.fullPath,
+  (fullPath) => {
+    if ((fullPath !== '/knowledge' && !fullPath.startsWith('/knowledge?')) || fullPath === syncedFullPath) return
+    if (keywordTimer) clearTimeout(keywordTimer)
+    initFromRoute()
+    load()
+  }
+)
 </script>
