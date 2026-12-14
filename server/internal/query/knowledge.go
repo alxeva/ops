@@ -103,8 +103,9 @@ func knowledgeConds(p principal.Principal, in dto.KnowledgeQuery) conds {
 	if in.Mine {
 		c.add("a.author_id = ?", p.UserID)
 	}
-	if !p.IsManager() && !in.Mine {
-		c.add("a.status = ?", "published")
+	if !p.IsManager() {
+		// 未发布文章仅作者本人可见，主管/管理员可查看全部；与详情接口的可见性校验保持一致。
+		c.add("(a.status = ? OR a.author_id = ?)", "published", p.UserID)
 	}
 	return c
 }
