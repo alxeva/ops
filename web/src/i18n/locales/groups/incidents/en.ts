@@ -115,7 +115,8 @@ export default {
     reassigned: 'Reassigned',
     ownerSync: 'Owner Adjusted',
     hint: 'Follow-ups record the operator and time',
-    archivedHint: 'Incident closed and timeline archived'
+    archivedHint: 'Incident closed and timeline archived',
+    readOnlyHint: 'Everyone can view; only owners or managers/admins can follow up, close or reassign'
   },
   kb: {
     title: 'Knowledge Reference',

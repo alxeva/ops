@@ -115,7 +115,8 @@ export default {
     reassigned: 'Reasignado',
     ownerSync: 'Responsable Ajustado',
     hint: 'Los seguimientos registran el operador y la hora',
-    archivedHint: 'Incidente cerrado y cronología archivada'
+    archivedHint: 'Incidente cerrado y cronología archivada',
+    readOnlyHint: 'Todos pueden ver; solo responsables o supervisores/administradores pueden hacer seguimiento, cerrar o reasignar'
   },
   kb: {
     title: 'Referencia de Conocimiento',

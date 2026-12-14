@@ -4,7 +4,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"ops-server/internal/dto"
-	"ops-server/internal/pkg/apperr"
 	"ops-server/internal/pkg/response"
 )
 
@@ -28,10 +27,7 @@ func (h *Handler) ListIncidents(c *gin.Context) {
 		q.Page, q.Size = 0, 0
 	}
 	u := h.user(c)
-	// 值班员只能看到自己负责或登记的故障；主管/管理员可见全部
-	if !u.IsManager() {
-		q.Mine = true
-	}
+	// 所有登录用户均可查看全部故障；mine=true 时仍可主动筛选本人相关故障。
 	list, total := h.Q.ListIncidents(u, q)
 	if q.All {
 		page, size = 1, len(list)
@@ -47,11 +43,6 @@ func (h *Handler) IncidentDetail(c *gin.Context) {
 	d, err := h.Q.GetIncident(pathID(c, "id"))
 	if err != nil {
 		fail(c, err)
-		return
-	}
-	u := h.user(c)
-	if !u.IsManager() && d.Incident.Owner.ID != u.UserID && d.Incident.Reporter.ID != u.UserID {
-		fail(c, apperr.Forbidden("只能查看本人相关的故障单"))
 		return
 	}
 	response.OK(c, d)

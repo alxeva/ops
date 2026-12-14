@@ -155,14 +155,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { incidentApi } from '@/api'
 import { useMetaStore } from '@/stores/meta'
 import { fmtTime, statusLabel } from '@/utils/format'
 
+const route = useRoute()
 const router = useRouter()
 const meta = useMetaStore()
 const { t } = useI18n()
@@ -179,7 +180,7 @@ const LEVELS = ['P1', 'P2', 'P3', 'P4']
 const LEVEL_CLS: Record<string, string> = { P1: 'red', P2: 'amber', P3: 'blue', P4: 'gray' }
 
 const filters = reactive({
-  status: 'unclosed',
+  status: 'all',
   level: '',
   category: '',
   project_id: ''
@@ -222,12 +223,41 @@ function buildParams() {
   }
 }
 
+function queryValue(value: unknown) {
+  return typeof value === 'string' ? value : ''
+}
+
+function initFromRoute() {
+  const status = queryValue(route.query.status)
+  filters.status = ['all', 'unclosed', 'closed'].includes(status) ? status : 'all'
+  filters.level = queryValue(route.query.level)
+  filters.category = queryValue(route.query.category)
+  filters.project_id = queryValue(route.query.project_id)
+  const requestedPage = Number(queryValue(route.query.page))
+  page.value = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+}
+
+function syncRoute() {
+  const query: Record<string, string> = {}
+  if (filters.status !== 'all') query.status = filters.status
+  if (filters.level) query.level = filters.level
+  if (filters.category) query.category = filters.category
+  if (filters.project_id) query.project_id = filters.project_id
+  if (page.value > 1) query.page = String(page.value)
+  const target = router.resolve({ path: '/incidents', query }).fullPath
+  syncedFullPath = target
+  // 仅替换当前列表历史项，避免每次翻页/筛选都产生大量后退记录。
+  router.replace({ path: '/incidents', query })
+}
+
+let syncedFullPath = ''
+
 async function load() {
   loading.value = true
+  syncRoute()
   try {
     const params: any = { ...buildParams(), page: page.value, size }
-    if (filters.status === 'closed') params.status = 'closed'
-    else if (filters.status === 'unclosed') params.status = 'unclosed'
+    if (filters.status !== 'all') params.status = filters.status
     const res = await incidentApi.list(params)
     rows.value = res?.list || []
     total.value = res?.total || 0
@@ -248,7 +278,10 @@ function turn(delta: number) {
 }
 
 function openDetail(row: any) {
-  router.push(`/incidents/${row.id}`)
+  router.push({
+    path: `/incidents/${row.id}`,
+    query: { return_to: syncedFullPath || route.fullPath }
+  })
 }
 
 function openCreate() {
@@ -288,5 +321,17 @@ async function submitCreate() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  initFromRoute()
+  load()
+})
+
+watch(
+  () => route.fullPath,
+  (fullPath) => {
+    if ((fullPath !== '/incidents' && !fullPath.startsWith('/incidents?')) || fullPath === syncedFullPath) return
+    initFromRoute()
+    load()
+  }
+)
 </script>

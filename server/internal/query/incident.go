@@ -86,16 +86,11 @@ func (q *Queries) ListIncidents(p principal.Principal, in dto.IncidentQuery) ([]
 	return rows, total
 }
 
-// IncidentStats 故障角标：受项目筛选影响；主管/管理员统计全部，值班员只统计与自己相关（负责或登记）的故障。
+// IncidentStats 故障角标：所有登录用户均统计全部可见故障，受项目筛选影响。
 func (q *Queries) IncidentStats(p principal.Principal, projectID uint64) dto.IncidentStats {
 	var st dto.IncidentStats
 	where := " WHERE 1=1"
 	var args []interface{}
-	if !p.IsManager() {
-		cond, condArgs := q.mineOwnerCond(p.UserID)
-		where += " AND" + cond
-		args = append(args, condArgs...)
-	}
 	if projectID > 0 {
 		where += " AND project_id = ?"
 		args = append(args, projectID)

@@ -215,7 +215,7 @@ func (s *IncidentService) Create(p principal.Principal, in IncidentInput) (uint6
 			No: no, Title: in.Title, Level: in.Level, Category: category, Scope: in.Scope,
 			Tags: tagsJSON(in.Tags), Description: in.Description, ProjectID: projectArg, EnvCode: in.EnvCode,
 			ReporterID: p.UserID, OwnerID: owner, OwnerIDs: idsJSON(owners), OwnerManual: ownerManual,
-			Source: "manual",
+			Source:             "manual",
 			SLAResponseMinutes: s.slaSnapshot(in.Level), CreatedBy: p.UserID, At: now,
 		})
 		if err != nil {
@@ -285,7 +285,7 @@ func (s *IncidentService) CreateFromTask(p principal.Principal, in TaskIncidentI
 			No: no, Title: in.Title, Level: in.Level, Category: in.Category, Scope: in.Scope,
 			Tags: tagsJSON(in.Tags), Description: in.Description, ProjectID: task.ProjectID, EnvCode: task.EnvCode,
 			ReporterID: p.UserID, OwnerID: owners[0], OwnerIDs: idsJSON(owners), OwnerManual: false,
-			Source: "task",
+			Source:       "task",
 			SourceTaskID: &task.ID, SourceItemID: &item.ID,
 			SLAResponseMinutes: s.slaSnapshot(in.Level), CreatedBy: p.UserID, At: now,
 		})
@@ -310,6 +310,19 @@ func (s *IncidentService) CreateFromTask(p principal.Principal, in TaskIncidentI
 	return id, err
 }
 
+// canHandleIncident 仅责任人（含多责任人）或主管/管理员可跟进、关闭和转派；登记/只读不授予处置权。
+func canHandleIncident(p principal.Principal, it entity.Incident) bool {
+	if p.IsManager() || it.OwnerID == p.UserID {
+		return true
+	}
+	for _, id := range parseIDsJSON(it.OwnerIDs) {
+		if id == p.UserID {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *IncidentService) AddNote(p principal.Principal, id uint64, in NoteInput) error {
 	if strings.TrimSpace(in.Content) == "" {
 		return apperr.BadRequest("跟进内容不能为空")
@@ -321,6 +334,9 @@ func (s *IncidentService) AddNote(p principal.Principal, id uint64, in NoteInput
 		it, err := s.repo.FindIncidentForUpdateTx(tx, id)
 		if err != nil {
 			return apperr.NotFound("故障单不存在")
+		}
+		if !canHandleIncident(p, it) {
+			return apperr.Forbidden("只能跟进本人负责的故障")
 		}
 		created = it.CreatedAt
 		to := in.Status
@@ -387,6 +403,9 @@ func (s *IncidentService) Close(p principal.Principal, id uint64, in CloseInput)
 		it, err := s.repo.FindIncidentForUpdateTx(tx, id)
 		if err != nil {
 			return apperr.NotFound("故障单不存在")
+		}
+		if !canHandleIncident(p, it) {
+			return apperr.Forbidden("只能关闭本人负责的故障")
 		}
 		createdAt = it.CreatedAt
 		if it.Status == "closed" {
@@ -498,13 +517,7 @@ func (s *IncidentService) Handover(p principal.Principal, id, to uint64, reason 
 		return apperr.NotFound("故障单不存在")
 	}
 	// 多责任人（当班人/顶班人共同负责）时任一责任人均可转派
-	isOwner := it.OwnerID == p.UserID
-	for _, id := range parseIDsJSON(it.OwnerIDs) {
-		if id == p.UserID {
-			isOwner = true
-		}
-	}
-	if !isOwner && !p.IsManager() {
+	if !canHandleIncident(p, it) {
 		return apperr.Forbidden("只能转派本人负责的故障")
 	}
 	if it.Status == "closed" {

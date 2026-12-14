@@ -115,7 +115,8 @@ export default {
     reassigned: '转派',
     ownerSync: '责任人调整',
     hint: '跟进会记录操作人与时间',
-    archivedHint: '故障已关闭，时间线已归档'
+    archivedHint: '故障已关闭，时间线已归档',
+    readOnlyHint: '所有人员可查看；仅责任人或主管/管理员可跟进、关闭和转派'
   },
   kb: {
     title: '知识参考',

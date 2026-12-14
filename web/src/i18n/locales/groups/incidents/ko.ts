@@ -115,7 +115,8 @@ export default {
     reassigned: '재할당',
     ownerSync: '책임자 조정',
     hint: '후속 조치에는 조작자와 시간이 기록됩니다',
-    archivedHint: '장애가 종결되어 타임라인이 아카이브되었습니다'
+    archivedHint: '장애가 종결되어 타임라인이 아카이브되었습니다',
+    readOnlyHint: '모두 조회할 수 있으며, 후속 조치·종결·재할당은 책임자 또는 관리자만 가능합니다'
   },
   kb: {
     title: '지식 참조',

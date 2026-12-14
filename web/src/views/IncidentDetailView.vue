@@ -1,12 +1,12 @@
 <template>
   <div class="page" v-if="detail" v-loading="loading">
     <div class="row mb">
-      <a class="btn-link" @click="router.push('/incidents')">{{ $t('incidents.backToList') }}</a>
+      <a class="btn-link" @click="backToList">{{ $t('incidents.backToList') }}</a>
     </div>
 
     <div class="card">
-      <div class="card-head" style="align-items: flex-start">
-        <div>
+      <div class="card-head incident-head">
+        <div class="detail-head-main">
           <div class="detail-title">
             <span class="badge" :class="levelCls(incident.level)">{{ incident.level }}</span>
             <span style="margin: 0 6px">{{ incident.title }}</span>
@@ -40,17 +40,20 @@
                   <span v-if="incident.ops_responsible" class="badge red">{{ $t('incidents.opsResponsible') }}</span>
                 </span>
               </div>
+              <div v-else class="meta-item">
+                <span class="meta-k">{{ $t('incidents.meta.attribution') }}</span>
+                <span class="meta-v muted">—</span>
+              </div>
             </div>
           </div>
         </div>
         <div class="row wrap">
           <template v-if="!isClosed">
-            <button class="btn sm" @click="openNote()">{{ $t('incidents.action.addFollowup') }}</button>
+            <button v-if="canHandle" class="btn sm" @click="openNote()">{{ $t('incidents.action.addFollowup') }}</button>
             <button v-if="canHandover" class="btn sm" @click="openHandover">{{ $t('incidents.action.reassign') }}</button>
-            <button class="btn sm primary" @click="openClose">{{ $t('incidents.action.close') }}</button>
+            <button v-if="canHandle" class="btn sm primary" @click="openClose">{{ $t('incidents.action.close') }}</button>
           </template>
           <template v-else>
-            <span class="badge green">{{ $t('status.incident.closed') }}</span>
             <button v-if="auth.isManager" class="btn sm" @click="openAttribution">{{ $t('incidents.action.editAttribution') }}</button>
             <button v-if="auth.isManager" class="btn sm" @click="reopen">{{ $t('incidents.action.reopen') }}</button>
           </template>
@@ -65,13 +68,13 @@
         </div>
       </div>
 
-      <div class="card-body">
-        <div class="info-grid">
-          <div>
+      <div class="card-body incident-overview">
+        <div class="info-grid incident-facts">
+          <div class="fact-item">
             <div class="k">{{ $t('incidents.info.scope') }}</div>
             <div class="v"><span :class="{ nil: (incident.scope || '—') === '—' }">{{ incident.scope || '—' }}</span></div>
           </div>
-          <div>
+          <div class="fact-item">
             <div class="k">{{ $t('incidents.info.source') }}</div>
             <div class="v">
               <a v-if="sourceTask" class="btn-link" @click="router.push(`/tasks/${sourceTask.id}`)">
@@ -80,7 +83,7 @@
               <span v-else>{{ $t('incidents.standalone') }}</span>
             </div>
           </div>
-          <div>
+          <div class="fact-item">
             <div class="k">{{ $t('incidents.info.linkedImprovements') }}</div>
             <div class="v">
               <template v-if="improvements.length">
@@ -92,18 +95,18 @@
               <span v-else class="muted">—</span>
             </div>
           </div>
-          <div>
+          <div class="fact-item">
             <div class="k">{{ $t('incidents.info.category') }}</div>
             <div class="v">
               <span class="badge gray">{{ categoryLabel }}</span>
-              <span class="muted xs"> {{ $t('incidents.info.categoryHint') }}</span>
+              <span class="fact-hint">{{ $t('incidents.info.categoryHint') }}</span>
             </div>
           </div>
-          <div>
+          <div class="fact-item fact-attribution">
             <div class="k">{{ $t('incidents.info.attribution') }}</div>
             <div class="v">
               <template v-if="incident.attribution">
-                {{ attributionLabel }}
+                <span>{{ attributionLabel }}</span>
                 <span v-if="incident.ops_responsible" class="badge red">{{ $t('incidents.opsResponsible') }}</span>
                 <span v-else class="badge gray">{{ $t('incidents.notOpsResponsible') }}</span>
               </template>
@@ -111,9 +114,10 @@
             </div>
           </div>
         </div>
-        <div class="divider"></div>
-        <div class="k small muted mb-s" style="margin-bottom: 6px">{{ $t('incidents.info.desc') }}</div>
-        <div class="small" style="white-space: pre-wrap"><span :class="{ nil: (incident.description || '—') === '—' }">{{ incident.description || '—' }}</span></div>
+        <div class="description-block">
+          <div class="description-label">{{ $t('incidents.info.desc') }}</div>
+          <div class="description-content" :class="{ nil: !incident.description }">{{ incident.description || '—' }}</div>
+        </div>
       </div>
     </div>
 
@@ -145,11 +149,12 @@
           </div>
         </div>
         <div class="card-foot row">
-          <template v-if="!isClosed">
+          <template v-if="!isClosed && canHandle">
             <button class="btn sm" @click="openNote()">{{ $t('incidents.action.addFollowup') }}</button>
             <span class="muted xs">{{ $t('incidents.timeline.hint') }}</span>
           </template>
-          <span v-else class="muted xs">{{ $t('incidents.timeline.archivedHint') }}</span>
+          <span v-else-if="isClosed" class="muted xs">{{ $t('incidents.timeline.archivedHint') }}</span>
+          <span v-else class="muted xs">{{ $t('incidents.timeline.readOnlyHint') }}</span>
         </div>
       </div>
 
@@ -385,6 +390,14 @@ import DOMPurify from 'dompurify'
 const route = useRoute()
 const router = useRouter()
 const incidentId = route.params.id as string
+const listReturnPath = computed(() => {
+  const target = route.query.return_to
+  if (typeof target !== 'string' || (target !== '/incidents' && !target.startsWith('/incidents?'))) {
+    return '/incidents'
+  }
+  return target
+})
+const backToList = () => router.push(listReturnPath.value)
 const auth = useAuthStore()
 const meta = useMetaStore()
 const { t } = useI18n()
@@ -411,11 +424,14 @@ const incident = computed(() => detail.value?.incident || {})
 const timeline = computed(() => detail.value?.timeline || [])
 const handovers = computed(() => timeline.value.filter((t: any) => t.event_type === 'handover'))
 const isClosed = computed(() => incident.value.status === 'closed')
-const canHandover = computed(() => {
-  if (isClosed.value) return false
-  const ownerId = incident.value.owner?.id
-  return Boolean(ownerId && auth.user && String(ownerId) === String(auth.user.id)) || auth.isManager
+const isOwner = computed(() => {
+  const uid = auth.user?.id
+  if (!uid) return false
+  if (String(incident.value.owner?.id || '') === String(uid)) return true
+  return Array.isArray(incident.value.owners) && incident.value.owners.some((u: any) => String(u.id) === String(uid))
 })
+const canHandle = computed(() => Boolean(auth.isManager || (!isClosed.value && isOwner.value)))
+const canHandover = computed(() => canHandle.value)
 
 const LEVEL_CLS: Record<string, string> = { P1: 'red', P2: 'amber', P3: 'blue', P4: 'gray' }
 const levelCls = (level?: string) => LEVEL_CLS[level || ''] || 'gray'
@@ -754,36 +770,136 @@ onMounted(load)
 </script>
 
 <style scoped>
-/* 详情头部元信息：标签定宽 + 值右对齐，两列网格保证整行对齐 */
+/* 详情头部：标题与操作区分列，元信息采用上标签、下值的紧凑网格 */
+.incident-head {
+  align-items: flex-start;
+  gap: 16px 24px;
+}
+.detail-head-main {
+  flex: 1 1 680px;
+  min-width: 0;
+}
+.incident-head :deep(.detail-title) {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.incident-head :deep(.detail-title > span:nth-child(2)) {
+  min-width: 0;
+}
 .meta-no {
+  display: inline-block;
   color: #64748b;
   font-size: 12px;
+  margin-bottom: 10px;
+}
+.incident-head :deep(.detail-meta) {
+  display: block;
+  margin-top: 6px;
 }
 .meta-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 20px;
   width: 100%;
 }
 .meta-item {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   min-width: 0;
 }
 .meta-k {
-  flex: 0 0 56px;
   color: #94a3b8;
-  text-align: justify;
-  text-align-last: justify;
+  font-size: 11.5px;
+  line-height: 1.35;
+  white-space: nowrap;
 }
 .meta-v {
-  color: #475569;
+  color: #334155;
   min-width: 0;
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 4px 6px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.meta-v :deep(.badge) {
+  font-weight: 500;
+}
+.incident-overview {
+  padding: 16px 18px 18px;
+}
+.incident-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.fact-item {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #edf1f5;
+  border-radius: 6px;
+  background: #fafbfc;
+}
+.fact-item .k {
+  margin-bottom: 5px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.fact-item .v {
+  color: #334155;
+  font-size: 12.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.fact-item .v > span {
+  overflow-wrap: anywhere;
+}
+.fact-hint {
+  display: block;
+  margin-top: 5px;
+  color: #94a3b8;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.fact-attribution {
+  grid-column: span 2;
+}
+.description-block {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-left: 3px solid #dbeafe;
+  border-radius: 0 6px 6px 0;
+  background: #f8fafc;
+}
+.description-label {
+  margin-bottom: 6px;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.description-content {
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1280px) {
+  .meta-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .incident-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .meta-grid,
+  .incident-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .meta-grid,
+  .incident-facts { grid-template-columns: minmax(0, 1fr); }
+  .incident-overview { padding: 12px; }
 }
 /* 知识参考：标题为可点击链接 */
 .kb-ref-link {
