@@ -188,7 +188,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
@@ -213,7 +213,7 @@ const stats = ref({ pending: 0, ongoing: 0, done: 0, overdue: 0 })
 const filters = reactive({
   status: 'all',
   owner: 'all' as 'all' | 'me',
-  project_id: (route.query.project_id as string) || ''
+  project_id: ''
 })
 
 const KANBAN_COLUMNS = ['pending', 'ongoing', 'verified', 'closed']
@@ -246,6 +246,36 @@ const overdueDays = (row: any) => {
 }
 const rowsByStatus = (status: string) => kanbanRows.value.filter((r: any) => r.status === status)
 
+function queryValue(value: unknown) {
+  return typeof value === 'string' ? value : ''
+}
+
+function initFromRoute() {
+  const status = queryValue(route.query.status)
+  const validStatuses = statusOptions.value.map((opt) => opt.value)
+  filters.status = status === 'all' || validStatuses.includes(status) ? status : 'all'
+  filters.owner = queryValue(route.query.owner) === 'me' || queryValue(route.query.mine) === 'true' ? 'me' : 'all'
+  filters.project_id = queryValue(route.query.project_id)
+  view.value = queryValue(route.query.view) === 'kanban' ? 'kanban' : 'list'
+  const requestedPage = Number(queryValue(route.query.page))
+  page.value = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+}
+
+function syncRoute() {
+  const query: Record<string, string> = {}
+  if (filters.status !== 'all') query.status = filters.status
+  if (filters.owner === 'me') query.owner = 'me'
+  if (filters.project_id) query.project_id = filters.project_id
+  if (view.value === 'kanban') query.view = 'kanban'
+  if (view.value === 'list' && page.value > 1) query.page = String(page.value)
+  const target = router.resolve({ path: '/improvements', query }).fullPath
+  syncedFullPath = target
+  // 筛选和页码写入 URL，进入详情后可通过 return_to 原样恢复。
+  router.replace({ path: '/improvements', query })
+}
+
+let syncedFullPath = ''
+
 function buildParams(extra: any = {}) {
   const params: any = {
     status: filters.status === 'all' ? '' : filters.status,
@@ -266,6 +296,7 @@ function applyStats(s: any) {
 
 async function load() {
   loading.value = true
+  syncRoute()
   try {
     if (view.value === 'kanban') {
       const res = await improvementApi.list(buildParams({ all: true }))
@@ -279,6 +310,7 @@ async function load() {
       applyStats(res.stats)
       if (page.value > totalPages.value) {
         page.value = totalPages.value
+        syncRoute()
         const fixed = await improvementApi.list(buildParams({ page: page.value, size }))
         rows.value = fixed.list || []
         total.value = fixed.total || 0
@@ -310,7 +342,10 @@ function stepPage(delta: number) {
 }
 
 function goDetail(row: any) {
-  router.push(`/improvements/${row.id}`)
+  router.push({
+    path: `/improvements/${row.id}`,
+    query: { return_to: syncedFullPath || route.fullPath }
+  })
 }
 
 async function openCreate() {
@@ -352,13 +387,26 @@ async function submit() {
     })
     ElMessage.success(t('improvements.submitSuccess'))
     dialogVisible.value = false
-    router.push(`/improvements/${res.id}`)
+    router.push({
+      path: `/improvements/${res.id}`,
+      query: { return_to: syncedFullPath || route.fullPath }
+    })
   } finally {
     saving.value = false
   }
 }
 
-onMounted(async () => {
-  await load()
+onMounted(() => {
+  initFromRoute()
+  load()
 })
+
+watch(
+  () => route.fullPath,
+  (fullPath) => {
+    if ((fullPath !== '/improvements' && !fullPath.startsWith('/improvements?')) || fullPath === syncedFullPath) return
+    initFromRoute()
+    load()
+  }
+)
 </script>

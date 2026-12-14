@@ -1,7 +1,7 @@
 <template>
   <div class="page" v-if="detail">
     <div class="row mb">
-      <a class="btn-link" @click="router.push('/improvements')">{{ $t('improvements.backToImprovements') }}</a>
+      <a class="btn-link" @click="backToList">{{ $t('improvements.backToImprovements') }}</a>
     </div>
 
     <div class="card">
@@ -161,6 +161,14 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const improvementId = route.params.id as string
+const listReturnPath = computed(() => {
+  const target = route.query.return_to
+  if (typeof target !== 'string' || (target !== '/improvements' && !target.startsWith('/improvements?'))) {
+    return '/improvements'
+  }
+  return target
+})
+const backToList = () => router.push(listReturnPath.value)
 const auth = useAuthStore()
 const meta = useMetaStore()
 const detail = ref<any>(null)
