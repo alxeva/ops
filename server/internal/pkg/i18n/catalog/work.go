@@ -43,6 +43,8 @@ var WorkEn = map[string]string{
 	"项目已结项，禁止新建任务":                                "The project is closed; creating new tasks is not allowed",
 	"操作类任务不支持异常标记和转故障单":                      "Operation tasks do not support abnormal flags or conversion to incident tickets",
 	"请填写执行结果":                                          "Please enter the execution result",
+	"操作类任务请填写整段执行结果并直接关单":                  "For operation tasks, enter the overall result and close the task directly",
+	"操作类任务不支持逐项撤销":                                "Operation tasks do not support withdrawing individual items",
 	"任务类别不合法":                                          "Invalid task category",
 	// handler/task.go
 	"接口不存在": "API endpoint not found",
@@ -203,6 +205,8 @@ var WorkJa = map[string]string{
 	"项目已结项，禁止新建任务":                                "プロジェクトは完了しているため、新規タスクの作成はできません",
 	"操作类任务不支持异常标记和转故障单":                      "操作タスクでは異常フラグと障害チケットへの変換は利用できません",
 	"请填写执行结果":                                          "実行結果を入力してください",
+	"操作类任务请填写整段执行结果并直接关单":                  "操作タスクでは実行結果をまとめて入力し、そのままクローズしてください",
+	"操作类任务不支持逐项撤销":                                "操作タスクでは項目ごとの取り消しはできません",
 	"任务类别不合法":                                          "タスク種別が不正です",
 	// handler/task.go
 	"接口不存在": "APIエンドポイントが存在しません",
@@ -363,6 +367,8 @@ var WorkKo = map[string]string{
 	"项目已结项，禁止新建任务":                                "프로젝트가 종결되어 새 작업을 생성할 수 없습니다",
 	"操作类任务不支持异常标记和转故障单":                      "작업형 과제는 이상 표시 및 장애 티켓 전환을 지원하지 않습니다",
 	"请填写执行结果":                                          "실행 결과를 입력하세요",
+	"操作类任务请填写整段执行结果并直接关单":                  "작업형 과제는 전체 실행 결과를 입력하고 바로 종료하세요",
+	"操作类任务不支持逐项撤销":                                "작업형 과제는 항목별 취소를 지원하지 않습니다",
 	"任务类别不合法":                                          "작업 유형이 올바르지 않습니다",
 	// handler/task.go
 	"接口不存在": "API 엔드포인트를 찾을 수 없습니다",
@@ -523,6 +529,8 @@ var WorkEs = map[string]string{
 	"项目已结项，禁止新建任务":                                "El proyecto está cerrado; no se permite crear nuevas tareas",
 	"操作类任务不支持异常标记和转故障单":                      "Las tareas operativas no admiten marcas de anomalía ni su conversión en incidencias",
 	"请填写执行结果":                                          "Introduzca el resultado de la ejecución",
+	"操作类任务请填写整段执行结果并直接关单":                  "En las tareas operativas, introduzca el resultado global y cierre la tarea directamente",
+	"操作类任务不支持逐项撤销":                                "Las tareas operativas no permiten retirar elementos individuales",
 	"任务类别不合法":                                          "Categoría de tarea no válida",
 	// handler/task.go
 	"接口不存在": "Endpoint de API no encontrado",

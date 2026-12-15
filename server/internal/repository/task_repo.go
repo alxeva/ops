@@ -12,10 +12,10 @@ import (
 
 const taskInsertSQL = `INSERT INTO tasks
 	(task_no, kind, category, title, template_id, project_id, env_code, shift_id, task_date, task_time,
-	 assignee_id, origin_assignee_id, executor_ids, status, description, operation_process, note, completed_at, cancelled_at,
+	 assignee_id, origin_assignee_id, executor_ids, status, description, operation_process, execution_result, note, completed_at, cancelled_at,
 	 cancelled_by, cancel_reason, reassigned_from, item_total, item_done, required_total,
 	 required_done, abnormal_total, dedupe_key, created_at, updated_at, created_by, updated_by, version)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?, NULL, ?, 0, ?, 0, 0, ?, ?, ?, ?, ?, 0)`
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?, NULL, ?, 0, ?, 0, 0, ?, ?, ?, ?, ?, 0)`
 
 // TaskInsert 是任务新建所需字段。
 type TaskInsert struct {
@@ -35,6 +35,7 @@ type TaskInsert struct {
 	Status           string
 	Description      string
 	OperationProcess string
+	ExecutionResult  string
 	Note             string
 	CancelReason     string
 	ItemTotal        int
@@ -104,6 +105,13 @@ func (r *Repository) CompleteTaskExec(taskID uint64, operatorID uint64, now time
 	return err
 }
 
+// CompleteOperationTaskExec 保存操作类任务的整段执行结果并直接关单。
+func (r *Repository) CompleteOperationTaskExec(taskID uint64, result string, operatorID uint64, now time.Time) error {
+	_, err := r.Exec(`UPDATE tasks SET execution_result = ?, status = ?, completed_at = ?, updated_by = ?
+		WHERE id = ? AND status IN (?, ?)`, result, "done", now, operatorID, taskID, "todo", "doing")
+	return err
+}
+
 // CancelTaskExec 用户取消任务，释放去重键以便补生成。
 func (r *Repository) CancelTaskExec(taskID uint64, operatorID uint64, reason string, now time.Time) error {
 	_, err := r.Exec(`UPDATE tasks SET status = ?, cancelled_at = ?, cancelled_by = ?, cancel_reason = ?,
@@ -148,7 +156,7 @@ func (r *Repository) ProjectByID(id uint64) (entity.Project, error) {
 func (r *Repository) InsertTaskTx(tx *sqlx.Tx, in TaskInsert) (uint64, error) {
 	return dbx.InsertID(tx, taskInsertSQL,
 		in.TaskNo, in.Kind, in.Category, in.Title, in.TemplateID, in.ProjectID, in.EnvCode, in.ShiftID, in.TaskDate, in.TaskTime,
-		in.AssigneeID, in.OriginAssigneeID, in.ExecutorIDs, in.Status, in.Description, in.OperationProcess, in.Note, in.CancelReason,
+		in.AssigneeID, in.OriginAssigneeID, in.ExecutorIDs, in.Status, in.Description, in.OperationProcess, in.ExecutionResult, in.Note, in.CancelReason,
 		in.ItemTotal, in.RequiredTotal, in.DedupeKey, in.Now, in.Now, in.CreatedBy, in.UpdatedBy)
 }
 

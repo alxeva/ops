@@ -96,7 +96,20 @@ func (h *Handler) UnlinkTaskIncident(c *gin.Context) {
 }
 
 func (h *Handler) CompleteTask(c *gin.Context) {
-	if err := h.S.Tasks.Complete(h.user(c), pathID(c, "id")); err != nil {
+	if err := h.S.Tasks.Complete(h.user(c), pathID(c, "id"), ""); err != nil {
+		fail(c, err)
+		return
+	}
+	response.OK(c, gin.H{"ok": true})
+}
+
+// CompleteOperationTask 保存操作类任务的整段执行结果并直接关单。
+func (h *Handler) CompleteOperationTask(c *gin.Context) {
+	var in dto.OperationResultInput
+	if !h.bind(c, &in) {
+		return
+	}
+	if err := h.S.Tasks.Complete(h.user(c), pathID(c, "id"), in.Result); err != nil {
 		fail(c, err)
 		return
 	}

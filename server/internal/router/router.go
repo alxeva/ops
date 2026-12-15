@@ -127,6 +127,7 @@ func New(cfg *config.Config, h *handler.Handler, authSvc *service.AuthService) *
 		auth.POST("/tasks/:id/items/:itemId/incident", h.CreateTaskIncident)
 		auth.DELETE("/tasks/:id/items/:itemId/incident", h.UnlinkTaskIncident)
 		auth.POST("/tasks/:id/complete", h.CompleteTask)
+		auth.POST("/tasks/:id/operation-result", h.CompleteOperationTask)
 		auth.POST("/tasks/:id/cancel", h.CancelTask)
 		auth.POST("/tasks/:id/handover", h.HandoverTask)
 

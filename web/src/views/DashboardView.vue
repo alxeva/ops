@@ -274,8 +274,14 @@
           </el-table-column>
           <el-table-column :label="$t('dashboard.colChecklistProgress')" width="120">
             <template #default="{ row }">
-              {{ row.progress?.done || 0 }} / {{ row.progress?.total || 0 }}
-              <span class="muted xs">{{ progressPct(row) }}%</span>
+              <template v-if="row.category === 'operation'">
+                <span v-if="row.status === 'done'" class="badge green">{{ $t('tasks.itemExecuted') }}</span>
+                <span v-else class="muted xs">—</span>
+              </template>
+              <template v-else>
+                {{ row.progress?.done || 0 }} / {{ row.progress?.total || 0 }}
+                <span class="muted xs">{{ progressPct(row) }}%</span>
+              </template>
             </template>
           </el-table-column>
           <el-table-column :label="$t('common.status')" width="90">
@@ -384,10 +390,6 @@
             <el-radio value="operation">{{ $t('tasks.categoryOperation') }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item v-if="planForm.category === 'operation'" :label="$t('tasks.operationProcess')">
-          <el-input v-model="planForm.operation_process" type="textarea" :rows="4" :placeholder="$t('tasks.operationProcessPlaceholder')" />
-          <div class="muted xs" style="margin-top: 4px">{{ $t('tasks.operationProcessHint') }}</div>
-        </el-form-item>
         <el-form-item :label="$t('dashboard.belongProject')">
           <el-select v-model="planForm.project_id" clearable :placeholder="$t('dashboard.noProjectOption')" style="width: 100%" @change="onPlanProjectChange">
             <el-option v-for="p in meta.projects" :key="p.id" :label="`${p.name}（${p.code}）`" :value="p.id" />
@@ -400,7 +402,7 @@
           </el-select>
         </el-form-item>
         <el-form-item :label="$t('dashboard.colOwner')" required>
-          <el-select v-model="planForm.assignee_id" filterable :disabled="!auth.isManager" style="width: 100%">
+          <el-select v-model="planForm.assignee_id" filterable :disabled="!auth.isManager" :placeholder="$t('tasks.selectOwners')" style="width: 100%">
             <el-option v-for="u in meta.users" :key="u.id" :label="`${u.name}（${u.emp_no}）`" :value="u.id" />
           </el-select>
           <div v-if="!auth.isManager" class="muted xs" style="margin-top: 4px">{{ $t('dashboard.planAssigneeHint') }}</div>
@@ -415,12 +417,16 @@
             style="width: 150px; margin-left: 8px"
           />
         </el-form-item>
-        <el-form-item :label="planForm.category === 'operation' ? $t('tasks.formOperationItems') : $t('dashboard.planItems')" required>
+        <el-form-item v-if="planForm.category === 'operation'" :label="$t('tasks.operationProcess')">
+          <el-input v-model="planForm.operation_process" type="textarea" :rows="4" :placeholder="$t('tasks.operationProcessPlaceholder')" />
+          <div class="muted xs" style="margin-top: 4px">{{ $t('tasks.operationProcessHint') }}</div>
+        </el-form-item>
+        <el-form-item v-if="planForm.category !== 'operation'" :label="$t('dashboard.planItems')" required>
           <el-input
             v-model="planForm.items_text"
             type="textarea"
             :rows="4"
-            :placeholder="planForm.category === 'operation' ? $t('tasks.formOperationItemsPlaceholder') : $t('dashboard.planItemsPlaceholder')"
+            :placeholder="$t('dashboard.planItemsPlaceholder')"
           />
         </el-form-item>
         <el-form-item :label="$t('common.remark')">
@@ -673,8 +679,8 @@ async function openPlanTask() {
     env_code: project?.env_codes?.[0] || '',
     task_date: todayFn(),
     task_time: '10:00',
-    // 值班员固定为本人；主管默认取第一个可选人员
-    assignee_id: !auth.isManager && auth.user?.id ? auth.user.id : meta.users[0]?.id || '',
+    // 主管/管理员主动选择负责人；值班员按权限规则固定为本人。
+    assignee_id: !auth.isManager && auth.user?.id ? auth.user.id : '',
     items_text: ''
   })
   planVisible.value = true
@@ -743,6 +749,10 @@ async function submitPlanTask() {
     ElMessage.warning(t('dashboard.warnTaskTitle'))
     return
   }
+  if (!planForm.assignee_id) {
+    ElMessage.warning(t('tasks.msgAssigneeRequired'))
+    return
+  }
   if (!planForm.task_date) {
     ElMessage.warning(t('dashboard.warnPlanDate'))
     return
@@ -751,11 +761,13 @@ async function submitPlanTask() {
     ElMessage.warning(t('dashboard.warnDeployEnv'))
     return
   }
-  const items = String(planForm.items_text || '')
-    .split('\n')
-    .map((v: string) => v.trim())
-    .filter(Boolean)
-  if (!items.length) {
+  const items = planForm.category === 'operation'
+    ? []
+    : String(planForm.items_text || '')
+      .split('\n')
+      .map((v: string) => v.trim())
+      .filter(Boolean)
+  if (planForm.category !== 'operation' && !items.length) {
     ElMessage.warning(t('dashboard.warnPlanItems'))
     return
   }

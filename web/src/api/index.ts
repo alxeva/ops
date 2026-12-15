@@ -69,6 +69,8 @@ export const taskApi = {
   createIncident: (id: number | string, itemId: number | string, data: any) => http.post(`/tasks/${id}/items/${itemId}/incident`, data) as any,
   unlinkIncident: (id: number | string, itemId: number | string) => http.delete(`/tasks/${id}/items/${itemId}/incident`) as any,
   complete: (id: number | string) => http.post(`/tasks/${id}/complete`) as any,
+  completeOperation: (id: number | string, result: string) =>
+    http.post(`/tasks/${id}/operation-result`, { result }) as any,
   cancel: (id: number | string, reason: string) => http.post(`/tasks/${id}/cancel`, { reason }) as any,
   handover: (id: number | string, data: any) => http.post(`/tasks/${id}/handover`, data) as any,
   createPlan: (data: any) => http.post('/tasks/plan', data) as any,

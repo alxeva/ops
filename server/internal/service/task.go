@@ -71,11 +71,8 @@ func (s *TaskService) UpdateItem(p principal.Principal, taskID uint64, in ItemIn
 		return apperr.Forbidden("只有任务执行对象可以填写检查项")
 	}
 	operation := t.Category == TaskCategoryOperation
-	if operation && in.Abnormal {
-		return apperr.Rule("操作类任务不支持异常标记和转故障单")
-	}
-	if operation && strings.TrimSpace(in.Result) == "" {
-		return apperr.BadRequest("请填写执行结果")
+	if operation {
+		return apperr.Rule("操作类任务请填写整段执行结果并直接关单")
 	}
 	itemID := parseID(in.ItemID)
 	item, err := s.repo.TaskItemByID(itemID)
@@ -89,9 +86,7 @@ func (s *TaskService) UpdateItem(p principal.Principal, taskID uint64, in ItemIn
 		return apperr.Rule("该检查项已转为故障单，不能改回正常")
 	}
 	result := in.Result
-	if operation {
-		result = strings.TrimSpace(result)
-	} else if result == "" {
+	if result == "" {
 		if in.Abnormal {
 			result = "异常"
 		} else {
@@ -121,6 +116,9 @@ func (s *TaskService) ResetItem(p principal.Principal, taskID, itemID uint64) er
 	}
 	if t.Status == "done" || t.Status == "cancelled" {
 		return apperr.Conflict("任务已结束，无法撤销")
+	}
+	if t.Category == TaskCategoryOperation {
+		return apperr.Rule("操作类任务不支持逐项撤销")
 	}
 	if !canOperateTask(t, p) {
 		return apperr.Forbidden("只有任务执行对象可以撤销检查项")
@@ -208,7 +206,7 @@ func (s *TaskService) recalc(taskID uint64, p principal.Principal) error {
 	return s.repo.RecalcTaskExec(taskID, total, done, reqTotal, reqDone, abnormal, status, p.UserID)
 }
 
-func (s *TaskService) Complete(p principal.Principal, taskID uint64) error {
+func (s *TaskService) Complete(p principal.Principal, taskID uint64, operationResult string) error {
 	t, err := s.repo.TaskByID(taskID)
 	if err != nil {
 		return apperr.NotFound("任务不存在")
@@ -222,18 +220,28 @@ func (s *TaskService) Complete(p principal.Principal, taskID uint64) error {
 	if !canOperateTask(t, p) {
 		return apperr.Forbidden("只有任务执行对象可以完成任务")
 	}
-	items, _ := s.repo.TaskItemsByTaskID(taskID)
-	for _, it := range items {
-		if it.Required && !it.Done {
-			return apperr.Rulef("必填检查项「%s」尚未完成", it.Title)
-		}
-		if it.Done && it.Abnormal && it.IncidentID == nil {
-			return apperr.Rulef("检查项「%s」已标记异常，请先转故障单", it.Title)
-		}
-	}
 	now := time.Now()
-	if err := s.repo.CompleteTaskExec(taskID, p.UserID, now); err != nil {
-		return err
+	if t.Category == TaskCategoryOperation {
+		operationResult = strings.TrimSpace(operationResult)
+		if operationResult == "" {
+			return apperr.BadRequest("请填写执行结果")
+		}
+		if err := s.repo.CompleteOperationTaskExec(taskID, operationResult, p.UserID, now); err != nil {
+			return err
+		}
+	} else {
+		items, _ := s.repo.TaskItemsByTaskID(taskID)
+		for _, it := range items {
+			if it.Required && !it.Done {
+				return apperr.Rulef("必填检查项「%s」尚未完成", it.Title)
+			}
+			if it.Done && it.Abnormal && it.IncidentID == nil {
+				return apperr.Rulef("检查项「%s」已标记异常，请先转故障单", it.Title)
+			}
+		}
+		if err := s.repo.CompleteTaskExec(taskID, p.UserID, now); err != nil {
+			return err
+		}
 	}
 	s.audit(p, "task.complete", "task", uintToString(taskID), nil)
 	s.registerDirty(t.TaskDate, t.TaskDate, "task_complete", "task", &t.ID)
@@ -346,7 +354,10 @@ func (s *TaskService) CreatePlan(p principal.Principal, in PlanTaskInput) (uint6
 		}
 	}
 	items := in.Items
-	if len(items) == 0 {
+	if category == TaskCategoryOperation {
+		// 操作类只有任务级执行结果，不创建逐项检查/执行记录。
+		items = nil
+	} else if len(items) == 0 {
 		items = []string{"现场检查并记录结果"}
 	}
 	var projPtr *uint64
@@ -375,8 +386,10 @@ func (s *TaskService) CreatePlan(p principal.Principal, in PlanTaskInput) (uint6
 		if err != nil {
 			return err
 		}
-		if err := s.repo.InsertPlanItemsTx(tx, taskID, items, now); err != nil {
-			return err
+		if category != TaskCategoryOperation {
+			if err := s.repo.InsertPlanItemsTx(tx, taskID, items, now); err != nil {
+				return err
+			}
 		}
 		id = taskID
 		return s.auditTx(tx, p, "task.create", "task", uintToString(id), in)

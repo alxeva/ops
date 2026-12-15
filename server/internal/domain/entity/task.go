@@ -45,6 +45,7 @@ type Task struct {
 	Status           string     `json:"status"`
 	Description      string     `json:"description"`
 	OperationProcess string     `json:"operation_process"`
+	ExecutionResult  string     `json:"execution_result"`
 	Note             string     `json:"note"`
 	CompletedAt      *time.Time `json:"completed_at"`
 	CancelledAt      *time.Time `json:"cancelled_at"`

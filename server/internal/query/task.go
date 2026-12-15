@@ -132,7 +132,7 @@ func (q *Queries) MapTaskJoined(tasks []TaskJoined) []dto.TaskRow {
 				Role: t.AssigneeRole, TeamID: leaveDerefID(t.AssigneeTeamID), Team: t.AssigneeTeam},
 			OriginAssignee: dto.UserBrief{ID: t.OriginAssigneeID, EmpNo: t.OriginEmpNo, Name: t.OriginName,
 				Role: t.OriginRole, TeamID: leaveDerefID(t.OriginTeamID), Team: t.OriginTeam},
-			Status: t.Status, Description: t.Description, OperationProcess: t.OperationProcess,
+			Status: t.Status, Description: t.Description, OperationProcess: t.OperationProcess, ExecutionResult: t.ExecutionResult,
 			Progress: dto.TaskProgress{Done: t.ItemDone, Total: t.ItemTotal}, Abnormal: t.AbnormalTotal,
 			Overdue:        t.TaskDate < today && (t.Status == "todo" || t.Status == "doing"),
 			ReassignedFrom: t.ReassignedFrom, Version: t.Version, CreatedAt: t.CreatedAt,
@@ -267,7 +267,7 @@ func (q *Queries) ListFor(p principal.Principal, in dto.TaskQuery) ([]dto.TaskRo
 	}
 	_ = q.selectx(&tasks, "SELECT "+TaskJoinSelect+", COUNT(*) OVER() AS total_count FROM tasks "+
 		strings.Join(TaskJoinTables, " ")+where+
-		" ORDER BY tasks.task_date DESC, tasks.task_time DESC, tasks.id DESC LIMIT ? OFFSET ?", listArgs...)
+		" ORDER BY tasks.created_at DESC, tasks.id DESC LIMIT ? OFFSET ?", listArgs...)
 	var total int64
 	if len(tasks) > 0 {
 		total = tasks[0].TotalCount
@@ -316,9 +316,14 @@ func (q *Queries) Get(id uint64) (*dto.TaskDetail, error) {
 	if err := q.getx(&joined, taskSelectSQL()+" WHERE tasks.id = ?", id); err != nil {
 		return nil, apperr.NotFound("任务不存在")
 	}
+	if joined.Category == "" {
+		joined.Category = "inspection"
+	}
 	rows := q.MapTaskJoined([]TaskJoined{joined})
 	var items []entity.TaskItem
-	_ = q.selectx(&items, "SELECT * FROM task_items WHERE task_id = ? ORDER BY sort_no", id)
+	if joined.Category != "operation" {
+		_ = q.selectx(&items, "SELECT * FROM task_items WHERE task_id = ? ORDER BY sort_no", id)
+	}
 	itemRows := make([]dto.TaskItemRow, 0, len(items))
 	for _, it := range items {
 		itemRows = append(itemRows, dto.TaskItemRow{ID: it.ID, Title: it.Title, Required: it.Required, Done: it.Done,

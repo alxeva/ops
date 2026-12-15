@@ -35,6 +35,7 @@ type TaskRow struct {
 	Overdue          bool         `json:"overdue"`
 	Description      string       `json:"description"`
 	OperationProcess string       `json:"operation_process"`
+	ExecutionResult  string       `json:"execution_result"`
 	ReassignedFrom   *uint64      `json:"reassigned_from,string,omitempty"`
 	CancelReason     string       `json:"cancel_reason,omitempty"`
 	CancelledAt      *time.Time   `json:"cancelled_at"`
@@ -88,6 +89,11 @@ type ItemInput struct {
 	Abnormal bool   `json:"abnormal"`
 	Result   string `json:"result"`
 	Version  int    `json:"version"`
+}
+
+// OperationResultInput 是操作类任务的整段执行结果入参。
+type OperationResultInput struct {
+	Result string `json:"result"`
 }
 
 // PlanTaskInput 是计划任务新建入参。

@@ -112,8 +112,14 @@
             </el-table-column>
             <el-table-column :label="$t('tasks.colItems')" width="150">
               <template #default="{ row }">
-                <span class="num">{{ row.progress?.done || 0 }}/{{ row.progress?.total || 0 }}</span>
-                <span v-if="row.abnormal > 0" class="badge red" style="margin-left: 8px;">{{ $t('tasks.itemAbnormal') }}</span>
+                <template v-if="row.category === 'operation'">
+                  <span v-if="row.status === 'done'" class="badge green">{{ $t('tasks.itemExecuted') }}</span>
+                  <span v-else class="muted xs">—</span>
+                </template>
+                <template v-else>
+                  <span class="num">{{ row.progress?.done || 0 }}/{{ row.progress?.total || 0 }}</span>
+                  <span v-if="row.abnormal > 0" class="badge red" style="margin-left: 8px;">{{ $t('tasks.itemAbnormal') }}</span>
+                </template>
               </template>
             </el-table-column>
             <el-table-column :label="$t('common.status')" width="100">
@@ -145,15 +151,6 @@
             <el-radio value="operation">{{ $t('tasks.categoryOperation') }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item v-if="planForm.category === 'operation'" :label="$t('tasks.operationProcess')">
-          <el-input
-            v-model="planForm.operation_process"
-            type="textarea"
-            :rows="4"
-            :placeholder="$t('tasks.operationProcessPlaceholder')"
-          />
-          <div class="muted xs" style="margin-top: 4px">{{ $t('tasks.operationProcessHint') }}</div>
-        </el-form-item>
         <el-form-item :label="$t('tasks.formProject')">
           <el-select v-model="planForm.project_id" clearable :placeholder="$t('tasks.noProject')" style="width: 100%" @change="onPlanProjectChange">
             <el-option v-for="p in meta.projects" :key="p.id" :label="$t('tasks.nameWithCode', { name: p.name, code: p.code })" :value="p.id" />
@@ -166,7 +163,7 @@
           </el-select>
         </el-form-item>
         <el-form-item :label="$t('tasks.owner')" required>
-          <el-select v-model="planForm.assignee_id" filterable :disabled="!auth.isManager" style="width: 100%">
+          <el-select v-model="planForm.assignee_id" filterable :disabled="!auth.isManager" :placeholder="$t('tasks.selectOwners')" style="width: 100%">
             <el-option v-for="u in activeUsers" :key="u.id" :label="$t('tasks.nameWithCode', { name: u.name, code: u.emp_no })" :value="u.id" />
           </el-select>
           <div v-if="!auth.isManager" class="muted xs" style="margin-top: 4px">{{ $t('tasks.assigneeHint') }}</div>
@@ -175,13 +172,17 @@
           <el-date-picker v-model="planForm.task_date" type="date" value-format="YYYY-MM-DD" style="width: 180px" />
           <el-time-picker v-model="planForm.task_time" value-format="HH:mm" format="HH:mm" :placeholder="$t('tasks.formTimePlaceholder')" style="width: 150px; margin-left: 8px" />
         </el-form-item>
-        <el-form-item :label="planForm.category === 'operation' ? $t('tasks.formOperationItems') : $t('tasks.formItems')" required>
+        <el-form-item v-if="planForm.category === 'operation'" :label="$t('tasks.operationProcess')">
           <el-input
-            v-model="planForm.items_text"
+            v-model="planForm.operation_process"
             type="textarea"
             :rows="4"
-            :placeholder="planForm.category === 'operation' ? $t('tasks.formOperationItemsPlaceholder') : $t('tasks.formItemsPlaceholder')"
+            :placeholder="$t('tasks.operationProcessPlaceholder')"
           />
+          <div class="muted xs" style="margin-top: 4px">{{ $t('tasks.operationProcessHint') }}</div>
+        </el-form-item>
+        <el-form-item v-if="planForm.category !== 'operation'" :label="$t('tasks.formItems')" required>
+          <el-input v-model="planForm.items_text" type="textarea" :rows="4" :placeholder="$t('tasks.formItemsPlaceholder')" />
         </el-form-item>
         <el-form-item :label="$t('common.remark')">
           <el-input v-model="planForm.description" :placeholder="$t('tasks.formRemarkPlaceholder')" />
@@ -268,9 +269,6 @@ function taskExtra(row: any) {
     let text = t('tasks.extraCancelled', { reason: row.cancel_reason || '—' })
     if (row.cancelled_by_name) text += t('tasks.extraCancelledBy', { by: row.cancelled_by_name })
     bits.push(text)
-  }
-  if (row.reassigned_from || row.origin_assignee) {
-    bits.push(t('tasks.extraReassigned', { name: row.reassigned_from?.name || row.origin_assignee?.name || '—' }))
   }
   if (row.handovers?.length) bits.push(t('tasks.extraHandedOver'))
   return bits.join(' · ')
@@ -460,8 +458,8 @@ async function openPlanTask() {
     env_code: (project?.env_codes || [])[0] || '',
     task_date: defaultDate,
     task_time: '10:00',
-    // 默认负责人：当前用户为非 admin 时取本人，否则取第一个可选人员（admin 不可作为负责人）
-    assignee_id: auth.user && auth.user.role !== 'admin' && auth.user.id ? auth.user.id : activeUsers.value[0]?.id || '',
+    // 主管/管理员主动选择负责人；值班员按权限规则固定为本人。
+    assignee_id: !auth.isManager && auth.user?.id ? auth.user.id : '',
     items_text: ''
   })
   planVisible.value = true
@@ -485,11 +483,13 @@ async function submitPlanTask() {
     ElMessage.warning(t('tasks.msgEnvRequired'))
     return
   }
-  const items = planForm.items_text
-    .split('\n')
-    .map((v: string) => v.trim())
-    .filter(Boolean)
-  if (!items.length) {
+  const items = planForm.category === 'operation'
+    ? []
+    : planForm.items_text
+      .split('\n')
+      .map((v: string) => v.trim())
+      .filter(Boolean)
+  if (planForm.category !== 'operation' && !items.length) {
     ElMessage.warning(t('tasks.msgItemsRequired'))
     return
   }
