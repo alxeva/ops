@@ -1154,9 +1154,11 @@ onMounted(async () => {
   background-color: #f3f8ff;
 }
 .sched-table :deep(.schedule-cell) {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 2px;
   padding: 2px;
   border-radius: 7px;
   text-align: center;
