@@ -1157,7 +1157,7 @@ onMounted(async () => {
   min-height: 58px;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 8px;
   padding: 2px;
   border-radius: 7px;
   text-align: center;
