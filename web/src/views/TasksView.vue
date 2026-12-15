@@ -91,7 +91,8 @@
             </el-table-column>
             <el-table-column :label="$t('tasks.env')" width="90">
               <template #default="{ row }">
-                <span class="badge gray"><span :class="{ nil: (meta.envLabel(row.env_code) || row.env_code || '—') === '—' }">{{ meta.envLabel(row.env_code) || row.env_code || '—' }}</span></span>
+                <span v-if="meta.envLabel(row.env_code) || row.env_code" class="badge gray">{{ meta.envLabel(row.env_code) || row.env_code }}</span>
+                <span v-else class="muted">—</span>
               </template>
             </el-table-column>
             <el-table-column :label="$t('tasks.colExecutors')" width="130">
