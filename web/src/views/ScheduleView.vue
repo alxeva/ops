@@ -215,9 +215,9 @@
 
     <el-dialog v-model="cellVisible" :title="cellTitle" width="560px">
       <div v-if="cellData">
-        <div class="info-grid mb">
-          <div><div class="k">{{ $t('schedule.cell.team') }}</div><div class="v"><span :class="{ nil: (cellData.user?.team || '—') === '—' }">{{ cellData.user?.team || '—' }}</span></div></div>
-          <div><div class="k">{{ $t('schedule.cell.role') }}</div><div class="v">{{ roleLabel(cellData.user?.role) }}</div></div>
+        <div class="info-grid cell-meta-grid mb">
+          <div class="cell-meta-item"><span class="k">{{ $t('schedule.cell.team') }}</span><span class="v"><span :class="{ nil: (cellData.user?.team || '—') === '—' }">{{ cellData.user?.team || '—' }}</span></span></div>
+          <div class="cell-meta-item"><span class="k">{{ $t('schedule.cell.role') }}</span><span class="v">{{ roleLabel(cellData.user?.role) }}</span></div>
         </div>
 
         <div v-if="cellLeaveBlock" class="warn-line mb">
@@ -655,9 +655,11 @@ function shiftBlockStyle(shift: any) {
   const color = shift?.color || '#64748b'
   return {
     color,
-    background: `${color}0d`,
-    borderColor: `${color}24`,
-    '--shift-color': color
+    '--shift-color': color,
+    '--shift-bg': `${color}0d`,
+    '--shift-border': `${color}24`,
+    '--shift-hover-bg': `${color}17`,
+    '--shift-hover-border': `${color}45`
   } as Record<string, string>
 }
 function hasUnfilled(date: string, row: any) {
@@ -1045,6 +1047,7 @@ onMounted(async () => {
 .sched-table {
   --el-table-border-color: #edf1f5;
   --el-table-header-bg-color: #f8fafc;
+  --el-table-row-hover-bg-color: transparent;
 }
 .sched-table :deep(th.el-table__cell) {
   padding: 12px 8px 10px;
@@ -1054,6 +1057,7 @@ onMounted(async () => {
 .sched-table :deep(td.el-table__cell) {
   padding: 9px 8px;
   border-bottom: 1px solid #f0f3f7;
+  vertical-align: middle;
 }
 .sched-table :deep(td.name-col) {
   padding-left: 16px;
@@ -1137,36 +1141,34 @@ onMounted(async () => {
 .sched-table :deep(.sched-weekend) {
   background: #fbfcfd;
 }
-.sched-table :deep(.sched-today),
-.sched-table :deep(.el-table__body tr:hover > td.el-table__cell.sched-today) {
+.sched-table :deep(.sched-today) {
   background: #f3f8ff;
 }
 .sched-table :deep(.el-table__body tr:hover > td.el-table__cell) {
-  background-color: #fafcff;
+  background-color: transparent;
 }
 .sched-table :deep(.el-table__body tr:hover > td.el-table__cell.sched-weekend) {
-  background: #f8fafc;
+  background-color: #fbfcfd;
 }
 .sched-table :deep(.el-table__body tr:hover > td.el-table__cell.sched-today) {
-  background: #eef5ff;
+  background-color: #f3f8ff;
 }
 .sched-table :deep(.schedule-cell) {
   min-height: 58px;
-  align-items: stretch;
+  align-items: center;
   justify-content: center;
   gap: 5px;
   padding: 2px;
   border-radius: 7px;
   text-align: center;
-  transition: background-color .16s ease, box-shadow .16s ease;
 }
 .sched-table :deep(.schedule-cell.filled) {
   border-color: transparent;
 }
 .sched-table :deep(.schedule-cell:hover) {
   border-color: transparent;
-  background: rgba(37, 99, 235, .055);
-  box-shadow: inset 0 0 0 1px #d7e4f5;
+  background: transparent;
+  box-shadow: none;
 }
 .shift-block {
   display: grid;
@@ -1176,9 +1178,16 @@ onMounted(async () => {
   width: 100%;
   min-height: 43px;
   padding: 6px 9px;
-  border: 1px solid;
+  border: 1px solid var(--shift-border);
   border-radius: 7px;
+  background: var(--shift-bg);
   text-align: left;
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.shift-block:hover {
+  border-color: var(--shift-hover-border);
+  background: var(--shift-hover-bg);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .06);
 }
 .shift-block.compact {
   min-height: 34px;
@@ -1263,13 +1272,24 @@ onMounted(async () => {
 .sched-table :deep(.schedule-cell.off) {
   background: none;
 }
-.sched-table :deep(.schedule-cell.off:hover) {
-  background: rgba(100, 116, 139, .04);
-  box-shadow: inset 0 0 0 1px #e2e8f0;
-}
 .sched-table :deep(.el-table__body td.el-table__cell:not(.name-col)),
 .sched-table :deep(.el-table__body td.el-table__cell:not(.name-col) .cell) {
   cursor: pointer;
+}
+.cell-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+}
+.cell-meta-item .k {
+  flex: 0 0 78px;
+  width: 78px;
+  margin-bottom: 0;
+}
+.cell-meta-item .v {
+  min-width: 0;
+  color: #1e293b;
 }
 /* 单元格详情弹窗内的提示：多行显示时增加行距 */
 .warn-line {
