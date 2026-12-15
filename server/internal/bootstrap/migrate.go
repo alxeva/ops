@@ -73,29 +73,42 @@ func Migrate(db *sqlx.DB, dir string) ([]string, int64, error) {
 	}
 	defer releaseMigrateLock(db, driver)
 
-	// 已应用集合（schema_migrations）+ 历史基线（schema_version，可能不存在）
+	// 已应用集合（schema_migrations）+ 历史基线（schema_version，可能不存在）。
 	appliedSet, err := appliedVersions(db)
 	if err != nil {
 		return nil, 0, err
+	}
+	// 版本号必须唯一对应一个脚本。历史上删除过增量脚本，但库中的执行记录仍保留；
+	// 若复用同一版本号，启动时会静默跳过新脚本，因此这里必须显式失败。
+	for _, f := range files {
+		if appliedName, ok := appliedSet[f.version]; ok && appliedName != f.name {
+			return nil, 0, fmt.Errorf("迁移版本 %d 已由 %s 执行，不能复用为 %s；请使用新的版本号",
+				f.version, appliedName, f.name)
+		}
 	}
 	legacy, err := legacyVersion(db)
 	if err != nil {
 		return nil, 0, err
 	}
+	// schema_version 只用于补记 V1 基线。历史版本号可能已达到 1004000，
+	// 不能据此把之后新增的迁移也标记为已执行。
 	for _, f := range files {
-		if f.version <= legacy && !appliedSet[f.version] {
+		if f.version == 1 && legacy >= 1 {
+			if _, exists := appliedSet[f.version]; exists {
+				continue
+			}
 			if err := markApplied(db, driver, f); err != nil {
 				return nil, 0, err
 			}
-			appliedSet[f.version] = true
-			migLog.Infof("[migrate] 基线补记 %s（版本 %d，由 schema_version=%d 识别）", f.name, f.version, legacy)
+			appliedSet[f.version] = f.name
+			migLog.Infof("[migrate] 基线补记 %s（由 schema_version=%d 识别）", f.name, legacy)
 		}
 	}
 
 	var applied []string
 	var latest int64
 	for _, f := range files {
-		if appliedSet[f.version] {
+		if _, alreadyApplied := appliedSet[f.version]; alreadyApplied {
 			if f.version > latest {
 				latest = f.version
 			}
@@ -109,7 +122,7 @@ func Migrate(db *sqlx.DB, dir string) ([]string, int64, error) {
 			return applied, 0, fmt.Errorf("执行迁移 %s 失败（MySQL 请确认 DSN 已开启 multiStatements=true）: %w", f.name, err)
 		}
 		// 迁移记录由脚本末尾的 INSERT INTO schema_migrations 行自行写入（见 internal/version 的脚本模板）
-		appliedSet[f.version] = true
+		appliedSet[f.version] = f.name
 		applied = append(applied, f.name)
 		latest = f.version
 		migLog.Infof("[migrate] 已应用 %s（版本 %d）", f.name, f.version)
@@ -147,16 +160,19 @@ func listMigrations(dir string) ([]migrationFile, error) {
 	return files, nil
 }
 
-// appliedVersions 读取 schema_migrations 中已应用的版本集合（表不存在视为空）。
-func appliedVersions(db *sqlx.DB) (map[int64]bool, error) {
-	set := map[int64]bool{}
-	var versions []int64
-	if err := db.Select(&versions, "SELECT version FROM schema_migrations"); err != nil {
+// appliedVersions 读取 schema_migrations 中已应用的版本与脚本名（表不存在视为空）。
+func appliedVersions(db *sqlx.DB) (map[int64]string, error) {
+	set := map[int64]string{}
+	var rows []struct {
+		Version int64  `db:"version"`
+		Name    string `db:"name"`
+	}
+	if err := db.Select(&rows, "SELECT version, name FROM schema_migrations"); err != nil {
 		// 首次运行时表可能不存在，忽略查询错误
 		return set, nil
 	}
-	for _, v := range versions {
-		set[v] = true
+	for _, row := range rows {
+		set[row.Version] = row.Name
 	}
 	return set, nil
 }
