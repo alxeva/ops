@@ -386,8 +386,8 @@
         </el-form-item>
         <el-form-item :label="$t('tasks.formCategory')" required>
           <el-radio-group v-model="planForm.category">
-            <el-radio value="inspection">{{ $t('tasks.categoryInspection') }}</el-radio>
             <el-radio value="operation">{{ $t('tasks.categoryOperation') }}</el-radio>
+            <el-radio value="inspection">{{ $t('tasks.categoryInspection') }}</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item :label="$t('dashboard.belongProject')">
@@ -523,7 +523,7 @@ const incidentForm = reactive({
 
 const planForm = reactive<any>({
   title: '',
-  category: 'inspection',
+  category: 'operation',
   operation_process: '',
   description: '',
   project_id: '',
@@ -672,7 +672,7 @@ async function openPlanTask() {
   const project: any = meta.projects[0]
   Object.assign(planForm, {
     title: '',
-    category: 'inspection',
+    category: 'operation',
     operation_process: '',
     description: '',
     project_id: project?.id || '',

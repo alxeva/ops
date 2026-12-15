@@ -219,8 +219,8 @@
         <el-form-item :label="$t('improvements.project.fieldTaskTitle')" required><el-input v-model="taskForm.title" /></el-form-item>
         <el-form-item :label="$t('tasks.formCategory')" required>
           <el-radio-group v-model="taskForm.category">
-            <el-radio value="inspection">{{ $t('tasks.categoryInspection') }}</el-radio>
             <el-radio value="operation">{{ $t('tasks.categoryOperation') }}</el-radio>
+            <el-radio value="inspection">{{ $t('tasks.categoryInspection') }}</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item :label="$t('improvements.project.fieldTaskDesc')"><el-input v-model="taskForm.description" type="textarea" :rows="2" /></el-form-item>
@@ -360,7 +360,7 @@ const PRIORITIES = ['high', 'medium', 'low']
 const form = reactive<any>({ code: '', name: '', status: '', owner_id: '', start_date: '', end_date: '', env_codes: [], member_ids: [], description: '' })
 const taskForm = reactive<any>({
   title: '',
-  category: 'inspection',
+  category: 'operation',
   operation_process: '',
   description: '',
   env_code: 'prod',
@@ -520,7 +520,7 @@ async function openTask() {
   await meta.load()
   Object.assign(taskForm, {
     title: '',
-    category: 'inspection',
+    category: 'operation',
     operation_process: '',
     description: '',
     env_code: taskEnvs.value[0] || 'prod',

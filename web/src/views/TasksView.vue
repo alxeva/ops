@@ -147,8 +147,8 @@
         </el-form-item>
         <el-form-item :label="$t('tasks.formCategory')" required>
           <el-radio-group v-model="planForm.category">
-            <el-radio value="inspection">{{ $t('tasks.categoryInspection') }}</el-radio>
             <el-radio value="operation">{{ $t('tasks.categoryOperation') }}</el-radio>
+            <el-radio value="inspection">{{ $t('tasks.categoryInspection') }}</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item :label="$t('tasks.formProject')">
@@ -231,7 +231,7 @@ const DATE_PRESETS = computed(() => [
 const planVisible = ref(false)
 const planForm = reactive<any>({
   title: '',
-  category: 'inspection',
+  category: 'operation',
   operation_process: '',
   description: '',
   project_id: '',
@@ -451,7 +451,7 @@ async function openPlanTask() {
   const defaultDate = filters.dateFrom && filters.dateFrom >= now ? filters.dateFrom : now
   Object.assign(planForm, {
     title: '',
-    category: 'inspection',
+    category: 'operation',
     operation_process: '',
     description: '',
     project_id: filters.project_id,

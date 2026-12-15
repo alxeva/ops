@@ -50,14 +50,13 @@
         <div v-if="task.description" class="card-body" style="padding: 0 14px 10px">
           <div class="hint">{{ $t('tasks.remarkLabel', { desc: task.description }) }}</div>
         </div>
-        <div v-if="isOperation && task.operation_process" class="operation-process">
-          <div class="process-title">{{ $t('tasks.operationProcess') }}</div>
-          <div class="process-text">{{ task.operation_process }}</div>
-        </div>
-
-        <div v-if="isOperation" class="card-body tight">
-          <div class="operation-execution">
-            <div class="row operation-exec-head">
+        <div v-if="isOperation" class="card-body tight operation-workspace">
+          <section v-if="task.operation_process" class="operation-process">
+            <div class="process-title">{{ $t('tasks.operationProcess') }}</div>
+            <div class="process-text">{{ task.operation_process }}</div>
+          </section>
+          <section class="operation-execution">
+            <div class="operation-exec-head">
               <span class="strong">{{ $t('tasks.executionResultLabel') }}</span>
               <span v-if="canEdit" class="muted xs">{{ $t('tasks.operationResultRequiredHint') }}</span>
             </div>
@@ -65,13 +64,14 @@
               v-if="canEdit"
               v-model="operationResult"
               type="textarea"
-              :rows="7"
+              :rows="5"
               maxlength="10000"
               show-word-limit
+              resize="vertical"
               :placeholder="$t('tasks.operationResultMultilinePlaceholder')"
             />
             <div v-else class="operation-result-view">{{ task.execution_result || '—' }}</div>
-          </div>
+          </section>
         </div>
 
         <div v-else class="card-body tight">
@@ -524,7 +524,7 @@ const handoverCandidates = computed(() =>
 )
 const footerHint = computed(() => {
   if (canEdit.value) {
-    if (isOperation.value) return t('tasks.operationFooterSimple')
+    if (isOperation.value) return ''
     const extra = items.value.some((i) => i.abnormal) ? t('tasks.footerAbnormalSuffix') : ''
     return `${t('tasks.footerCondition', { count: items.value.length })}${extra}`
   }
@@ -1062,8 +1062,14 @@ onMounted(load)
 .check-item {
   margin-bottom: 6px;
 }
+.operation-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 14px 14px;
+}
 .operation-process {
-  margin: 0 14px 10px;
+  min-width: 0;
   padding: 12px 14px;
   border: 1px solid #dbe7f5;
   border-left: 3px solid #2563eb;
@@ -1084,13 +1090,19 @@ onMounted(load)
   overflow-wrap: anywhere;
 }
 .operation-execution {
-  padding: 6px 0;
+  min-width: 0;
 }
 .operation-exec-head {
-  margin-bottom: 10px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 22px;
+  margin-bottom: 8px;
 }
 .operation-result-view {
-  min-height: 120px;
+  flex: 1;
+  min-height: 132px;
   padding: 12px 14px;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
