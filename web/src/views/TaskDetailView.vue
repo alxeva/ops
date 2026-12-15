@@ -135,13 +135,10 @@
                   />
                   {{ $t('tasks.itemAbnormal') }}
                 </label>
-                <span class="badge" :class="committedCls(row)" style="margin-left: 4px">{{ committedLabel(row) }}</span>
                 <span class="muted xs">{{ $t('tasks.committedHint') }}</span>
               </div>
-              <div v-else class="ci-choice">
-                <span class="badge" :class="row.abnormal ? 'red' : 'green'">
-                  {{ row.abnormal ? $t('tasks.itemAbnormal') : row.done ? $t('tasks.itemNormal') : $t('tasks.itemUnchecked') }}
-                </span>
+              <div v-else-if="!row.done && !row.abnormal" class="ci-choice">
+                <span class="badge gray">{{ $t('tasks.itemUnchecked') }}</span>
               </div>
 
               <div v-if="canEdit && pendingSel[row.id] === 'normal'" class="ci-result ci-pending">
@@ -726,12 +723,6 @@ function committedSel(row: any): string {
 }
 function selOf(row: any): string {
   return pendingSel[row.id] ?? committedSel(row)
-}
-function committedLabel(row: any) {
-  return row.abnormal ? t('tasks.itemAbnormal') : row.done ? t('tasks.itemNormal') : t('tasks.itemUnchecked')
-}
-function committedCls(row: any) {
-  return row.abnormal ? 'red' : row.done ? 'green' : 'gray'
 }
 function onSelectChange(row: any, e: Event) {
   const val = (e.target as HTMLInputElement).value
