@@ -11,16 +11,17 @@ import (
 )
 
 const taskInsertSQL = `INSERT INTO tasks
-	(task_no, kind, title, template_id, project_id, env_code, shift_id, task_date, task_time,
-	 assignee_id, origin_assignee_id, executor_ids, status, description, note, completed_at, cancelled_at,
+	(task_no, kind, category, title, template_id, project_id, env_code, shift_id, task_date, task_time,
+	 assignee_id, origin_assignee_id, executor_ids, status, description, operation_process, note, completed_at, cancelled_at,
 	 cancelled_by, cancel_reason, reassigned_from, item_total, item_done, required_total,
 	 required_done, abnormal_total, dedupe_key, created_at, updated_at, created_by, updated_by, version)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?, NULL, ?, 0, ?, 0, 0, ?, ?, ?, ?, ?, 0)`
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?, NULL, ?, 0, ?, 0, 0, ?, ?, ?, ?, ?, 0)`
 
 // TaskInsert 是任务新建所需字段。
 type TaskInsert struct {
 	TaskNo           string
 	Kind             string
+	Category         string
 	Title            string
 	TemplateID       *uint64
 	ProjectID        *uint64
@@ -33,6 +34,7 @@ type TaskInsert struct {
 	ExecutorIDs      entity.IDList
 	Status           string
 	Description      string
+	OperationProcess string
 	Note             string
 	CancelReason     string
 	ItemTotal        int
@@ -145,8 +147,8 @@ func (r *Repository) ProjectByID(id uint64) (entity.Project, error) {
 // InsertTaskTx 新增任务（事务版）。
 func (r *Repository) InsertTaskTx(tx *sqlx.Tx, in TaskInsert) (uint64, error) {
 	return dbx.InsertID(tx, taskInsertSQL,
-		in.TaskNo, in.Kind, in.Title, in.TemplateID, in.ProjectID, in.EnvCode, in.ShiftID, in.TaskDate, in.TaskTime,
-		in.AssigneeID, in.OriginAssigneeID, in.ExecutorIDs, in.Status, in.Description, in.Note, in.CancelReason,
+		in.TaskNo, in.Kind, in.Category, in.Title, in.TemplateID, in.ProjectID, in.EnvCode, in.ShiftID, in.TaskDate, in.TaskTime,
+		in.AssigneeID, in.OriginAssigneeID, in.ExecutorIDs, in.Status, in.Description, in.OperationProcess, in.Note, in.CancelReason,
 		in.ItemTotal, in.RequiredTotal, in.DedupeKey, in.Now, in.Now, in.CreatedBy, in.UpdatedBy)
 }
 

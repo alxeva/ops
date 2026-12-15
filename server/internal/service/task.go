@@ -37,6 +37,11 @@ type (
 	PlanTaskInput = dto.PlanTaskInput
 )
 
+const (
+	TaskCategoryInspection = "inspection"
+	TaskCategoryOperation  = "operation"
+)
+
 // List 读取任务列表（供项目等模块内部复用）。
 func (s *TaskService) List(in TaskQuery) []TaskRow {
 	return query.New(s.repo).List(in)
@@ -65,6 +70,13 @@ func (s *TaskService) UpdateItem(p principal.Principal, taskID uint64, in ItemIn
 	if !canOperateTask(t, p) {
 		return apperr.Forbidden("只有任务执行对象可以填写检查项")
 	}
+	operation := t.Category == TaskCategoryOperation
+	if operation && in.Abnormal {
+		return apperr.Rule("操作类任务不支持异常标记和转故障单")
+	}
+	if operation && strings.TrimSpace(in.Result) == "" {
+		return apperr.BadRequest("请填写执行结果")
+	}
 	itemID := parseID(in.ItemID)
 	item, err := s.repo.TaskItemByID(itemID)
 	if err != nil || item.TaskID != taskID {
@@ -77,7 +89,9 @@ func (s *TaskService) UpdateItem(p principal.Principal, taskID uint64, in ItemIn
 		return apperr.Rule("该检查项已转为故障单，不能改回正常")
 	}
 	result := in.Result
-	if result == "" {
+	if operation {
+		result = strings.TrimSpace(result)
+	} else if result == "" {
 		if in.Abnormal {
 			result = "异常"
 		} else {
@@ -291,6 +305,16 @@ func (s *TaskService) CreatePlan(p principal.Principal, in PlanTaskInput) (uint6
 	if strings.TrimSpace(in.Title) == "" {
 		return 0, apperr.BadRequest("任务标题不能为空")
 	}
+	category := in.Category
+	if category == "" {
+		category = TaskCategoryInspection
+	}
+	if category != TaskCategoryInspection && category != TaskCategoryOperation {
+		return 0, apperr.BadRequest("任务类别不合法")
+	}
+	if category != TaskCategoryOperation {
+		in.OperationProcess = ""
+	}
 	if in.TaskDate == "" {
 		in.TaskDate = dateutil.Today()
 	}
@@ -341,10 +365,10 @@ func (s *TaskService) CreatePlan(p principal.Principal, in PlanTaskInput) (uint6
 			return err
 		}
 		taskID, err := s.repo.InsertTaskTx(tx, repository.TaskInsert{
-			TaskNo: no, Kind: "plan", Title: in.Title, ProjectID: projPtr, EnvCode: in.EnvCode,
+			TaskNo: no, Kind: "plan", Category: category, Title: in.Title, ProjectID: projPtr, EnvCode: in.EnvCode,
 			ShiftID: shiftPtr, TaskDate: in.TaskDate, TaskTime: in.TaskTime,
 			AssigneeID: assignee, OriginAssigneeID: assignee, ExecutorIDs: entity.IDList{assignee},
-			Status: "todo", Description: in.Description,
+			Status: "todo", Description: in.Description, OperationProcess: in.OperationProcess,
 			ItemTotal: len(items), RequiredTotal: len(items), Now: now,
 			CreatedBy: p.UserID, UpdatedBy: p.UserID,
 		})
@@ -553,10 +577,10 @@ func (s *TaskService) createGenerated(tpl entity.InspectionTemplate, items []ent
 			return err
 		}
 		taskID, err := s.repo.InsertTaskTx(tx, repository.TaskInsert{
-			TaskNo: no, Kind: "cycle", Title: tpl.Name, TemplateID: &tpl.ID, ProjectID: tpl.ProjectID,
+			TaskNo: no, Kind: "cycle", Category: TaskCategoryInspection, Title: tpl.Name, TemplateID: &tpl.ID, ProjectID: tpl.ProjectID,
 			EnvCode: tpl.EnvCode, ShiftID: shiftID, TaskDate: date, TaskTime: taskTime,
 			AssigneeID: assignee, OriginAssigneeID: assignee, ExecutorIDs: entity.IDList(executors),
-			Status: "todo",
+			Status:    "todo",
 			ItemTotal: len(items), RequiredTotal: countRequired(items), DedupeKey: &key, Now: now,
 		})
 		if err != nil {

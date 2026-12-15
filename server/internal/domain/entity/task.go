@@ -3,11 +3,11 @@ package entity
 import "time"
 
 type InspectionTemplate struct {
-	ID       uint64 `json:"id,string"`
-	Name     string `json:"name"`
-	Freq     string `json:"freq"`
-	ShiftIDs IDList `db:"shift_ids" json:"shift_ids"` // 适用班次；空 = 全部班次
-	OwnerIDs IDList `db:"owner_ids" json:"owner_ids"` // 指定责任人；空 = 当班人共担
+	ID        uint64  `json:"id,string"`
+	Name      string  `json:"name"`
+	Freq      string  `json:"freq"`
+	ShiftIDs  IDList  `db:"shift_ids" json:"shift_ids"` // 适用班次；空 = 全部班次
+	OwnerIDs  IDList  `db:"owner_ids" json:"owner_ids"` // 指定责任人；空 = 当班人共担
 	ProjectID *uint64 `json:"project_id,string"`
 	EnvCode   string  `json:"env_code"`
 	Active    bool    `json:"active"`
@@ -31,6 +31,7 @@ type Task struct {
 	ID               uint64     `json:"id,string"`
 	TaskNo           string     `json:"task_no"`
 	Kind             string     `json:"kind"`
+	Category         string     `json:"category"` // inspection=巡检类，operation=操作类
 	Title            string     `json:"title"`
 	TemplateID       *uint64    `json:"template_id,string"`
 	ProjectID        *uint64    `json:"project_id,string"`
@@ -43,6 +44,7 @@ type Task struct {
 	ExecutorIDs      IDList     `db:"executor_ids" json:"executor_ids"`
 	Status           string     `json:"status"`
 	Description      string     `json:"description"`
+	OperationProcess string     `json:"operation_process"`
 	Note             string     `json:"note"`
 	CompletedAt      *time.Time `json:"completed_at"`
 	CancelledAt      *time.Time `json:"cancelled_at"`

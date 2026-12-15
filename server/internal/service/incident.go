@@ -241,6 +241,9 @@ func (s *IncidentService) CreateFromTask(p principal.Principal, in TaskIncidentI
 	if task.AssigneeID != p.UserID && !p.IsManager() {
 		return 0, apperr.Forbidden("只能处理本人负责的任务")
 	}
+	if task.Category == TaskCategoryOperation {
+		return 0, apperr.Rule("操作类任务不支持转故障单")
+	}
 	item, err := s.repo.IncidentTaskItem(in.ItemID)
 	if err != nil || item.TaskID != task.ID {
 		return 0, apperr.NotFound("检查项不存在")

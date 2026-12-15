@@ -13,6 +13,7 @@ func (h *Handler) ListTasks(c *gin.Context) {
 	page, size := pageParams(c)
 	q := dto.TaskQuery{
 		Status:    c.Query("status"),
+		Category:  c.Query("category"),
 		ProjectID: queryID(c, "project_id"),
 		Assignee:  queryID(c, "assignee"),
 		Date:      c.Query("date"),

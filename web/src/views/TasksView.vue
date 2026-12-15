@@ -26,6 +26,12 @@
               <el-option :label="$t('common.all')" value="" />
               <el-option v-for="(v, k) in TASK_STATUS" :key="k" :label="$t('status.task.' + k)" :value="k" />
             </el-select>
+            <span class="muted small">{{ $t('tasks.colCategory') }}</span>
+            <el-select v-model="filters.category" style="width: 104px" @change="search">
+              <el-option :label="$t('common.all')" value="" />
+              <el-option :label="$t('tasks.categoryInspection')" value="inspection" />
+              <el-option :label="$t('tasks.categoryOperation')" value="operation" />
+            </el-select>
             <span class="muted small">{{ $t('tasks.owner') }}</span>
             <el-select :model-value="filters.mine ? 'me' : 'all'" style="width: 96px" @change="onOwnerChange">
               <el-option :label="$t('common.all')" value="all" />
@@ -70,10 +76,10 @@
                 <div v-if="taskExtra(row)" class="muted xs">{{ taskExtra(row) }}</div>
               </template>
             </el-table-column>
-            <el-table-column :label="$t('common.type')" width="80">
+            <el-table-column :label="$t('tasks.colCategory')" width="90">
               <template #default="{ row }">
-                <span class="badge" :class="row.kind === 'plan' ? 'purple' : 'gray'">
-                  {{ row.kind === 'plan' ? $t('tasks.kindPlan') : $t('tasks.kindInspection') }}
+                <span class="badge" :class="row.category === 'operation' ? 'blue' : row.kind === 'plan' ? 'purple' : 'gray'">
+                  {{ row.category === 'operation' ? $t('tasks.categoryOperation') : $t('tasks.categoryInspection') }}
                 </span>
               </template>
             </el-table-column>
@@ -133,6 +139,21 @@
         <el-form-item :label="$t('tasks.formTitle')" required>
           <el-input v-model="planForm.title" :placeholder="$t('tasks.formTitlePlaceholder')" />
         </el-form-item>
+        <el-form-item :label="$t('tasks.formCategory')" required>
+          <el-radio-group v-model="planForm.category">
+            <el-radio value="inspection">{{ $t('tasks.categoryInspection') }}</el-radio>
+            <el-radio value="operation">{{ $t('tasks.categoryOperation') }}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="planForm.category === 'operation'" :label="$t('tasks.operationProcess')">
+          <el-input
+            v-model="planForm.operation_process"
+            type="textarea"
+            :rows="4"
+            :placeholder="$t('tasks.operationProcessPlaceholder')"
+          />
+          <div class="muted xs" style="margin-top: 4px">{{ $t('tasks.operationProcessHint') }}</div>
+        </el-form-item>
         <el-form-item :label="$t('tasks.formProject')">
           <el-select v-model="planForm.project_id" clearable :placeholder="$t('tasks.noProject')" style="width: 100%" @change="onPlanProjectChange">
             <el-option v-for="p in meta.projects" :key="p.id" :label="$t('tasks.nameWithCode', { name: p.name, code: p.code })" :value="p.id" />
@@ -154,8 +175,13 @@
           <el-date-picker v-model="planForm.task_date" type="date" value-format="YYYY-MM-DD" style="width: 180px" />
           <el-time-picker v-model="planForm.task_time" value-format="HH:mm" format="HH:mm" :placeholder="$t('tasks.formTimePlaceholder')" style="width: 150px; margin-left: 8px" />
         </el-form-item>
-        <el-form-item :label="$t('tasks.formItems')" required>
-          <el-input v-model="planForm.items_text" type="textarea" :rows="4" :placeholder="$t('tasks.formItemsPlaceholder')" />
+        <el-form-item :label="planForm.category === 'operation' ? $t('tasks.formOperationItems') : $t('tasks.formItems')" required>
+          <el-input
+            v-model="planForm.items_text"
+            type="textarea"
+            :rows="4"
+            :placeholder="planForm.category === 'operation' ? $t('tasks.formOperationItemsPlaceholder') : $t('tasks.formItemsPlaceholder')"
+          />
         </el-form-item>
         <el-form-item :label="$t('common.remark')">
           <el-input v-model="planForm.description" :placeholder="$t('tasks.formRemarkPlaceholder')" />
@@ -191,7 +217,7 @@ const size = 10
 const loading = ref(false)
 const saving = ref(false)
 const counts = reactive({ all: 0, todo: 0, doing: 0, done: 0, cancelled: 0 })
-const filters = reactive({ status: '', project_id: '', dateRange: '3d', dateFrom: '', dateTo: '', mine: false })
+const filters = reactive({ status: '', category: '', project_id: '', dateRange: '3d', dateFrom: '', dateTo: '', mine: false })
 const customRange = ref<[string, string] | null>(null)
 
 const DATE_PRESETS = computed(() => [
@@ -204,6 +230,8 @@ const DATE_PRESETS = computed(() => [
 const planVisible = ref(false)
 const planForm = reactive<any>({
   title: '',
+  category: 'inspection',
+  operation_process: '',
   description: '',
   project_id: '',
   env_code: '',
@@ -256,6 +284,7 @@ async function load() {
       date_from: filters.dateFrom,
       date_to: filters.dateTo,
       status: filters.status,
+      category: filters.category,
       project_id: filters.project_id,
       mine: filters.mine,
       page: page.value,
@@ -306,7 +335,7 @@ function matchesPreset(value: string, from: string, to: string) {
 }
 
 const LIST_STATE_KEY = 'ops:tasks:list-query'
-const FILTER_KEYS = ['status', 'project_id', 'mine', 'page', 'date', 'date_from', 'from', 'date_to', 'to', 'dateRange', 'range']
+const FILTER_KEYS = ['status', 'category', 'project_id', 'mine', 'page', 'date', 'date_from', 'from', 'date_to', 'to', 'dateRange', 'range']
 
 function storedQuery(): Record<string, unknown> {
   try {
@@ -324,6 +353,8 @@ function initFromRoute() {
   const q: Record<string, unknown> = hasExplicitQuery ? route.query : storedQuery()
   const status = queryValue(q.status)
   filters.status = Object.keys(TASK_STATUS).includes(status) ? status : ''
+  const category = queryValue(q.category)
+  filters.category = ['inspection', 'operation'].includes(category) ? category : ''
   filters.project_id = queryValue(q.project_id)
   filters.mine = queryValue(q.mine) === 'true'
   const requestedPage = Number(queryValue(q.page))
@@ -354,6 +385,7 @@ function initFromRoute() {
 function syncRoute() {
   const query: Record<string, string> = {}
   if (filters.status) query.status = filters.status
+  if (filters.category) query.category = filters.category
   if (filters.project_id) query.project_id = filters.project_id
   if (filters.mine) query.mine = 'true'
   if (page.value > 1) query.page = String(page.value)
@@ -421,6 +453,8 @@ async function openPlanTask() {
   const defaultDate = filters.dateFrom && filters.dateFrom >= now ? filters.dateFrom : now
   Object.assign(planForm, {
     title: '',
+    category: 'inspection',
+    operation_process: '',
     description: '',
     project_id: filters.project_id,
     env_code: (project?.env_codes || [])[0] || '',
@@ -463,6 +497,8 @@ async function submitPlanTask() {
   try {
     const res = await taskApi.createPlan({
       title: planForm.title.trim(),
+      category: planForm.category,
+      operation_process: planForm.category === 'operation' ? planForm.operation_process : '',
       description: planForm.description,
       project_id: planForm.project_id,
       env_code: planForm.env_code,

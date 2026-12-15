@@ -41,6 +41,9 @@ var WorkEn = map[string]string{
 	"执行人不存在或已停用":                                   "The executor does not exist or has been deactivated",
 	"项目不存在":                                              "Project not found",
 	"项目已结项，禁止新建任务":                                "The project is closed; creating new tasks is not allowed",
+	"操作类任务不支持异常标记和转故障单":                      "Operation tasks do not support abnormal flags or conversion to incident tickets",
+	"请填写执行结果":                                          "Please enter the execution result",
+	"任务类别不合法":                                          "Invalid task category",
 	// handler/task.go
 	"接口不存在": "API endpoint not found",
 	// service/template.go
@@ -198,6 +201,9 @@ var WorkJa = map[string]string{
 	"执行人不存在或已停用":                                   "実行者が存在しないか、無効化されています",
 	"项目不存在":                                              "プロジェクトが存在しません",
 	"项目已结项，禁止新建任务":                                "プロジェクトは完了しているため、新規タスクの作成はできません",
+	"操作类任务不支持异常标记和转故障单":                      "操作タスクでは異常フラグと障害チケットへの変換は利用できません",
+	"请填写执行结果":                                          "実行結果を入力してください",
+	"任务类别不合法":                                          "タスク種別が不正です",
 	// handler/task.go
 	"接口不存在": "APIエンドポイントが存在しません",
 	// service/template.go
@@ -355,6 +361,9 @@ var WorkKo = map[string]string{
 	"执行人不存在或已停用":                                   "실행자가 존재하지 않거나 비활성화되었습니다",
 	"项目不存在":                                              "프로젝트를 찾을 수 없습니다",
 	"项目已结项，禁止新建任务":                                "프로젝트가 종결되어 새 작업을 생성할 수 없습니다",
+	"操作类任务不支持异常标记和转故障单":                      "작업형 과제는 이상 표시 및 장애 티켓 전환을 지원하지 않습니다",
+	"请填写执行结果":                                          "실행 결과를 입력하세요",
+	"任务类别不合法":                                          "작업 유형이 올바르지 않습니다",
 	// handler/task.go
 	"接口不存在": "API 엔드포인트를 찾을 수 없습니다",
 	// service/template.go
@@ -512,6 +521,9 @@ var WorkEs = map[string]string{
 	"执行人不存在或已停用":                                   "El ejecutor no existe o ha sido desactivado",
 	"项目不存在":                                              "Proyecto no encontrado",
 	"项目已结项，禁止新建任务":                                "El proyecto está cerrado; no se permite crear nuevas tareas",
+	"操作类任务不支持异常标记和转故障单":                      "Las tareas operativas no admiten marcas de anomalía ni su conversión en incidencias",
+	"请填写执行结果":                                          "Introduzca el resultado de la ejecución",
+	"任务类别不合法":                                          "Categoría de tarea no válida",
 	// handler/task.go
 	"接口不存在": "Endpoint de API no encontrado",
 	// service/template.go

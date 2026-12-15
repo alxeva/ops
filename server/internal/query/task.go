@@ -89,6 +89,9 @@ func (q *Queries) taskConds(p principal.Principal, in dto.TaskQuery) (string, []
 	if in.Status != "" {
 		c.add("tasks.status = ?", in.Status)
 	}
+	if in.Category != "" {
+		c.add("tasks.category = ?", in.Category)
+	}
 	if in.ProjectID > 0 {
 		c.add("tasks.project_id = ?", in.ProjectID)
 	}
@@ -119,13 +122,17 @@ func (q *Queries) MapTaskJoined(tasks []TaskJoined) []dto.TaskRow {
 	today := dateutil.Today()
 	out := make([]dto.TaskRow, 0, len(tasks))
 	for _, t := range tasks {
-		row := dto.TaskRow{ID: t.ID, TaskNo: t.TaskNo, Title: t.Title, Kind: t.Kind, EnvCode: t.EnvCode,
+		category := t.Category
+		if category == "" {
+			category = "inspection"
+		}
+		row := dto.TaskRow{ID: t.ID, TaskNo: t.TaskNo, Title: t.Title, Kind: t.Kind, Category: category, EnvCode: t.EnvCode,
 			TaskDate: t.TaskDate, TaskTime: t.TaskTime,
 			Assignee: dto.UserBrief{ID: t.AssigneeID, EmpNo: t.AssigneeEmpNo, Name: t.AssigneeName,
 				Role: t.AssigneeRole, TeamID: leaveDerefID(t.AssigneeTeamID), Team: t.AssigneeTeam},
 			OriginAssignee: dto.UserBrief{ID: t.OriginAssigneeID, EmpNo: t.OriginEmpNo, Name: t.OriginName,
 				Role: t.OriginRole, TeamID: leaveDerefID(t.OriginTeamID), Team: t.OriginTeam},
-			Status: t.Status, Description: t.Description,
+			Status: t.Status, Description: t.Description, OperationProcess: t.OperationProcess,
 			Progress: dto.TaskProgress{Done: t.ItemDone, Total: t.ItemTotal}, Abnormal: t.AbnormalTotal,
 			Overdue:        t.TaskDate < today && (t.Status == "todo" || t.Status == "doing"),
 			ReassignedFrom: t.ReassignedFrom, Version: t.Version, CreatedAt: t.CreatedAt,

@@ -217,6 +217,16 @@
     <el-dialog v-model="taskVisible" :title="$t('improvements.project.planTaskTitle')" width="640px">
       <el-form :model="taskForm" label-width="96px">
         <el-form-item :label="$t('improvements.project.fieldTaskTitle')" required><el-input v-model="taskForm.title" /></el-form-item>
+        <el-form-item :label="$t('tasks.formCategory')" required>
+          <el-radio-group v-model="taskForm.category">
+            <el-radio value="inspection">{{ $t('tasks.categoryInspection') }}</el-radio>
+            <el-radio value="operation">{{ $t('tasks.categoryOperation') }}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="taskForm.category === 'operation'" :label="$t('tasks.operationProcess')">
+          <el-input v-model="taskForm.operation_process" type="textarea" :rows="4" :placeholder="$t('tasks.operationProcessPlaceholder')" />
+          <div class="muted xs" style="margin-top: 4px">{{ $t('tasks.operationProcessHint') }}</div>
+        </el-form-item>
         <el-form-item :label="$t('improvements.project.fieldTaskDesc')"><el-input v-model="taskForm.description" type="textarea" :rows="2" /></el-form-item>
         <el-form-item :label="$t('improvements.project.fieldEnv')">
           <el-select v-model="taskForm.env_code" style="width: 100%">
@@ -237,13 +247,18 @@
             <el-option v-for="u in meta.users" :key="u.id" :label="`${u.name}（${u.emp_no}）`" :value="u.id" />
           </el-select>
         </el-form-item>
-        <el-form-item :label="$t('improvements.project.fieldChecklist')" required>
+        <el-form-item :label="taskForm.category === 'operation' ? $t('tasks.formOperationItems') : $t('improvements.project.fieldChecklist')" required>
           <div style="width: 100%">
             <div v-for="(item, idx) in taskForm.items" :key="idx" style="display: flex; gap: 8px; margin-bottom: 8px">
-              <el-input v-model="taskForm.items[idx]" :placeholder="$t('improvements.project.checklistPlaceholder')" />
+              <el-input
+                v-model="taskForm.items[idx]"
+                :placeholder="taskForm.category === 'operation' ? $t('tasks.formOperationItemsPlaceholder') : $t('improvements.project.checklistPlaceholder')"
+              />
               <el-button text type="danger" @click="taskForm.items.splice(idx, 1)">{{ $t('common.delete') }}</el-button>
             </div>
-            <el-button text type="primary" @click="taskForm.items.push('')">{{ $t('improvements.project.addChecklist') }}</el-button>
+            <el-button text type="primary" @click="taskForm.items.push('')">
+              {{ taskForm.category === 'operation' ? $t('tasks.formOperationItems') : $t('improvements.project.addChecklist') }}
+            </el-button>
           </div>
         </el-form-item>
       </el-form>
@@ -347,6 +362,8 @@ const PRIORITIES = ['high', 'medium', 'low']
 const form = reactive<any>({ code: '', name: '', status: '', owner_id: '', start_date: '', end_date: '', env_codes: [], member_ids: [], description: '' })
 const taskForm = reactive<any>({
   title: '',
+  category: 'inspection',
+  operation_process: '',
   description: '',
   env_code: 'prod',
   shift_id: '',
@@ -505,6 +522,8 @@ async function openTask() {
   await meta.load()
   Object.assign(taskForm, {
     title: '',
+    category: 'inspection',
+    operation_process: '',
     description: '',
     env_code: taskEnvs.value[0] || 'prod',
     shift_id: '',
@@ -534,6 +553,7 @@ async function submitTask() {
   try {
     await taskApi.createPlan({
       ...taskForm,
+      operation_process: taskForm.category === 'operation' ? taskForm.operation_process : '',
       project_id: project.value.id,
       items
     })

@@ -14,31 +14,33 @@ type TaskProgress struct {
 
 // TaskRow 是任务列表/详情的读模型。
 type TaskRow struct {
-	ID              uint64       `json:"id,string"`
-	TaskNo          string       `json:"task_no"`
-	Title           string       `json:"title"`
-	Kind            string       `json:"kind"`
-	ProjectID       uint64       `json:"project_id,string,omitempty"`
-	ProjectName     string       `json:"project_name,omitempty"`
-	EnvCode         string       `json:"env_code"`
-	ShiftID         uint64       `json:"shift_id,string,omitempty"`
-	ShiftName       string       `json:"shift_name,omitempty"`
-	TaskDate        string       `json:"task_date"`
-	TaskTime        string       `json:"task_time"`
-	Assignee        UserBrief    `json:"assignee"`
-	OriginAssignee  UserBrief    `json:"origin_assignee"`
-	Executors       []UserBrief  `json:"executors"`
-	Status          string       `json:"status"`
-	Progress        TaskProgress `json:"progress"`
-	Abnormal        int          `json:"abnormal"`
-	Overdue         bool         `json:"overdue"`
-	Description     string       `json:"description"`
-	ReassignedFrom  *uint64      `json:"reassigned_from,string,omitempty"`
-	CancelReason    string       `json:"cancel_reason,omitempty"`
-	CancelledAt     *time.Time   `json:"cancelled_at"`
-	CancelledByName string       `json:"cancelled_by_name,omitempty"`
-	Version         int          `json:"version"`
-	CreatedAt       time.Time    `json:"created_at"`
+	ID               uint64       `json:"id,string"`
+	TaskNo           string       `json:"task_no"`
+	Title            string       `json:"title"`
+	Kind             string       `json:"kind"`
+	Category         string       `json:"category"`
+	ProjectID        uint64       `json:"project_id,string,omitempty"`
+	ProjectName      string       `json:"project_name,omitempty"`
+	EnvCode          string       `json:"env_code"`
+	ShiftID          uint64       `json:"shift_id,string,omitempty"`
+	ShiftName        string       `json:"shift_name,omitempty"`
+	TaskDate         string       `json:"task_date"`
+	TaskTime         string       `json:"task_time"`
+	Assignee         UserBrief    `json:"assignee"`
+	OriginAssignee   UserBrief    `json:"origin_assignee"`
+	Executors        []UserBrief  `json:"executors"`
+	Status           string       `json:"status"`
+	Progress         TaskProgress `json:"progress"`
+	Abnormal         int          `json:"abnormal"`
+	Overdue          bool         `json:"overdue"`
+	Description      string       `json:"description"`
+	OperationProcess string       `json:"operation_process"`
+	ReassignedFrom   *uint64      `json:"reassigned_from,string,omitempty"`
+	CancelReason     string       `json:"cancel_reason,omitempty"`
+	CancelledAt      *time.Time   `json:"cancelled_at"`
+	CancelledByName  string       `json:"cancelled_by_name,omitempty"`
+	Version          int          `json:"version"`
+	CreatedAt        time.Time    `json:"created_at"`
 }
 
 // TaskItemRow 是任务检查项读模型。
@@ -57,15 +59,16 @@ type TaskItemRow struct {
 
 // TaskDetail 是任务详情整页响应。
 type TaskDetail struct {
-	Task      TaskRow              `json:"task"`
-	Items     []TaskItemRow        `json:"items"`
-	Template  string               `json:"template,omitempty"`
+	Task      TaskRow               `json:"task"`
+	Items     []TaskItemRow         `json:"items"`
+	Template  string                `json:"template,omitempty"`
 	Handovers []entity.TaskHandover `json:"handovers"`
 }
 
 // TaskQuery 是任务列表的筛选条件。
 type TaskQuery struct {
 	Status    string
+	Category  string
 	ProjectID uint64
 	Assignee  uint64
 	Date      string
@@ -89,13 +92,15 @@ type ItemInput struct {
 
 // PlanTaskInput 是计划任务新建入参。
 type PlanTaskInput struct {
-	Title       string   `json:"title"`
-	Description string   `json:"description"`
-	ProjectID   string   `json:"project_id"`
-	EnvCode     string   `json:"env_code"`
-	ShiftID     string   `json:"shift_id"`
-	TaskDate    string   `json:"task_date"`
-	TaskTime    string   `json:"task_time"`
-	AssigneeID  string   `json:"assignee_id"`
-	Items       []string `json:"items"`
+	Title            string   `json:"title"`
+	Description      string   `json:"description"`
+	Category         string   `json:"category"`
+	OperationProcess string   `json:"operation_process"`
+	ProjectID        string   `json:"project_id"`
+	EnvCode          string   `json:"env_code"`
+	ShiftID          string   `json:"shift_id"`
+	TaskDate         string   `json:"task_date"`
+	TaskTime         string   `json:"task_time"`
+	AssigneeID       string   `json:"assignee_id"`
+	Items            []string `json:"items"`
 }

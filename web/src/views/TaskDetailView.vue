@@ -18,7 +18,7 @@
               <span class="badge" :class="taskCls" style="margin-left: 8px">{{ taskLabel }}</span>
             </div>
             <div class="detail-meta">
-              <span>{{ task.kind === 'plan' ? $t('tasks.kindPlanFull') : $t('tasks.kindInstance') }}</span>
+              <span>{{ isOperation ? $t('tasks.kindOperationFull') : task.kind === 'plan' ? $t('tasks.kindPlanFull') : $t('tasks.kindInstance') }}</span>
               <span>{{ $t('tasks.envLabel') }}<span class="badge gray">{{ envLabel }}</span></span>
               <span>{{ $t('tasks.dateLabel', { date: task.task_date, weekday: weekdayName(task.task_date) }) }}</span>
               <span>{{ task.shift_name ? $t('tasks.shiftLabel', { name: task.shift_name }) : $t('tasks.timeLabel', { time: task.task_time || '—' }) }}</span>
@@ -50,16 +50,20 @@
         <div v-if="task.description" class="card-body" style="padding: 0 14px 10px">
           <div class="hint">{{ $t('tasks.remarkLabel', { desc: task.description }) }}</div>
         </div>
+        <div v-if="isOperation && task.operation_process" class="operation-process">
+          <div class="process-title">{{ $t('tasks.operationProcess') }}</div>
+          <div class="process-text">{{ task.operation_process }}</div>
+        </div>
 
         <div class="card-body tight">
           <div class="row" style="padding: 8px 14px; border-bottom: 1px solid #f1f4f7">
-            <span class="strong">{{ $t('tasks.checklistTitle') }}</span>
+            <span class="strong">{{ isOperation ? $t('tasks.operationItemsTitle') : $t('tasks.checklistTitle') }}</span>
             <span class="badge gray">{{ progress.done }} / {{ progress.total }}</span>
             <div class="bar-track" style="max-width: 200px">
               <div class="bar-fill" :style="{ width: `${progressPct}%` }"></div>
             </div>
             <div class="spacer"></div>
-            <span class="muted xs">{{ $t('tasks.abnormalNeedIncident') }}</span>
+            <span class="muted xs">{{ isOperation ? $t('tasks.operationNeedResult') : $t('tasks.abnormalNeedIncident') }}</span>
           </div>
 
           <div v-if="!items.length" class="empty"><div class="big">▦</div>{{ $t('tasks.noItems') }}</div>
@@ -89,7 +93,26 @@
                 </span>
               </div>
 
-              <div v-if="canEdit" class="ci-choice">
+              <div v-if="isOperation" class="ci-operation">
+                <template v-if="canEdit && !row.done">
+                  <input
+                    v-model="row.result"
+                    class="input sm tk-result"
+                    :placeholder="$t('tasks.operationResultPlaceholder')"
+                    @keyup.enter="saveOperation(row)"
+                  />
+                  <button class="btn sm primary" @click="saveOperation(row)">{{ $t('tasks.submitOperation') }}</button>
+                </template>
+                <template v-else>
+                  <span class="badge" :class="row.done ? 'green' : 'gray'">
+                    {{ row.done ? $t('tasks.itemExecuted') : $t('tasks.itemUnchecked') }}
+                  </span>
+                  <span v-if="row.done" class="small operation-result">{{ row.result || '—' }}</span>
+                  <button v-if="canEdit && row.done" class="btn sm" @click="resetCommit(row)">{{ $t('tasks.resetCommitBtn') }}</button>
+                </template>
+              </div>
+
+              <div v-if="!isOperation && canEdit" class="ci-choice">
                 <label class="ci-radio" :title="committedSel(row) !== '' ? $t('tasks.committedTitle') : ''">
                   <input
                     type="radio"
@@ -115,13 +138,13 @@
                 <span class="badge" :class="committedCls(row)" style="margin-left: 4px">{{ committedLabel(row) }}</span>
                 <span class="muted xs">{{ $t('tasks.committedHint') }}</span>
               </div>
-              <div v-else class="ci-choice">
+              <div v-else-if="!isOperation" class="ci-choice">
                 <span class="badge" :class="row.abnormal ? 'red' : 'green'">
                   {{ row.abnormal ? $t('tasks.itemAbnormal') : row.done ? $t('tasks.itemNormal') : $t('tasks.itemUnchecked') }}
                 </span>
               </div>
 
-              <div v-if="canEdit && pendingSel[row.id] === 'normal'" class="ci-result ci-pending">
+              <div v-if="!isOperation && canEdit && pendingSel[row.id] === 'normal'" class="ci-result ci-pending">
                 <input
                   v-model="row.result"
                   class="input sm tk-result"
@@ -131,14 +154,14 @@
                 <button class="btn sm primary" @click="saveNormal(row)">{{ $t('common.save') }}</button>
                 <button class="btn sm" @click="clearPending(row)">{{ $t('tasks.discard') }}</button>
               </div>
-              <div v-else-if="!row.abnormal && row.done" class="ci-ok">
+              <div v-else-if="!isOperation && !row.abnormal && row.done" class="ci-ok">
                 <span class="badge green">{{ $t('tasks.itemNormal') }}</span>
                 <span class="small"><span :class="{ nil: (row.result || '—') === '—' }">{{ row.result || '—' }}</span></span>
                 <div v-if="canEdit" class="spacer"></div>
                 <button v-if="canEdit" class="btn sm" @click="resetCommit(row)">{{ $t('tasks.resetCommitBtn') }}</button>
               </div>
 
-              <div v-if="row.abnormal" class="ci-inc">
+              <div v-if="!isOperation && row.abnormal" class="ci-inc">
                 <span class="badge red">{{ $t('tasks.itemAbnormal') }}</span>
                 <template v-if="row.incident_id">
                   <a class="btn-link xs" @click="$router.push(`/incidents/${row.incident_id}`)">
@@ -158,7 +181,7 @@
                 </template>
               </div>
 
-              <div v-if="canEdit && pendingSel[row.id] === 'abnormal'" class="ci-inc">
+              <div v-if="!isOperation && canEdit && pendingSel[row.id] === 'abnormal'" class="ci-inc">
                 <span class="small">{{ $t('tasks.pendingAbnormalHint') }}</span>
                 <div class="spacer"></div>
                 <button class="btn sm primary" @click="openIncidentForItem(row)">{{ $t('tasks.createIncidentBtn') }}</button>
@@ -175,7 +198,7 @@
             v-if="canEdit"
             class="btn primary"
             :disabled="!canComplete"
-            :title="canComplete ? '' : $t('tasks.completeDisabledTitle')"
+            :title="canComplete ? '' : isOperation ? $t('tasks.operationCompleteDisabledTitle') : $t('tasks.completeDisabledTitle')"
             @click="completeTask"
           >{{ $t('tasks.completeBtn') }}</button>
         </div>
@@ -222,7 +245,7 @@
         </div>
       </div>
 
-      <div class="card mt">
+      <div v-if="!isOperation" class="card mt">
         <div class="card-head">
           <div class="card-title">{{ $t('tasks.linkedIncidentsTitle') }}</div>
           <span class="muted xs">{{ $t('tasks.linkedIncidentsSub') }}</span>
@@ -472,6 +495,7 @@ const incidentForm = reactive<any>({ title: '', level: 'P3', category: '', proje
 const handoverForm = reactive({ to_user_id: '', reason: '' })
 
 const task = computed(() => detail.value?.task || {})
+const isOperation = computed(() => task.value.category === 'operation')
 const items = computed<any[]>(() => detail.value?.items || [])
 const progress = computed(() => task.value.progress || { done: 0, total: 0 })
 const progressPct = computed(() => {
@@ -493,6 +517,7 @@ const handoverCandidates = computed(() =>
 )
 const footerHint = computed(() => {
   if (canEdit.value) {
+    if (isOperation.value) return t('tasks.operationFooterCondition', { count: items.value.length })
     const extra = items.value.some((i) => i.abnormal) ? t('tasks.footerAbnormalSuffix') : ''
     return `${t('tasks.footerCondition', { count: items.value.length })}${extra}`
   }
@@ -668,6 +693,10 @@ async function load() {
 }
 
 async function loadLinkedIncidents() {
+  if (isOperation.value) {
+    linkedIncidents.value = []
+    return
+  }
   try {
     const res = await incidentApi.list({
       source_task_id: taskId,
@@ -709,6 +738,29 @@ function syncPendingSel() {
     if (!row || committedSel(row) === pendingSel[id]) delete pendingSel[id]
   }
 }
+async function saveOperation(row: any) {
+  if (!canEdit.value || saving.value) return
+  const result = String(row.result || '').trim()
+  if (!result) {
+    ElMessage.warning(t('tasks.msgOperationResultRequired'))
+    return
+  }
+  saving.value = true
+  try {
+    await taskApi.updateItem(taskId, row.id, {
+      item_id: row.id,
+      abnormal: false,
+      result
+    })
+    ElMessage.success(t('tasks.msgOperationSaved'))
+    await load()
+  } catch {
+    // 接口错误已由请求层提示
+  } finally {
+    saving.value = false
+  }
+}
+
 async function saveNormal(row: any) {
   if (!canEdit.value) return
   if (row.incident_id) {
@@ -754,7 +806,7 @@ async function cancelAbnormal(row: any) {
 
 async function resetCommit(row: any) {
   const ok = await ElMessageBox.confirm(
-    t('tasks.resetCommitConfirm'),
+    isOperation.value ? t('tasks.resetOperationConfirm') : t('tasks.resetCommitConfirm'),
     t('tasks.resetCommitTitle'),
     { type: 'warning', confirmButtonText: t('tasks.confirmReset'), cancelButtonText: t('tasks.thinkAgain') }
   )
@@ -771,6 +823,7 @@ async function resetCommit(row: any) {
 }
 
 async function openIncidentForItem(row: any) {
+  if (isOperation.value) return
   await meta.load()
   incidentMode.value = 'item'
   currentItem.value = row
@@ -810,6 +863,7 @@ async function openStandaloneIncident() {
 }
 
 async function submitIncident() {
+  if (isOperation.value) return
   if (!incidentForm.title.trim()) {
     ElMessage.warning(t('tasks.msgIncTitleRequired'))
     return
@@ -856,18 +910,21 @@ async function submitIncident() {
 
 async function completeTask() {
   const missing = items.value.filter((i) => i.required && !i.done).length
-  const noIncident = items.value.filter((i) => i.abnormal && !i.incident_id).length
+  const noIncident = isOperation.value ? 0 : items.value.filter((i) => i.abnormal && !i.incident_id).length
   if (missing || noIncident) {
     const extra = noIncident ? t('tasks.msgNoIncidentSuffix', { count: noIncident }) : ''
+    const message = isOperation.value
+      ? t('tasks.msgOperationIncomplete', { count: missing })
+      : t('tasks.msgIncomplete', { missing, extra })
     await ElMessageBox.alert(
-      t('tasks.msgIncomplete', { missing, extra }),
+      message,
       t('tasks.completeBtn'),
       { type: 'warning', confirmButtonText: t('tasks.knownBtn') }
     ).catch(() => undefined)
     return
   }
   const ok = await ElMessageBox.confirm(
-    t('tasks.msgCompleteConfirm', { count: items.value.length }),
+    isOperation.value ? t('tasks.msgOperationCompleteConfirm', { count: items.value.length }) : t('tasks.msgCompleteConfirm', { count: items.value.length }),
     t('tasks.completeBtn'),
     { type: 'warning', confirmButtonText: t('tasks.confirmClose'), cancelButtonText: t('tasks.thinkAgain') }
   )
@@ -1002,6 +1059,43 @@ onMounted(load)
 }
 .check-item {
   margin-bottom: 6px;
+}
+.operation-process {
+  margin: 0 14px 10px;
+  padding: 12px 14px;
+  border: 1px solid #dbe7f5;
+  border-left: 3px solid #2563eb;
+  border-radius: 6px;
+  background: #f8fbff;
+}
+.process-title {
+  margin-bottom: 6px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+.process-text {
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ci-operation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.ci-operation .tk-result {
+  flex: 0 1 420px;
+  min-width: 220px;
+}
+.operation-result {
+  color: #334155;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .kb-max-btn {
   display: inline-flex;

@@ -255,8 +255,8 @@
           </el-table-column>
           <el-table-column :label="$t('dashboard.colSource')" width="90">
             <template #default="{ row }">
-              <span class="badge" :class="row.kind === 'plan' ? 'purple' : 'gray'">
-                {{ row.kind === 'plan' ? $t('dashboard.kindPlan') : $t('dashboard.kindInspection') }}
+              <span class="badge" :class="row.category === 'operation' ? 'blue' : row.kind === 'plan' ? 'purple' : 'gray'">
+                {{ row.category === 'operation' ? $t('tasks.categoryOperation') : row.kind === 'plan' ? $t('dashboard.kindPlan') : $t('dashboard.kindInspection') }}
               </span>
             </template>
           </el-table-column>
@@ -378,6 +378,16 @@
         <el-form-item :label="$t('dashboard.planTitle')" required>
           <el-input v-model="planForm.title" :placeholder="$t('dashboard.planTitlePlaceholder')" />
         </el-form-item>
+        <el-form-item :label="$t('tasks.formCategory')" required>
+          <el-radio-group v-model="planForm.category">
+            <el-radio value="inspection">{{ $t('tasks.categoryInspection') }}</el-radio>
+            <el-radio value="operation">{{ $t('tasks.categoryOperation') }}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="planForm.category === 'operation'" :label="$t('tasks.operationProcess')">
+          <el-input v-model="planForm.operation_process" type="textarea" :rows="4" :placeholder="$t('tasks.operationProcessPlaceholder')" />
+          <div class="muted xs" style="margin-top: 4px">{{ $t('tasks.operationProcessHint') }}</div>
+        </el-form-item>
         <el-form-item :label="$t('dashboard.belongProject')">
           <el-select v-model="planForm.project_id" clearable :placeholder="$t('dashboard.noProjectOption')" style="width: 100%" @change="onPlanProjectChange">
             <el-option v-for="p in meta.projects" :key="p.id" :label="`${p.name}（${p.code}）`" :value="p.id" />
@@ -405,12 +415,12 @@
             style="width: 150px; margin-left: 8px"
           />
         </el-form-item>
-        <el-form-item :label="$t('dashboard.planItems')" required>
+        <el-form-item :label="planForm.category === 'operation' ? $t('tasks.formOperationItems') : $t('dashboard.planItems')" required>
           <el-input
             v-model="planForm.items_text"
             type="textarea"
             :rows="4"
-            :placeholder="$t('dashboard.planItemsPlaceholder')"
+            :placeholder="planForm.category === 'operation' ? $t('tasks.formOperationItemsPlaceholder') : $t('dashboard.planItemsPlaceholder')"
           />
         </el-form-item>
         <el-form-item :label="$t('common.remark')">
@@ -507,6 +517,8 @@ const incidentForm = reactive({
 
 const planForm = reactive<any>({
   title: '',
+  category: 'inspection',
+  operation_process: '',
   description: '',
   project_id: '',
   env_code: '',
@@ -654,6 +666,8 @@ async function openPlanTask() {
   const project: any = meta.projects[0]
   Object.assign(planForm, {
     title: '',
+    category: 'inspection',
+    operation_process: '',
     description: '',
     project_id: project?.id || '',
     env_code: project?.env_codes?.[0] || '',
@@ -749,6 +763,8 @@ async function submitPlanTask() {
   try {
     const res = await taskApi.createPlan({
       title: planForm.title.trim(),
+      category: planForm.category,
+      operation_process: planForm.category === 'operation' ? planForm.operation_process : '',
       description: planForm.description,
       project_id: planForm.project_id,
       env_code: planForm.env_code,
