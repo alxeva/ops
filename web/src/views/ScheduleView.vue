@@ -37,38 +37,53 @@
           <template #empty>
             <div class="empty"><div class="big">▦</div>{{ $t('schedule.calendar.empty') }}</div>
           </template>
-          <el-table-column :label="$t('schedule.staffTeam')" width="168">
+          <el-table-column :label="$t('schedule.staffTeam')" width="184">
             <template #default="{ row }">
-              <div class="staff-name">{{ row.user.name }}</div>
-              <div class="staff-meta"><span :class="{ nil: (row.user.team || '—') === '—' }">{{ row.user.team || '—' }}</span> · {{ roleLabel(row.user.role) }}</div>
+              <div class="staff-person">
+                <span class="staff-avatar" aria-hidden="true">{{ staffInitial(row.user.name) }}</span>
+                <div class="staff-info">
+                  <div class="staff-name">{{ row.user.name }}</div>
+                  <div class="staff-meta"><span :class="{ nil: (row.user.team || '—') === '—' }">{{ row.user.team || '—' }}</span> · {{ roleLabel(row.user.role) }}</div>
+                </div>
+              </div>
             </template>
           </el-table-column>
           <el-table-column v-for="day in calendar?.days || []" :key="day.date" min-width="158" align="center">
             <template #header>
-              <div :style="{ textAlign: 'center', fontWeight: day.is_today ? 600 : 400 }">
-                {{ day.label }}
-                <div class="xs muted" style="font-weight: 400">{{ day.date.slice(5) }}</div>
+              <div class="day-heading" :class="{ today: day.is_today, weekend: day.is_weekend }">
+                <span class="day-label">{{ day.label }}</span>
+                <span class="day-date">{{ day.date.slice(5) }}</span>
               </div>
             </template>
             <template #default="{ row }">
               <div
-                class="cell"
+                class="cell schedule-cell"
                 :class="{ filled: entriesOf(row, day.date).length, off: day.is_holiday && !entriesOf(row, day.date).length }"
                 :title="day.holiday_name || ''"
                 @click="openCell(row.user, day)"
               >
                 <template v-if="entriesOf(row, day.date).length">
-                  <div class="shift-name" :style="{ color: shiftColorOf(row, day.date) }">
-                    {{ shiftNamesOf(row, day.date) }}
+                  <div
+                    v-for="(entry, shiftIndex) in entriesOf(row, day.date)"
+                    :key="`${entry.shift?.id || 'shift'}-${shiftIndex}`"
+                    class="shift-block"
+                    :class="{ compact: entriesOf(row, day.date).length > 1 }"
+                    :style="shiftBlockStyle(entry.shift)"
+                  >
+                    <span class="shift-dot" aria-hidden="true"></span>
+                    <span class="shift-name">{{ entry.shift?.name || $t('schedule.shift') }}</span>
+                    <span class="shift-time">{{ entry.shift?.start_time }}-{{ entry.shift?.end_time }}</span>
                   </div>
-                  <div class="shift-time">{{ shiftTimesOf(row, day.date) }}</div>
-                  <div v-if="hasUnfilled(day.date, row)" class="leave-flag" style="color: #b91c1c; font-weight: 600">
-                    {{ $t('schedule.leaveNoBackup') }}
+                  <div v-if="hasUnfilled(day.date, row)" class="schedule-flag danger">
+                    <span class="flag-dot" aria-hidden="true"></span>{{ $t('schedule.leaveNoBackup') }}
                   </div>
-                  <div v-else-if="backupNames(day.date, row)" class="backup-flag">{{ $t('schedule.coverBy', { names: backupNames(day.date, row) }) }}</div>
-                  <div v-if="hasManual(day.date, row)" class="backup-flag">{{ $t('schedule.manualAdjusted') }}</div>
+                  <div v-else-if="backupNames(day.date, row)" class="schedule-flag success">{{ $t('schedule.coverBy', { names: backupNames(day.date, row) }) }}</div>
+                  <div v-if="hasManual(day.date, row)" class="schedule-flag muted-flag">{{ $t('schedule.manualAdjusted') }}</div>
                 </template>
-                <div v-else class="empty-plus"><span :class="{ nil: (day.holiday_name || '—') === '—' }">{{ day.holiday_name || '—' }}</span></div>
+                <div v-else class="empty-cell">
+                  <span v-if="day.holiday_name" class="holiday-name">{{ day.holiday_name }}</span>
+                  <span v-else class="off-mark" aria-label="—">—</span>
+                </div>
               </div>
             </template>
           </el-table-column>
@@ -633,16 +648,17 @@ function shiftChipStyle(shift: any) {
 function entriesOf(row: any, date: string) {
   return row.cells?.find((c: any) => c.date === date)?.entries || []
 }
-function shiftNamesOf(row: any, date: string) {
-  const names = entriesOf(row, date).map((e: any) => e.shift?.name).filter(Boolean)
-  return names.length ? names.join(' / ') : t('schedule.shift')
+function staffInitial(name: string) {
+  return (name || '?').trim().slice(-1)
 }
-function shiftTimesOf(row: any, date: string) {
-  const times = entriesOf(row, date).map((e: any) => `${e.shift?.start_time}-${e.shift?.end_time}`)
-  return times.join(' / ')
-}
-function shiftColorOf(row: any, date: string) {
-  return entriesOf(row, date)[0]?.shift?.color || '#64748b'
+function shiftBlockStyle(shift: any) {
+  const color = shift?.color || '#64748b'
+  return {
+    color,
+    background: `${color}0d`,
+    borderColor: `${color}24`,
+    '--shift-color': color
+  } as Record<string, string>
 }
 function hasUnfilled(date: string, row: any) {
   return entriesOf(row, date).some((e: any) => e.status === 'unfilled')
@@ -701,14 +717,16 @@ function historyTypeCls(type: string) {
 }
 
 function headerCellClass({ columnIndex }: any) {
-  if (columnIndex === 0) return ''
+  if (columnIndex === 0) return 'staff-header'
   const day = (calendar.value?.days || [])[columnIndex - 1]
-  return day?.is_today ? 'sched-today' : ''
+  if (day?.is_today) return 'sched-today'
+  return day?.is_weekend ? 'sched-weekend' : ''
 }
 function dayCellClass({ columnIndex }: any) {
   if (columnIndex === 0) return 'name-col'
   const day = (calendar.value?.days || [])[columnIndex - 1]
-  return day?.is_today ? 'sched-today' : ''
+  if (day?.is_today) return 'sched-today'
+  return day?.is_weekend ? 'sched-weekend' : ''
 }
 
 async function loadCalendar() {
@@ -1021,49 +1039,250 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.sched-table :deep(td) {
-  padding: 5px 4px;
+.sched-lg .card-head {
+  padding-bottom: 14px;
 }
-.sched-table :deep(.name-col) {
+.sched-table {
+  --el-table-border-color: #edf1f5;
+  --el-table-header-bg-color: #f8fafc;
+}
+.sched-table :deep(th.el-table__cell) {
+  padding: 12px 8px 10px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e8edf3;
+}
+.sched-table :deep(td.el-table__cell) {
+  padding: 9px 8px;
+  border-bottom: 1px solid #f0f3f7;
+}
+.sched-table :deep(td.name-col) {
+  padding-left: 16px;
+  border-right: 1px solid #edf1f5;
+}
+.sched-table :deep(.el-table__header .cell) {
+  display: flex;
+  justify-content: center;
+  padding: 0;
+}
+.sched-table :deep(.staff-header .cell) {
+  justify-content: flex-start;
+  padding-left: 16px;
   text-align: left;
 }
-.sched-table :deep(.cell) {
+.staff-person {
+  display: flex;
   align-items: center;
-  text-align: center;
+  gap: 10px;
+  min-width: 0;
 }
-.sched-table :deep(.cell .shift-name) {
+.staff-avatar {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #dbe7fb;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #f5f9ff, #eaf2fe);
+  color: #3568b8;
+  font-size: 13px;
+  font-weight: 600;
 }
-.sched-table :deep(.sched-today) {
-  background: #eff6ff;
+.staff-info {
+  min-width: 0;
 }
-.sched-table :deep(.sched-today .cell-header) {
+.sched-table :deep(.staff-name) {
+  color: #1e293b;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sched-table :deep(.staff-meta) {
+  margin-top: 3px;
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.day-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+}
+.day-date {
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.day-heading.weekend:not(.today) .day-label {
+  color: #94a3b8;
+}
+.day-heading.today {
+  padding: 6px 10px;
+  border: 1px solid #d8e7fb;
+  border-radius: 8px;
+  background: #eef5ff;
   color: #1d4ed8;
+  font-weight: 600;
 }
-/* 去除行 hover 高亮，只保留单元格 hover；今天列保持原有底色 */
+.day-heading.today .day-date {
+  color: #4f76b8;
+}
+.sched-table :deep(.sched-weekend) {
+  background: #fbfcfd;
+}
+.sched-table :deep(.sched-today),
+.sched-table :deep(.el-table__body tr:hover > td.el-table__cell.sched-today) {
+  background: #f3f8ff;
+}
 .sched-table :deep(.el-table__body tr:hover > td.el-table__cell) {
-  background-color: transparent;
+  background-color: #fafcff;
+}
+.sched-table :deep(.el-table__body tr:hover > td.el-table__cell.sched-weekend) {
+  background: #f8fafc;
 }
 .sched-table :deep(.el-table__body tr:hover > td.el-table__cell.sched-today) {
-  background-color: #eff6ff;
+  background: #eef5ff;
 }
-/* 日期列光标统一为箭头指针（覆盖 .cell 的 hand 与 Element Plus 的 default） */
-.sched-table :deep(.el-table__body td.el-table__cell:not(.name-col)) {
-  cursor: default;
+.sched-table :deep(.schedule-cell) {
+  min-height: 58px;
+  align-items: stretch;
+  justify-content: center;
+  gap: 5px;
+  padding: 2px;
+  border-radius: 7px;
+  text-align: center;
+  transition: background-color .16s ease, box-shadow .16s ease;
 }
+.sched-table :deep(.schedule-cell.filled) {
+  border-color: transparent;
+}
+.sched-table :deep(.schedule-cell:hover) {
+  border-color: transparent;
+  background: rgba(37, 99, 235, .055);
+  box-shadow: inset 0 0 0 1px #d7e4f5;
+}
+.shift-block {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr);
+  align-items: center;
+  gap: 3px 6px;
+  width: 100%;
+  min-height: 43px;
+  padding: 6px 9px;
+  border: 1px solid;
+  border-radius: 7px;
+  text-align: left;
+}
+.shift-block.compact {
+  min-height: 34px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.shift-block.compact .shift-time {
+  font-size: 10.5px;
+}
+.shift-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .9;
+}
+.sched-table :deep(.schedule-cell .shift-name) {
+  min-width: 0;
+  justify-content: flex-start;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sched-table :deep(.schedule-cell .shift-time) {
+  grid-column: 2;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: .1px;
+  opacity: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.schedule-flag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 4px;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+.schedule-flag.danger {
+  color: #b91c1c;
+  font-weight: 500;
+}
+.schedule-flag.success {
+  color: #047857;
+}
+.schedule-flag.muted-flag {
+  color: #94a3b8;
+}
+.flag-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.empty-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 43px;
+}
+.off-mark {
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1;
+}
+.holiday-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: #94a3b8;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sched-table :deep(.schedule-cell.off) {
+  background: none;
+}
+.sched-table :deep(.schedule-cell.off:hover) {
+  background: rgba(100, 116, 139, .04);
+  box-shadow: inset 0 0 0 1px #e2e8f0;
+}
+.sched-table :deep(.el-table__body td.el-table__cell:not(.name-col)),
 .sched-table :deep(.el-table__body td.el-table__cell:not(.name-col) .cell) {
-  cursor: default;
-}
-/* 单元格 hover：加深底色并显示边框 */
-.sched-table :deep(.cell:hover) {
-  background: #e8eef6;
-  border-color: #94a3b8;
-}
-.sched-table :deep(.cell.off:hover) {
-  border-color: #94a3b8;
+  cursor: pointer;
 }
 /* 单元格详情弹窗内的提示：多行显示时增加行距 */
 .warn-line {
   line-height: 1.5;
+}
+@media (max-width: 1280px) {
+  .sched-table :deep(td.el-table__cell) {
+    padding-right: 5px;
+    padding-left: 5px;
+  }
+  .shift-block {
+    padding-right: 7px;
+    padding-left: 7px;
+  }
 }
 </style>
