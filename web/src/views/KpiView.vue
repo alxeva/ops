@@ -188,8 +188,9 @@
       <div v-for="item in WEIGHT_ITEMS" :key="item.key" class="weight-item mb">
         <div class="row" style="justify-content: space-between; align-items: center">
           <span class="strong small">{{ item.label }}</span>
-          <input v-model.number="weightDraft[item.key]" type="number" min="0" step="1" class="input" style="width: 110px" />
+          <span class="strong small">{{ weightDraft[item.key] }}</span>
         </div>
+        <el-slider v-model="weightDraft[item.key]" :min="0" :max="100" :step="1" style="margin: 4px 2px 0" />
         <div class="muted xs" style="line-height: 1.5; margin-top: 4px">{{ item.source }}</div>
       </div>
       <div class="row" style="justify-content: space-between; margin-top: 6px">
