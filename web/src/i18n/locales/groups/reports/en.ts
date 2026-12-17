@@ -138,8 +138,8 @@ export default {
   weightSum: 'Total weight {sum}',
   adjustWeights: 'Adjust Weights',
   managerOnly: 'Supervisor/Admin only',
-  weightHint: 'Weights are essentially relative coefficients and do not need to sum to 100; each coefficient can be adjusted freely, and the contribution bonus has its own coefficient. Weights are adjusted and saved in the dialog by roles with admin rights and are read-only for regular duty officers; once saved, staff KPI and header weights take effect together.',
-  formulaFoot: 'Overall score = Σ(metric score × weight) ÷ Σ weights in calculation + contribution bonus × bonus weight; weights are relative coefficients and may sum to more than 100; a metric without data (e.g. no shifts) is excluded and weights are normalized automatically. The bonus weight defaults to 1: first publication of knowledge +2/article, manually created non-cancelled tasks +1/task, manual or task-to-incident registrations +1/incident, adopted improvements +2/item; each category is capped at +10 per period. Shared duty is counted as "shared + weighted": tasks and incidents are borne by everyone on duty, with ×1.2 for the actual completer/first responder and ×0.8 for other on-duty staff, and no factor when on duty alone; an individual rate may end up above or below 100%, and the overall score is not capped.',
+  weightHint: 'Weights are essentially relative coefficients and do not need to sum to 100; each coefficient can be adjusted freely, and the contribution bonus has its own percentage coefficient (100 = 1.00×) that is not included in the total weight. Weights are adjusted and saved in the dialog by roles with admin rights and are read-only for regular duty officers; once saved, staff KPI and header weights take effect together.',
+  formulaFoot: 'Overall score = Σ(metric score × weight) ÷ Σ weights in calculation + contribution bonus × bonus coefficient ÷ 100; weights are relative coefficients and may sum to more than 100; a metric without data (e.g. no shifts) is excluded and weights are normalized automatically. The bonus coefficient defaults to 100 (1.00×): first publication of knowledge +2/article, manually created non-cancelled tasks +1/task, manual or task-to-incident registrations +1/incident, adopted improvements +2/item; each category is capped at +10 per period. Shared duty is counted as "shared + weighted": tasks and incidents are borne by everyone on duty, with ×1.2 for the actual completer/first responder and ×0.8 for other on-duty staff, and no factor when on duty alone; an individual rate may end up above or below 100%, and the overall score is not capped.',
 
   // KPI trend
   kpiTrendTitle: 'KPI Trend',
@@ -169,13 +169,13 @@ export default {
     improvementRate: 'Improvements in "Verified" or "Closed" status ÷ improvements created within the range',
     attendanceRate: 'Actual ÷ expected: expected = planned shifts in duty records (manual adjustments included; leave without backup still counts as expected); actual = shifts with a check-in record that day (logging in checks in automatically, manual check-in also available; backup and added shifts included). Historical dates before check-in launch compute actual from duty records',
     bonus: 'One combined contribution bonus, included in the overall score via the contribution bonus weight: first published knowledge +2/article, manually created non-cancelled tasks +1/task, manual or task-to-incident registrations +1/incident, adopted improvements +2/item; each category is capped at 10 points per period and attributed to author/creator/registrant/submitter.',
-    bonusWeight: 'Weight coefficient of the contribution bonus, default 1; contribution bonus = raw points of the four categories × this coefficient; set to 0 to exclude the bonus'
+    bonusWeight: 'Percentage coefficient of the contribution bonus, default 100 (1.00×); contribution bonus = raw points of the four categories × this coefficient ÷ 100; set to 0 to exclude the bonus'
   },
 
   // Weight dialog
   weightDialogTitle: 'Adjust KPI Metric Weights',
   weightDialogHint: 'Weights are only relative coefficients and do not need to sum to 100; changes only apply to a draft and take effect after clicking "Save Weights"; cancelling does not change current scores.',
-  normalizeHint: 'Weights are non-negative integer coefficients; metrics without data are excluded and weights normalized automatically',
+  normalizeHint: 'Weights are non-negative integer coefficients; metrics without data are excluded and weights normalized automatically; the total weight excludes the contribution bonus, which uses a separate percentage coefficient (100 = 1.00×)',
   resetDefaults: 'Restore Defaults',
   saveWeights: 'Save Weights',
   weightInvalid: 'Weights must be integers no less than 0',
@@ -184,7 +184,7 @@ export default {
   // Score details
   detailTitle: 'KPI Score Details · {name}',
   detailScoreLine: 'Overall score ({period}): weighted base score {base} + contribution bonus {bonus}',
-  detailFormulaHead: 'Overall score = Σ(metric score × weight) ÷ Σ weights used + contribution bonus × bonus weight. Weights used total {used}; weighted base score = ',
+  detailFormulaHead: 'Overall score = Σ(metric score × weight) ÷ Σ weights used + contribution bonus × bonus coefficient (÷ 100). Weights used total {used}; weighted base score = ',
   detailFormulaTail: '÷ {used} = {base}, plus contribution bonus {bonusRaw} × {bonusWeight} = {bonus} → ',
   detailFormulaEnd: '.',
   sharedWeightHint: 'Shared duty weighting: tasks and incidents are borne by everyone on duty, ×1.2 for the actual completer/first responder, ×0.8 for other on-duty staff, ×1.0 when on duty alone; with weighted volumes an individual rate can exceed 100%, and the overall score is not capped. Contribution bonus follows the actual contributor: knowledge to the author, tasks to the creator, incidents to the registrant, and adopted improvements to the submitter, regardless of who executes or drives them.',

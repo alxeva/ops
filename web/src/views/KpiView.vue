@@ -149,7 +149,7 @@
             </template>
           </el-table-column>
           <el-table-column min-width="150" align="right">
-            <template #header>{{ $t('reports.col.bonus') }}<br /><span class="muted xs" style="font-weight: 400">{{ $t('reports.bonusSub') }} · {{ $t('reports.weightOf', { w: weightOf('bonus_weight') }) }}</span></template>
+            <template #header>{{ $t('reports.col.bonus') }}<br /><span class="muted xs" style="font-weight: 400">{{ $t('reports.bonusSub') }} · {{ $t('reports.weightOf', { w: weightOf('bonus_weight') + '%' }) }}</span></template>
             <template #default="{ row }">
               <span class="strong" style="color: #15803d">+{{ num(row.bonus) }}</span>
               <div class="muted xs">{{ contributionSummary(row) }}</div>
@@ -226,7 +226,7 @@
             </template>
           </el-table-column>
           <el-table-column :label="$t('reports.col.weight')" width="72" align="right">
-            <template #default="{ row }"><span>{{ row.weight }}</span></template>
+            <template #default="{ row }"><span>{{ row.isBonus ? row.weight + '%' : row.weight }}</span></template>
           </el-table-column>
           <el-table-column :label="$t('reports.col.weighted')" width="90" align="right">
             <template #default="{ row }">
@@ -237,7 +237,7 @@
         <div class="hint mt">
           {{ $t('reports.detailFormulaHead', { used: weightsUsed }) }}
           <template v-for="(it, idx) in scoredItems" :key="it.key">{{ idx ? ' + ' : '' }}{{ num(it.score) }}×{{ it.weight }}</template>
-          {{ $t('reports.detailFormulaTail', { used: weightsUsed, base: num(baseScore), bonusRaw: num(bonusItem?.score), bonusWeight: bonusItem?.weight ?? 1, bonus: num(detailRow.bonus) }) }}<span class="strong">{{ num(detailRow.total_score) }}</span>{{ $t('reports.detailFormulaEnd') }}
+          {{ $t('reports.detailFormulaTail', { used: weightsUsed, base: num(baseScore), bonusRaw: num(bonusItem?.score), bonusWeight: bonusWeightFactor, bonus: num(detailRow.bonus) }) }}<span class="strong">{{ num(detailRow.total_score) }}</span>{{ $t('reports.detailFormulaEnd') }}
         </div>
         <div class="hint mt-s">
           {{ $t('reports.sharedWeightHint') }}
@@ -300,7 +300,7 @@ const WEIGHT_ITEMS = computed(() => [
   }
 ])
 
-const DEFAULT_WEIGHTS = { task_rate: 30, miss_rate: 20, response_rate: 20, improvement_rate: 15, attendance_rate: 15, bonus_weight: 1 }
+const DEFAULT_WEIGHTS = { task_rate: 30, miss_rate: 20, response_rate: 20, improvement_rate: 15, attendance_rate: 15, bonus_weight: 100 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const defaultPeriod = (type: string) => {
@@ -497,7 +497,7 @@ const detailItems = computed(() => {
   items.push({
     key: 'bonus',
     name: t('reports.metric.contributionBonus'),
-    weight: Number(w?.bonus_weight ?? 1),
+    weight: Number(w?.bonus_weight ?? DEFAULT_WEIGHTS.bonus_weight),
     score: rawBonus,
     weighted: bonus,
     raw: t('reports.raw.contributionBonus', {
@@ -517,6 +517,8 @@ const detailItems = computed(() => {
 
 const scoredItems = computed(() => detailItems.value.filter((it) => !it.isBonus && it.score != null))
 const bonusItem = computed(() => detailItems.value.find((it) => it.isBonus))
+// 贡献加分权重以百分比展示，实际乘数按系数 ÷ 100 生效
+const bonusWeightFactor = computed(() => (Number(bonusItem.value?.weight ?? DEFAULT_WEIGHTS.bonus_weight) / 100).toFixed(2))
 const weightsUsed = computed(() => scoredItems.value.reduce((sum, it) => sum + Number(it.weight || 0), 0))
 const baseScore = computed(() => {
   if (!detailRow.value) return null

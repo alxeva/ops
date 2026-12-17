@@ -87,7 +87,7 @@ type KPIWeight struct {
 	ResponseRate    int     `json:"response_rate"`
 	ImprovementRate int     `json:"improvement_rate"`
 	AttendanceRate  int     `json:"attendance_rate"`
-	BonusWeight     int     `json:"bonus_weight"`
+	BonusWeight     int     `json:"bonus_weight"` // 贡献加分百分比系数：100 = 1.00 倍
 	UpdatedBy       *uint64 `json:"updated_by,string"`
 	Timestamps
 }
