@@ -364,7 +364,7 @@ const periodOptions = computed(() => {
 
 const weights = computed(() => kpi.value?.weights || DEFAULT_WEIGHTS)
 const weightOf = (key: string) => weights.value?.[key] ?? 0
-const weightSum = computed(() => WEIGHT_ITEMS.value.filter((item) => item.key !== 'bonus_weight').reduce((sum, item) => sum + Number(weights.value?.[item.key] || 0), 0))
+const weightSum = computed(() => WEIGHT_ITEMS.value.reduce((sum, item) => sum + Number(weights.value?.[item.key] || 0), 0))
 const pendingRanges = computed(() => Number(statMeta.value?.pending_ranges || 0))
 
 const num = (v: any) => {
@@ -421,7 +421,7 @@ const sourceRows = computed(() => [
 const weightsVisible = ref(false)
 const weightSaving = ref(false)
 const weightDraft = reactive<any>({ ...DEFAULT_WEIGHTS })
-const draftSum = computed(() => WEIGHT_ITEMS.value.filter((item) => item.key !== 'bonus_weight').reduce((sum, item) => sum + Number(weightDraft[item.key] || 0), 0))
+const draftSum = computed(() => WEIGHT_ITEMS.value.reduce((sum, item) => sum + Number(weightDraft[item.key] || 0), 0))
 const weightInvalid = computed(() =>
   WEIGHT_ITEMS.value.some((item) => {
     const raw = weightDraft[item.key]

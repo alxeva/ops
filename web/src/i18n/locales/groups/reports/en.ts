@@ -138,7 +138,7 @@ export default {
   weightSum: 'Total weight {sum}',
   adjustWeights: 'Adjust Weights',
   managerOnly: 'Supervisor/Admin only',
-  weightHint: 'Weights are essentially relative coefficients and do not need to sum to 100; each coefficient can be adjusted freely, and the contribution bonus has its own percentage coefficient (100 = 1.00×) that is not included in the total weight. Weights are adjusted and saved in the dialog by roles with admin rights and are read-only for regular duty officers; once saved, staff KPI and header weights take effect together.',
+  weightHint: 'Weights are essentially relative coefficients and do not need to sum to 100; each coefficient can be adjusted freely, and the contribution bonus has its own percentage coefficient (100 = 1.00×) that is included in the total weight. Weights are adjusted and saved in the dialog by roles with admin rights and are read-only for regular duty officers; once saved, staff KPI and header weights take effect together.',
   formulaFoot: 'Overall score = Σ(metric score × weight) ÷ Σ weights in calculation + contribution bonus × bonus coefficient ÷ 100; weights are relative coefficients and may sum to more than 100; a metric without data (e.g. no shifts) is excluded and weights are normalized automatically. The bonus coefficient defaults to 100 (1.00×): first publication of knowledge +2/article, manually created non-cancelled tasks +1/task, manual or task-to-incident registrations +1/incident, adopted improvements +2/item; each category is capped at +10 per period. Shared duty is counted as "shared + weighted": tasks and incidents are borne by everyone on duty, with ×1.2 for the actual completer/first responder and ×0.8 for other on-duty staff, and no factor when on duty alone; an individual rate may end up above or below 100%, and the overall score is not capped.',
 
   // KPI trend
@@ -175,7 +175,7 @@ export default {
   // Weight dialog
   weightDialogTitle: 'Adjust KPI Metric Weights',
   weightDialogHint: 'Weights are only relative coefficients and do not need to sum to 100; changes only apply to a draft and take effect after clicking "Save Weights"; cancelling does not change current scores.',
-  normalizeHint: 'Weights are non-negative integer coefficients; metrics without data are excluded and weights normalized automatically; the total weight excludes the contribution bonus, which uses a separate percentage coefficient (100 = 1.00×)',
+  normalizeHint: 'Weights are non-negative integer coefficients; metrics without data are excluded and weights normalized automatically; the total weight includes the contribution bonus coefficient (default 100, i.e. 1.00×)',
   resetDefaults: 'Restore Defaults',
   saveWeights: 'Save Weights',
   weightInvalid: 'Weights must be integers no less than 0',
