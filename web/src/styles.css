@@ -429,6 +429,14 @@ th.today, td.today { background: #eff6ff !important; }
 .el-dialog__title { font-size: 14px; font-weight: 600; }
 .el-dialog__headerbtn { top: 10px; right: 10px; }
 .el-dialog__body { padding: 16px; max-height: 64vh; overflow-y: auto; }
+/* 弹窗滚动条与页面滚动条样式一致 */
+.el-dialog__body::-webkit-scrollbar,
+.el-overlay-dialog::-webkit-scrollbar { width: 8px; height: 8px; }
+.el-dialog__body::-webkit-scrollbar-track,
+.el-overlay-dialog::-webkit-scrollbar-track { background: transparent; }
+.el-dialog__body::-webkit-scrollbar-thumb,
+.el-overlay-dialog::-webkit-scrollbar-thumb { background: #d5dbe3; border-radius: 4px; }
+.el-dialog__body { scrollbar-width: thin; scrollbar-color: #d5dbe3 transparent; }
 .el-dialog__footer {
   display: flex;
   justify-content: flex-end;
