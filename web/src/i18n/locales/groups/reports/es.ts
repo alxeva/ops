@@ -138,7 +138,7 @@ export default {
   weightSum: 'Peso total {sum}',
   adjustWeights: 'Ajustar pesos',
   managerOnly: 'Solo supervisor/administrador',
-  weightHint: 'Los pesos son esencialmente coeficientes relativos y no necesitan sumar 100; cada coeficiente puede ajustarse libremente y el bono de contribución tiene su propio coeficiente porcentual (100 = 1.00×) que sí se incluye en el peso total. Los pesos los ajustan y guardan de forma unificada los roles con permisos de administración en el cuadro de diálogo; los responsables de guardia son de solo lectura. Tras guardar, los pesos del KPI de personal y de los encabezados se aplican a la vez.',
+  weightHint: 'Los pesos de las cinco métricas (finalización de tareas, fallos de inspección, SLA de respuesta a incidentes, finalización de mejoras, asistencia real) deben sumar exactamente 100; el bono de contribución tiene su propio coeficiente porcentual (0-100, 100 = 1.00×) que no se incluye en ese total. Los pesos los ajustan y guardan de forma unificada los roles con permisos de administración en el cuadro de diálogo; los responsables de guardia son de solo lectura. Tras guardar, los pesos del KPI de personal y de los encabezados se aplican a la vez.',
   formulaFoot: 'Puntuación global = Σ(puntuación × peso) ÷ Σ pesos participantes + bono de contribución × coeficiente del bono ÷ 100; los pesos son coeficientes relativos y pueden sumar más de 100; una métrica sin datos (p. ej., sin turnos) no participa y los pesos se normalizan automáticamente. El coeficiente del bono es 100 por defecto (1.00×): primera publicación de conocimiento +2/artículo, tarea manual no cancelada +1/tarea, registro manual o convertido desde inspección +1/incidente, mejora adoptada +2/ítem; cada categoría tiene un máximo de +10 por periodo. Con varias personas de guardia se aplica «compartir + ponderar»: tareas e incidentes se comparten entre todos los de guardia, ×1.2 para quien completa/responde primero y ×0.8 para los demás, sin factor si hay una sola persona; una tasa individual puede superar o quedar por debajo del 100 % y la puntuación global no tiene tope.',
 
   // Tendencia KPI
@@ -174,11 +174,11 @@ export default {
 
   // Diálogo de pesos
   weightDialogTitle: 'Ajustar pesos de métricas KPI',
-  weightDialogHint: 'Los pesos son coeficientes relativos y no necesitan sumar 100; los cambios solo aplican al borrador y surten efecto al pulsar «Guardar pesos»; cancelar no altera las puntuaciones actuales.',
-  normalizeHint: 'Los pesos son coeficientes enteros no negativos; las métricas sin datos no participan y los pesos se normalizan automáticamente; el peso total incluye el coeficiente del bono de contribución (100 por defecto, es decir, 1.00×)',
+  weightDialogHint: 'Los pesos de las cinco métricas deben sumar exactamente 100; el coeficiente del bono de contribución puede ajustarse libremente (0-100) y no se incluye en el total; los cambios solo aplican al borrador y surten efecto al pulsar «Guardar pesos»; cancelar no altera las puntuaciones actuales.',
+  normalizeHint: 'Los pesos de las cinco métricas deben sumar exactamente 100; las métricas sin datos no participan y los pesos se normalizan automáticamente; el coeficiente del bono de contribución se configura de forma independiente (0-100) y no se incluye en el total',
   resetDefaults: 'Restaurar valores',
   saveWeights: 'Guardar pesos',
-  weightInvalid: 'Los pesos deben ser enteros no menores que 0',
+  weightInvalid: 'Los pesos de las cinco métricas deben sumar exactamente 100 y cada uno debe ser un entero de 0 a 100; el coeficiente del bono de contribución debe ser un entero de 0 a 100',
   weightsSaved: 'Pesos guardados; las estadísticas KPI y los encabezados se actualizaron a la vez',
 
   // Detalle de puntuación

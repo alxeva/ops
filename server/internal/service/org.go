@@ -313,6 +313,12 @@ func (s *OrgService) UpdateWeights(p principal.Principal, in entity.KPIWeight) e
 	if in.TaskRate < 0 || in.MissRate < 0 || in.ResponseRate < 0 || in.ImprovementRate < 0 || in.AttendanceRate < 0 || in.BonusWeight < 0 {
 		return apperr.BadRequest("权重不能为负数")
 	}
+	if in.TaskRate+in.MissRate+in.ResponseRate+in.ImprovementRate+in.AttendanceRate != 100 {
+		return apperr.BadRequest("5 项指标权重（任务完成率/巡检漏检/故障响应达标率/改进完成率/实际出勤率）合计必须等于 100")
+	}
+	if in.BonusWeight > 100 {
+		return apperr.BadRequest("贡献加分系数范围为 0-100")
+	}
 	now := time.Now()
 	w, err := s.repo.GetKPIWeight()
 	switch {
