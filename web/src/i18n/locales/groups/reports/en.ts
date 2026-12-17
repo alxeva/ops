@@ -138,8 +138,8 @@ export default {
   weightSum: 'Total weight {sum}',
   adjustWeights: 'Adjust Weights',
   managerOnly: 'Supervisor/Admin only',
-  weightHint: 'Weights are adjusted and saved in the dialog by roles with admin rights and are read-only for regular duty officers; once saved, staff KPI and header weights take effect together.',
-  formulaFoot: 'Overall score = Σ(metric score × weight) ÷ Σ weights in calculation + contribution bonus; a metric without data (e.g. no shifts) is excluded and weights are normalized automatically. The contribution bonus carries no weight: first publication of knowledge +2/article, manually created non-cancelled tasks +1/task, manual or task-to-incident registrations +1/incident, adopted improvements +2/item; each category is capped at +10 per period. Shared duty is counted as "shared + weighted": tasks and incidents are borne by everyone on duty, with ×1.2 for the actual completer/first responder and ×0.8 for other on-duty staff, and no factor when on duty alone; an individual rate may end up above or below 100%, and the overall score is not capped.',
+  weightHint: 'Weights are essentially relative coefficients and do not need to sum to 100; each coefficient can be adjusted freely, and the contribution bonus has its own coefficient. Weights are adjusted and saved in the dialog by roles with admin rights and are read-only for regular duty officers; once saved, staff KPI and header weights take effect together.',
+  formulaFoot: 'Overall score = Σ(metric score × weight) ÷ Σ weights in calculation + contribution bonus × bonus weight; weights are relative coefficients and may sum to more than 100; a metric without data (e.g. no shifts) is excluded and weights are normalized automatically. The bonus weight defaults to 1: first publication of knowledge +2/article, manually created non-cancelled tasks +1/task, manual or task-to-incident registrations +1/incident, adopted improvements +2/item; each category is capped at +10 per period. Shared duty is counted as "shared + weighted": tasks and incidents are borne by everyone on duty, with ×1.2 for the actual completer/first responder and ×0.8 for other on-duty staff, and no factor when on duty alone; an individual rate may end up above or below 100%, and the overall score is not capped.',
 
   // KPI trend
   kpiTrendTitle: 'KPI Trend',
@@ -168,23 +168,24 @@ export default {
     responseRate: 'All incident owners (owner_ids) form the denominator; attained = first follow-up - registration ≤ severity threshold (P1 15min / P2 30min / P3 60min / P4 120min); attained volume is weighted (first responder ×1.2, other owners ×0.8, single owner ×1.0), no follow-up counts as not attained',
     improvementRate: 'Improvements in "Verified" or "Closed" status ÷ improvements created within the range',
     attendanceRate: 'Actual ÷ expected: expected = planned shifts in duty records (manual adjustments included; leave without backup still counts as expected); actual = shifts with a check-in record that day (logging in checks in automatically, manual check-in also available; backup and added shifts included). Historical dates before check-in launch compute actual from duty records',
-    bonus: 'One combined, weight-free contribution bonus: first published knowledge +2/article, manually created non-cancelled tasks +1/task, manual or task-to-incident registrations +1/incident, adopted improvements +2/item; each category is capped at 10 points per period and attributed to author/creator/registrant/submitter.'
+    bonus: 'One combined contribution bonus, included in the overall score via the contribution bonus weight: first published knowledge +2/article, manually created non-cancelled tasks +1/task, manual or task-to-incident registrations +1/incident, adopted improvements +2/item; each category is capped at 10 points per period and attributed to author/creator/registrant/submitter.',
+    bonusWeight: 'Weight coefficient of the contribution bonus, default 1; contribution bonus = raw points of the four categories × this coefficient; set to 0 to exclude the bonus'
   },
 
   // Weight dialog
   weightDialogTitle: 'Adjust KPI Metric Weights',
-  weightDialogHint: 'Changes only apply to a draft and take effect after clicking "Save Weights"; cancelling does not change current scores.',
-  normalizeHint: 'Metrics without data are excluded and weights normalized automatically',
+  weightDialogHint: 'Weights are only relative coefficients and do not need to sum to 100; changes only apply to a draft and take effect after clicking "Save Weights"; cancelling does not change current scores.',
+  normalizeHint: 'Weights are non-negative integer coefficients; metrics without data are excluded and weights normalized automatically',
   resetDefaults: 'Restore Defaults',
   saveWeights: 'Save Weights',
-  weightSumMust100: 'Total weight must be 100',
+  weightInvalid: 'Weights must be integers no less than 0',
   weightsSaved: 'Weights saved; KPI statistics and headers updated together',
 
   // Score details
   detailTitle: 'KPI Score Details · {name}',
   detailScoreLine: 'Overall score ({period}): weighted base score {base} + contribution bonus {bonus}',
-  detailFormulaHead: 'Overall score = Σ(metric score × weight) ÷ Σ weights used + contribution bonus. Weights used total {used}; weighted base score = ',
-  detailFormulaTail: '÷ {used} = {base}, plus contribution bonus {bonus} → ',
+  detailFormulaHead: 'Overall score = Σ(metric score × weight) ÷ Σ weights used + contribution bonus × bonus weight. Weights used total {used}; weighted base score = ',
+  detailFormulaTail: '÷ {used} = {base}, plus contribution bonus {bonusRaw} × {bonusWeight} = {bonus} → ',
   detailFormulaEnd: '.',
   sharedWeightHint: 'Shared duty weighting: tasks and incidents are borne by everyone on duty, ×1.2 for the actual completer/first responder, ×0.8 for other on-duty staff, ×1.0 when on duty alone; with weighted volumes an individual rate can exceed 100%, and the overall score is not capped. Contribution bonus follows the actual contributor: knowledge to the author, tasks to the creator, incidents to the registrant, and adopted improvements to the submitter, regardless of who executes or drives them.',
   checkEntryHint: 'Verification: check manual task registrations by creator in Task Center, incidents by registrant and source in Incident Management, first published versions by author in Knowledge Base, and improvements by submitter and review date in Improvement Plans; verify shifts and leave in Scheduling.',

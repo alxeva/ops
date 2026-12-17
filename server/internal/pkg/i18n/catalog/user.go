@@ -39,7 +39,7 @@ var UserEn = map[string]string{
 	"字典项不存在":                "The dictionary item does not exist",
 	"该环境已被项目使用，无法删除":        "This environment is used by a project and cannot be deleted",
 	"响应与解决时限必须大于 0":         "The response and resolution time limits must be greater than 0",
-	"五项权重之和必须为 100":         "The sum of the five weights must be 100",
+	"权重不能为负数": "Weights cannot be negative",
 }
 
 var UserJa = map[string]string{
@@ -78,7 +78,7 @@ var UserJa = map[string]string{
 	"字典项不存在":                "辞書項目が存在しません",
 	"该环境已被项目使用，无法删除":        "この環境はプロジェクトで使用されているため、削除できません",
 	"响应与解决时限必须大于 0":         "応答および解決の制限時間は 0 より大きくなければなりません",
-	"五项权重之和必须为 100":         "5 つの重みの合計は 100 である必要があります",
+	"权重不能为负数": "重みは負の値にできません",
 }
 
 var UserKo = map[string]string{
@@ -117,7 +117,7 @@ var UserKo = map[string]string{
 	"字典项不存在":                "사전 항목이 존재하지 않습니다",
 	"该环境已被项目使用，无法删除":        "해당 환경은 프로젝트에서 사용 중이므로 삭제할 수 없습니다",
 	"响应与解决时限必须大于 0":         "응답 및 해결 시간 제한은 0보다 커야 합니다",
-	"五项权重之和必须为 100":         "5개 가중치의 합계는 100이어야 합니다",
+	"权重不能为负数": "가중치는 음수일 수 없습니다",
 }
 
 var UserEs = map[string]string{
@@ -156,5 +156,5 @@ var UserEs = map[string]string{
 	"字典项不存在":                "El elemento del diccionario no existe",
 	"该环境已被项目使用，无法删除":        "Este entorno está siendo utilizado por un proyecto y no se puede eliminar",
 	"响应与解决时限必须大于 0":         "Los límites de tiempo de respuesta y resolución deben ser mayores que 0",
-	"五项权重之和必须为 100":         "La suma de los cinco pesos debe ser 100",
+	"权重不能为负数": "Los pesos no pueden ser negativos",
 }

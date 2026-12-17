@@ -149,7 +149,7 @@
             </template>
           </el-table-column>
           <el-table-column min-width="150" align="right">
-            <template #header>{{ $t('reports.col.bonus') }}<br /><span class="muted xs" style="font-weight: 400">{{ $t('reports.bonusSub') }}</span></template>
+            <template #header>{{ $t('reports.col.bonus') }}<br /><span class="muted xs" style="font-weight: 400">{{ $t('reports.bonusSub') }} · {{ $t('reports.weightOf', { w: weightOf('bonus_weight') }) }}</span></template>
             <template #default="{ row }">
               <span class="strong" style="color: #15803d">+{{ num(row.bonus) }}</span>
               <div class="muted xs">{{ contributionSummary(row) }}</div>
@@ -186,11 +186,10 @@
     <el-dialog v-model="weightsVisible" :title="$t('reports.weightDialogTitle')" width="640px">
       <div class="hint mb">{{ $t('reports.weightDialogHint') }}</div>
       <div v-for="item in WEIGHT_ITEMS" :key="item.key" class="weight-item mb">
-        <div class="row" style="justify-content: space-between">
+        <div class="row" style="justify-content: space-between; align-items: center">
           <span class="strong small">{{ item.label }}</span>
-          <span class="mono xs">{{ weightDraft[item.key] }}</span>
+          <input v-model.number="weightDraft[item.key]" type="number" min="0" step="1" class="input" style="width: 110px" />
         </div>
-        <input v-model.number="weightDraft[item.key]" type="range" min="0" max="60" step="5" class="w-range" />
         <div class="muted xs" style="line-height: 1.5; margin-top: 4px">{{ item.source }}</div>
       </div>
       <div class="row" style="justify-content: space-between; margin-top: 6px">
@@ -200,7 +199,7 @@
       <template #footer>
         <button class="btn" @click="weightsVisible = false">{{ $t('common.cancel') }}</button>
         <button class="btn" @click="resetWeights">{{ $t('reports.resetDefaults') }}</button>
-        <button class="btn primary" :disabled="draftSum !== 100 || weightSaving" @click="saveWeights">{{ $t('reports.saveWeights') }}</button>
+        <button class="btn primary" :disabled="weightInvalid || weightSaving" @click="saveWeights">{{ $t('reports.saveWeights') }}</button>
       </template>
     </el-dialog>
 
@@ -227,7 +226,7 @@
             </template>
           </el-table-column>
           <el-table-column :label="$t('reports.col.weight')" width="72" align="right">
-            <template #default="{ row }"><span :class="{ nil: row.isBonus }">{{ row.isBonus ? '—' : row.weight }}</span></template>
+            <template #default="{ row }"><span>{{ row.weight }}</span></template>
           </el-table-column>
           <el-table-column :label="$t('reports.col.weighted')" width="90" align="right">
             <template #default="{ row }">
@@ -238,7 +237,7 @@
         <div class="hint mt">
           {{ $t('reports.detailFormulaHead', { used: weightsUsed }) }}
           <template v-for="(it, idx) in scoredItems" :key="it.key">{{ idx ? ' + ' : '' }}{{ num(it.score) }}×{{ it.weight }}</template>
-          {{ $t('reports.detailFormulaTail', { used: weightsUsed, base: num(baseScore), bonus: num(detailRow.bonus) }) }}<span class="strong">{{ num(detailRow.total_score) }}</span>{{ $t('reports.detailFormulaEnd') }}
+          {{ $t('reports.detailFormulaTail', { used: weightsUsed, base: num(baseScore), bonusRaw: num(bonusItem?.score), bonusWeight: bonusItem?.weight ?? 1, bonus: num(detailRow.bonus) }) }}<span class="strong">{{ num(detailRow.total_score) }}</span>{{ $t('reports.detailFormulaEnd') }}
         </div>
         <div class="hint mt-s">
           {{ $t('reports.sharedWeightHint') }}
@@ -293,10 +292,15 @@ const WEIGHT_ITEMS = computed(() => [
     key: 'attendance_rate',
     label: t('reports.metric.attendanceRate'),
     source: t('reports.src.attendanceRate')
+  },
+  {
+    key: 'bonus_weight',
+    label: t('reports.metric.contributionBonus'),
+    source: t('reports.src.bonusWeight')
   }
 ])
 
-const DEFAULT_WEIGHTS = { task_rate: 30, miss_rate: 20, response_rate: 20, improvement_rate: 15, attendance_rate: 15 }
+const DEFAULT_WEIGHTS = { task_rate: 30, miss_rate: 20, response_rate: 20, improvement_rate: 15, attendance_rate: 15, bonus_weight: 1 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const defaultPeriod = (type: string) => {
@@ -360,7 +364,7 @@ const periodOptions = computed(() => {
 
 const weights = computed(() => kpi.value?.weights || DEFAULT_WEIGHTS)
 const weightOf = (key: string) => weights.value?.[key] ?? 0
-const weightSum = computed(() => WEIGHT_ITEMS.value.reduce((sum, item) => sum + Number(weights.value?.[item.key] || 0), 0))
+const weightSum = computed(() => WEIGHT_ITEMS.value.filter((item) => item.key !== 'bonus_weight').reduce((sum, item) => sum + Number(weights.value?.[item.key] || 0), 0))
 const pendingRanges = computed(() => Number(statMeta.value?.pending_ranges || 0))
 
 const num = (v: any) => {
@@ -417,7 +421,15 @@ const sourceRows = computed(() => [
 const weightsVisible = ref(false)
 const weightSaving = ref(false)
 const weightDraft = reactive<any>({ ...DEFAULT_WEIGHTS })
-const draftSum = computed(() => WEIGHT_ITEMS.value.reduce((sum, item) => sum + Number(weightDraft[item.key] || 0), 0))
+const draftSum = computed(() => WEIGHT_ITEMS.value.filter((item) => item.key !== 'bonus_weight').reduce((sum, item) => sum + Number(weightDraft[item.key] || 0), 0))
+const weightInvalid = computed(() =>
+  WEIGHT_ITEMS.value.some((item) => {
+    const raw = weightDraft[item.key]
+    if (raw === '' || raw === null || raw === undefined) return true
+    const v = Number(raw)
+    return !Number.isFinite(v) || v < 0 || !Number.isInteger(v)
+  })
+)
 
 const detailVisible = ref(false)
 const detailRow = ref<any>(null)
@@ -428,7 +440,7 @@ const detailItems = computed(() => {
   if (!row) return []
   const raw = row.raw || {}
   const w = row.weights || weights.value
-  const items = [
+  const baseItems = [
     {
       key: 'task_rate',
       name: t('reports.metric.taskRate'),
@@ -469,13 +481,24 @@ const detailItems = computed(() => {
       raw: t('reports.raw.attendanceRate', { expected: raw.expected || 0, actual: raw.actual || 0 }),
       isBonus: false
     }
-  ].map((it) => ({ ...it, weighted: it.score == null ? 0 : Math.round(Number(it.score) * it.weight) / 100 }))
+  ]
+  const metricWeightUsed = baseItems
+    .filter((it) => it.score != null)
+    .reduce((sum, it) => sum + Number(it.weight || 0), 0)
+  const items = baseItems.map((it) => ({
+    ...it,
+    weighted: it.score == null || !metricWeightUsed ? 0 : Math.round((Number(it.score) * it.weight / metricWeightUsed) * 10) / 10
+  }))
   const bonus = Number(row.bonus || 0)
+  const rawBonus =
+    raw.bonus_raw != null
+      ? Number(raw.bonus_raw)
+      : Number(raw.knowledge_bonus || 0) + Number(raw.task_reg_bonus || 0) + Number(raw.incident_reg_bonus || 0) + Number(raw.improvement_bonus || 0)
   items.push({
     key: 'bonus',
     name: t('reports.metric.contributionBonus'),
-    weight: 0,
-    score: bonus,
+    weight: Number(w?.bonus_weight ?? 1),
+    score: rawBonus,
     weighted: bonus,
     raw: t('reports.raw.contributionBonus', {
       knowledge: raw.knowledge_count || 0,
@@ -493,6 +516,7 @@ const detailItems = computed(() => {
 })
 
 const scoredItems = computed(() => detailItems.value.filter((it) => !it.isBonus && it.score != null))
+const bonusItem = computed(() => detailItems.value.find((it) => it.isBonus))
 const weightsUsed = computed(() => scoredItems.value.reduce((sum, it) => sum + Number(it.weight || 0), 0))
 const baseScore = computed(() => {
   if (!detailRow.value) return null
@@ -600,8 +624,8 @@ function resetWeights() {
 }
 
 async function saveWeights() {
-  if (draftSum.value !== 100) {
-    ElMessage.warning(t('reports.weightSumMust100'))
+  if (weightInvalid.value) {
+    ElMessage.warning(t('reports.weightInvalid'))
     return
   }
   weightSaving.value = true

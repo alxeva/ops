@@ -197,14 +197,14 @@ func (r *Repository) GetKPIWeight() (entity.KPIWeight, error) {
 
 func (r *Repository) InsertKPIWeight(in entity.KPIWeight, userID uint64, now time.Time) (uint64, error) {
 	return r.InsertID(`INSERT INTO kpi_weights
-		(task_rate, miss_rate, response_rate, improvement_rate, attendance_rate, updated_by, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		in.TaskRate, in.MissRate, in.ResponseRate, in.ImprovementRate, in.AttendanceRate, userID, now, now)
+		(task_rate, miss_rate, response_rate, improvement_rate, attendance_rate, bonus_weight, updated_by, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		in.TaskRate, in.MissRate, in.ResponseRate, in.ImprovementRate, in.AttendanceRate, in.BonusWeight, userID, now, now)
 }
 
 func (r *Repository) UpdateKPIWeight(id uint64, in entity.KPIWeight, userID uint64, now time.Time) error {
 	_, err := r.Exec(`UPDATE kpi_weights SET task_rate = ?, miss_rate = ?, response_rate = ?,
-		improvement_rate = ?, attendance_rate = ?, updated_by = ?, updated_at = ? WHERE id = ?`,
-		in.TaskRate, in.MissRate, in.ResponseRate, in.ImprovementRate, in.AttendanceRate, userID, now, id)
+		improvement_rate = ?, attendance_rate = ?, bonus_weight = ?, updated_by = ?, updated_at = ? WHERE id = ?`,
+		in.TaskRate, in.MissRate, in.ResponseRate, in.ImprovementRate, in.AttendanceRate, in.BonusWeight, userID, now, id)
 	return err
 }

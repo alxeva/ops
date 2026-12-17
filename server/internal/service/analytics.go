@@ -577,13 +577,16 @@ func (s *AnalyticsService) settleKPIPeriods(periodType string, periods []string,
 				incidentBonus := contributionPoints(incidentCount, 1)
 				improvementBonus := contributionPoints(improvementCount, 2)
 				contributionBonus := knowledgeBonus + taskBonus + incidentBonus + improvementBonus
+				bonusWeight := weights["bonus_weight"]
+				weightedBonus := round2(contributionBonus * float64(bonusWeight))
 				raw := map[string]float64{"task_due": float64(m.TaskDue), "task_done": round2(m.TaskDone), "missed": float64(m.Missed),
 					"inc_total": float64(m.IncTotal), "resp_n": float64(m.RespN), "resp_ok": round2(m.RespOK),
 					"expected": float64(m.Expected), "actual": float64(m.Actual), "imp_total": float64(m.ImpTotal), "imp_done": float64(m.ImpDone),
 					"knowledge_count": float64(knowledgeCount), "task_reg_count": float64(taskCount),
 					"incident_reg_count": float64(incidentCount), "improvement_adopted_count": float64(improvementCount),
 					"knowledge_bonus": knowledgeBonus, "task_reg_bonus": taskBonus,
-					"incident_reg_bonus": incidentBonus, "improvement_bonus": improvementBonus}
+					"incident_reg_bonus": incidentBonus, "improvement_bonus": improvementBonus,
+					"bonus_raw": contributionBonus, "bonus_weight": float64(bonusWeight)}
 				scores := map[string]float64{}
 				taskRate := pctF(m.TaskDone, m.TaskDue)
 				missScore := 100 - float64(m.Missed)*10
@@ -614,7 +617,7 @@ func (s *AnalyticsService) settleKPIPeriods(periodType string, periods []string,
 				if wsum > 0 {
 					total = total / float64(wsum)
 				}
-				bonus := contributionBonus
+				bonus := weightedBonus
 				final := total + bonus
 				rawJSON, _ := json.Marshal(raw)
 				scoreJSON, _ := json.Marshal(scores)
@@ -659,8 +662,8 @@ func pct(n, d int) float64 {
 	return round1(float64(n) / float64(d) * 100)
 }
 
-// kpiCaliberVersion KPI 考核口径版本；v4 = 在改进采纳之外加入知识、任务登记、故障登记贡献，合并为贡献加分。
-const kpiCaliberVersion = "v4"
+// kpiCaliberVersion KPI 考核口径版本；v5 = 权重作为相对系数（合计可超 100），贡献加分按独立权重系数计入综合得分。
+const kpiCaliberVersion = "v5"
 
 func round2(v float64) float64 { return math.Round(v*100) / 100 }
 

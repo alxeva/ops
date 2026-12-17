@@ -1195,12 +1195,12 @@ func (q *Queries) Trend(from, to string, projectID uint64) ([]dto.TrendPoint, bo
 
 // ---------- KPI ----------
 
-// CurrentWeights 返回当前 KPI 权重配置。
+// CurrentWeights 返回当前 KPI 权重配置；权重为相对系数，bonus_weight 为贡献加分系数。
 func (q *Queries) CurrentWeights() map[string]int {
-	out := map[string]int{"task_rate": 30, "miss_rate": 20, "response_rate": 20, "improvement_rate": 15, "attendance_rate": 15}
+	out := map[string]int{"task_rate": 30, "miss_rate": 20, "response_rate": 20, "improvement_rate": 15, "attendance_rate": 15, "bonus_weight": 1}
 	if w, err := q.Repo.GetKPIWeight(); err == nil {
 		out = map[string]int{"task_rate": w.TaskRate, "miss_rate": w.MissRate, "response_rate": w.ResponseRate,
-			"improvement_rate": w.ImprovementRate, "attendance_rate": w.AttendanceRate}
+			"improvement_rate": w.ImprovementRate, "attendance_rate": w.AttendanceRate, "bonus_weight": w.BonusWeight}
 	}
 	return out
 }

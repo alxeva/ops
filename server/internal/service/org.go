@@ -310,9 +310,8 @@ func (s *OrgService) UpdateSLA(p principal.Principal, items []entity.SLAPolicy) 
 }
 
 func (s *OrgService) UpdateWeights(p principal.Principal, in entity.KPIWeight) error {
-	sum := in.TaskRate + in.MissRate + in.ResponseRate + in.ImprovementRate + in.AttendanceRate
-	if sum != 100 {
-		return apperr.BadRequest("五项权重之和必须为 100")
+	if in.TaskRate < 0 || in.MissRate < 0 || in.ResponseRate < 0 || in.ImprovementRate < 0 || in.AttendanceRate < 0 || in.BonusWeight < 0 {
+		return apperr.BadRequest("权重不能为负数")
 	}
 	now := time.Now()
 	w, err := s.repo.GetKPIWeight()

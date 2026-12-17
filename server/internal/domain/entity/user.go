@@ -87,6 +87,7 @@ type KPIWeight struct {
 	ResponseRate    int     `json:"response_rate"`
 	ImprovementRate int     `json:"improvement_rate"`
 	AttendanceRate  int     `json:"attendance_rate"`
+	BonusWeight     int     `json:"bonus_weight"`
 	UpdatedBy       *uint64 `json:"updated_by,string"`
 	Timestamps
 }

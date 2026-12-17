@@ -138,8 +138,8 @@ export default {
   weightSum: 'Peso total {sum}',
   adjustWeights: 'Ajustar pesos',
   managerOnly: 'Solo supervisor/administrador',
-  weightHint: 'Los pesos los ajustan y guardan de forma unificada los roles con permisos de administración en el cuadro de diálogo; los responsables de guardia son de solo lectura. Tras guardar, los pesos del KPI de personal y de los encabezados se aplican a la vez.',
-  formulaFoot: 'Puntuación global = Σ(puntuación × peso) ÷ Σ pesos participantes + bono de contribución; una métrica sin datos (p. ej., sin turnos) no participa y los pesos se normalizan automáticamente. El bono no ocupa peso: primera publicación de conocimiento +2/artículo, tarea manual no cancelada +1/tarea, registro manual o convertido desde inspección +1/incidente, mejora adoptada +2/ítem; cada categoría tiene un máximo de +10 por periodo. Con varias personas de guardia se aplica «compartir + ponderar»: tareas e incidentes se comparten entre todos los de guardia, ×1.2 para quien completa/responde primero y ×0.8 para los demás, sin factor si hay una sola persona; una tasa individual puede superar o quedar por debajo del 100 % y la puntuación global no tiene tope.',
+  weightHint: 'Los pesos son esencialmente coeficientes relativos y no necesitan sumar 100; cada coeficiente puede ajustarse libremente y el bono de contribución tiene su propio coeficiente. Los pesos los ajustan y guardan de forma unificada los roles con permisos de administración en el cuadro de diálogo; los responsables de guardia son de solo lectura. Tras guardar, los pesos del KPI de personal y de los encabezados se aplican a la vez.',
+  formulaFoot: 'Puntuación global = Σ(puntuación × peso) ÷ Σ pesos participantes + bono de contribución × peso del bono; los pesos son coeficientes relativos y pueden sumar más de 100; una métrica sin datos (p. ej., sin turnos) no participa y los pesos se normalizan automáticamente. El peso del bono es 1 por defecto: primera publicación de conocimiento +2/artículo, tarea manual no cancelada +1/tarea, registro manual o convertido desde inspección +1/incidente, mejora adoptada +2/ítem; cada categoría tiene un máximo de +10 por periodo. Con varias personas de guardia se aplica «compartir + ponderar»: tareas e incidentes se comparten entre todos los de guardia, ×1.2 para quien completa/responde primero y ×0.8 para los demás, sin factor si hay una sola persona; una tasa individual puede superar o quedar por debajo del 100 % y la puntuación global no tiene tope.',
 
   // Tendencia KPI
   kpiTrendTitle: 'Tendencia KPI',
@@ -168,23 +168,24 @@ export default {
     responseRate: 'Todos los responsables del incidente (owner_ids) forman el denominador; alcanzado = primer seguimiento − registro ≤ umbral de severidad (P1 15 min / P2 30 min / P3 60 min / P4 120 min); el volumen alcanzado se pondera (quien responde primero ×1.2, otros responsables ×0.8, único responsable ×1.0); sin seguimiento cuenta como no alcanzado',
     improvementRate: 'Mejoras en estado "Verificado" o "Cerrado" ÷ mejoras creadas en el periodo',
     attendanceRate: 'Real ÷ previsto: previsto = turnos planificados en los registros de guardia (ajustes manuales incluidos; la ausencia sin cobertura sigue contando como previsto); real = turnos con registro de fichaje ese día (el inicio de sesión ficha automáticamente, también hay fichaje manual; incluye coberturas y turnos añadidos). Las fechas históricas anteriores al fichaje calculan el real según los registros de guardia',
-    bonus: 'Un único bono de contribución sin peso: primera publicación de conocimiento +2/artículo, tarea manual no cancelada +1/tarea, registro manual o convertido desde inspección +1/incidente, mejora adoptada +2/ítem; cada categoría tiene un máximo de 10 puntos por periodo y se atribuye a autor/creador/registrante/remitente.'
+    bonus: 'Un único bono de contribución incluido en la puntuación global mediante el peso del bono: primera publicación de conocimiento +2/artículo, tarea manual no cancelada +1/tarea, registro manual o convertido desde inspección +1/incidente, mejora adoptada +2/ítem; cada categoría tiene un máximo de 10 puntos por periodo y se atribuye a autor/creador/registrante/remitente.',
+    bonusWeight: 'Coeficiente de peso del bono de contribución, 1 por defecto; bono de contribución = puntos brutos de las cuatro categorías × este coeficiente; 0 lo excluye'
   },
 
   // Diálogo de pesos
   weightDialogTitle: 'Ajustar pesos de métricas KPI',
-  weightDialogHint: 'Los cambios solo aplican al borrador y surten efecto al pulsar «Guardar pesos»; cancelar no altera las puntuaciones actuales.',
-  normalizeHint: 'Las métricas sin datos no participan y los pesos se normalizan automáticamente',
+  weightDialogHint: 'Los pesos son coeficientes relativos y no necesitan sumar 100; los cambios solo aplican al borrador y surten efecto al pulsar «Guardar pesos»; cancelar no altera las puntuaciones actuales.',
+  normalizeHint: 'Los pesos son coeficientes enteros no negativos; las métricas sin datos no participan y los pesos se normalizan automáticamente',
   resetDefaults: 'Restaurar valores',
   saveWeights: 'Guardar pesos',
-  weightSumMust100: 'El peso total debe ser 100',
+  weightInvalid: 'Los pesos deben ser enteros no menores que 0',
   weightsSaved: 'Pesos guardados; las estadísticas KPI y los encabezados se actualizaron a la vez',
 
   // Detalle de puntuación
   detailTitle: 'Detalle de puntuación KPI · {name}',
   detailScoreLine: 'Puntuación global ({period}): base ponderada {base} + bono de contribución {bonus}',
-  detailFormulaHead: 'Puntuación global = Σ(puntuación × peso) ÷ Σ pesos participantes + bono de contribución. Peso participante total {used}, base ponderada = ',
-  detailFormulaTail: '÷ {used} = {base}, más el bono de contribución {bonus} → ',
+  detailFormulaHead: 'Puntuación global = Σ(puntuación × peso) ÷ Σ pesos participantes + bono de contribución × peso del bono. Peso participante total {used}, base ponderada = ',
+  detailFormulaTail: '÷ {used} = {base}, más el bono de contribución {bonusRaw} × {bonusWeight} = {bonus} → ',
   detailFormulaEnd: '.',
   sharedWeightHint: 'Ponderación de guardia compartida: tareas e incidentes se comparten entre todos los de guardia, ×1.2 para quien completa/responde primero, ×0.8 para los demás, ×1.0 si está solo; con el volumen ponderado, una tasa individual puede superar el 100 % y la puntuación global no tiene tope. El bono de contribución sigue al autor real: conocimiento al autor, tareas al creador, incidentes al registrante y mejoras adoptadas al remitente, independientemente de quién las ejecute o impulse.',
   checkEntryHint: 'Verificación: registros manuales de tareas por creador en el Centro de tareas, incidentes por registrante y origen en Gestión de incidentes, primeras publicaciones por autor en la Base de conocimiento, mejoras por remitente y fecha de revisión en Planes de mejora; turnos y ausencias en Turnos.',
