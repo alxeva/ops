@@ -17,7 +17,8 @@ const TaskJoinSelect = `tasks.*,
 	a.team_id AS assignee_team_id, COALESCE(at.name, '') AS assignee_team,
 	COALESCE(oa.name, '') AS origin_name, COALESCE(oa.emp_no, '') AS origin_emp_no, COALESCE(oa.role, '') AS origin_role,
 	oa.team_id AS origin_team_id, COALESCE(oat.name, '') AS origin_team,
-	COALESCE(cb.name, '') AS cancel_name, COALESCE(p.name, '') AS project_name, COALESCE(sh.name, '') AS shift_name,
+	COALESCE(cb.name, '') AS cancel_name, COALESCE(cber.name, '') AS completed_by_name,
+	COALESCE(p.name, '') AS project_name, COALESCE(sh.name, '') AS shift_name,
 	COALESCE(it.name, '') AS template_name`
 
 // TaskJoinTables 是 TaskJoinSelect 依赖的关联表。
@@ -27,6 +28,7 @@ var TaskJoinTables = []string{
 	"LEFT JOIN sys_user oa ON oa.id = tasks.origin_assignee_id AND oa.deleted_at IS NULL",
 	"LEFT JOIN teams oat ON oat.id = oa.team_id AND oat.deleted_at IS NULL",
 	"LEFT JOIN sys_user cb ON cb.id = tasks.cancelled_by AND cb.deleted_at IS NULL",
+	"LEFT JOIN sys_user cber ON cber.id = tasks.completed_by AND cber.deleted_at IS NULL",
 	"LEFT JOIN projects p ON p.id = tasks.project_id AND p.deleted_at IS NULL",
 	"LEFT JOIN shifts sh ON sh.id = tasks.shift_id AND sh.deleted_at IS NULL",
 	"LEFT JOIN inspection_templates it ON it.id = tasks.template_id AND it.deleted_at IS NULL",
@@ -46,6 +48,7 @@ type TaskJoined struct {
 	OriginTeamID   *uint64
 	OriginTeam     string
 	CancelName     string
+	CompletedByName string
 	ProjectName    string
 	ShiftName      string
 	TemplateName   string
@@ -133,12 +136,16 @@ func (q *Queries) MapTaskJoined(tasks []TaskJoined) []dto.TaskRow {
 			OriginAssignee: dto.UserBrief{ID: t.OriginAssigneeID, EmpNo: t.OriginEmpNo, Name: t.OriginName,
 				Role: t.OriginRole, TeamID: leaveDerefID(t.OriginTeamID), Team: t.OriginTeam},
 			Status: t.Status, Description: t.Description, OperationProcess: t.OperationProcess, ExecutionResult: t.ExecutionResult,
+			PlanTemplateID: t.PlanTemplateID,
 			Progress: dto.TaskProgress{Done: t.ItemDone, Total: t.ItemTotal}, Abnormal: t.AbnormalTotal,
 			Overdue:        t.TaskDate < today && (t.Status == "todo" || t.Status == "doing"),
 			ReassignedFrom: t.ReassignedFrom, Version: t.Version, CreatedAt: t.CreatedAt,
-			CancelReason: t.CancelReason, CancelledAt: t.CancelledAt}
+			CancelReason: t.CancelReason, CancelledAt: t.CancelledAt, CompletedAt: t.CompletedAt}
 		if t.CancelledBy != nil {
 			row.CancelledByName = t.CancelName
+		}
+		if t.CompletedBy != nil {
+			row.CompletedByName = t.CompletedByName
 		}
 		if t.ProjectID != nil {
 			row.ProjectID = *t.ProjectID
@@ -280,6 +287,14 @@ func (q *Queries) ListFor(p principal.Principal, in dto.TaskQuery) ([]dto.TaskRo
 		joined = append(joined, t.TaskJoined)
 	}
 	return q.MapTaskJoined(joined), total, counts
+}
+
+// PlanTemplateInstances 读取某周期计划模板生成的任务实例（含关联人员信息，最新在前）。
+func (q *Queries) PlanTemplateInstances(templateID uint64, limit int) []dto.TaskRow {
+	var tasks []TaskJoined
+	_ = q.selectx(&tasks, taskSelectSQL()+" WHERE tasks.plan_template_id = ?"+
+		" ORDER BY tasks.task_date DESC, tasks.task_time DESC, tasks.id DESC LIMIT ?", templateID, limit)
+	return q.MapTaskJoined(tasks)
 }
 
 // Stats 读取任务统计角标。

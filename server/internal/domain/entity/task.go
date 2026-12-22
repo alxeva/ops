@@ -34,6 +34,7 @@ type Task struct {
 	Category         string     `json:"category"` // inspection=巡检类，operation=操作类
 	Title            string     `json:"title"`
 	TemplateID       *uint64    `json:"template_id,string"`
+	PlanTemplateID   *uint64    `db:"plan_template_id" json:"plan_template_id,string"` // 生成来源的周期计划模板
 	ProjectID        *uint64    `json:"project_id,string"`
 	EnvCode          string     `json:"env_code"`
 	ShiftID          *uint64    `json:"shift_id,string"`
@@ -48,6 +49,7 @@ type Task struct {
 	ExecutionResult  string     `json:"execution_result"`
 	Note             string     `json:"note"`
 	CompletedAt      *time.Time `json:"completed_at"`
+	CompletedBy      *uint64    `db:"completed_by" json:"completed_by,string"` // 填写执行结果并关单的人
 	CancelledAt      *time.Time `json:"cancelled_at"`
 	CancelledBy      *uint64    `json:"cancelled_by,string"`
 	CancelReason     string     `json:"cancel_reason"`
@@ -97,6 +99,8 @@ type PlanTaskTemplate struct {
 	StartDate        string   `json:"start_date"`           // 间隔计算的锚点日期
 	EndDate          *string  `json:"end_date"`             // 空 = 无限期
 	Items            CodeList `json:"items"`                // 巡检类检查项标题
+	SkipWeekend      bool     `db:"skip_weekend" json:"skip_weekend"` // 跳过周六周日
+	SkipHoliday      bool     `db:"skip_holiday" json:"skip_holiday"` // 跳过节假日（holidays 表区间）
 	ProjectID        *uint64  `json:"project_id,string"`
 	EnvCode          string   `json:"env_code"`
 	Active           bool     `json:"active"`

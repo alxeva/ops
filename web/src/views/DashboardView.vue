@@ -7,7 +7,7 @@
       <div class="spacer"></div>
       <button class="btn" @click="openLeave">{{ $t('dashboard.openLeave') }}</button>
       <button class="btn" @click="openIncident">{{ $t('dashboard.reportIncident') }}</button>
-      <button v-if="auth.isManager || auth.user?.role === 'duty'" class="btn primary" @click="openPlanTask">{{ auth.isManager ? $t('dashboard.newPlanTask') : $t('dashboard.newTask') }}</button>
+      <button v-if="auth.isManager || auth.user?.role === 'duty'" class="btn primary" @click="openPlanTask">{{ $t('dashboard.newTask') }}</button>
     </div>
 
     <div class="grid g-4">
@@ -401,50 +401,42 @@
             <el-option v-for="code in planEnvOptions" :key="code" :label="envLabel(code)" :value="code" />
           </el-select>
         </el-form-item>
-        <template v-if="!tplMode">
-          <el-form-item :label="$t('dashboard.colOwner')" required>
-            <el-select v-model="planForm.assignee_id" filterable :disabled="!auth.isManager" :placeholder="$t('tasks.selectOwners')" style="width: 100%">
-              <el-option v-for="u in meta.users" :key="u.id" :label="`${u.name}（${u.emp_no}）`" :value="u.id" />
-            </el-select>
-            <div v-if="!auth.isManager" class="muted xs" style="margin-top: 4px">{{ $t('dashboard.planAssigneeHint') }}</div>
-          </el-form-item>
-          <el-form-item :label="$t('dashboard.planDate')" required>
-            <el-date-picker v-model="planForm.task_date" type="date" value-format="YYYY-MM-DD" style="width: 180px" />
-            <el-time-picker
-              v-model="planForm.task_time"
-              value-format="HH:mm"
-              format="HH:mm"
-              :placeholder="$t('dashboard.planTimePlaceholder')"
-              style="width: 150px; margin-left: 8px"
-            />
-          </el-form-item>
-        </template>
         <PlanRepeatFields
           v-if="auth.isManager"
           v-model:repeat="planForm.repeat"
           v-model:interval-val="planForm.interval_val"
           v-model:weekdays="planForm.weekdays"
           v-model:month-days="planForm.month_days"
+          v-model:start-date="planForm.start_date"
           v-model:end-date="planForm.end_date"
           v-model:owner-mode="planForm.owner_mode"
+          v-model:owner-ids="planForm.owner_ids"
+          v-model:task-time="planForm.task_time"
+          v-model:skip-weekend="planForm.skip_weekend"
+          v-model:skip-holiday="planForm.skip_holiday"
         />
-        <el-form-item v-if="tplMode && planForm.owner_mode === 'fixed'" :label="$t('tasks.assignOwners')" required>
-          <el-select v-model="planForm.owner_ids" multiple collapse-tags collapse-tags-tooltip filterable :placeholder="$t('tasks.selectOwners')" style="width: 100%">
-            <el-option v-for="u in ownerCandidates" :key="u.id" :label="`${u.name}（${u.emp_no}）`" :value="u.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-else-if="tplMode" :label="$t('dashboard.colOwner')" required>
-          <span class="muted small">{{ $t('tasks.ownerModeOndutyShort') }}</span>
-        </el-form-item>
-        <el-form-item v-if="tplMode" :label="$t('tasks.formTime')">
-          <el-time-picker
-            v-model="planForm.task_time"
-            value-format="HH:mm"
-            format="HH:mm"
-            :placeholder="$t('dashboard.planTimePlaceholder')"
-            style="width: 150px"
-          />
-        </el-form-item>
+        <template v-if="!tplMode">
+          <el-form-item :label="$t('dashboard.colOwner')" required>
+            <el-select v-model="planForm.assignee_id" filterable :disabled="!auth.isManager" :placeholder="$t('tasks.selectOwners')" style="width: 100%">
+              <el-option v-if="auth.isManager" :label="$t('tasks.ownerModeOnduty')" value="onduty" />
+              <el-option v-for="u in meta.users" :key="u.id" :label="`${u.name}（${u.emp_no}）`" :value="u.id" />
+            </el-select>
+            <div class="muted xs" style="width: 100%; margin-top: 4px">
+              {{ planForm.assignee_id === 'onduty' ? $t('tasks.ownerModeOndutyHint') : '' }}
+            </div>
+            <div v-if="!auth.isManager" class="muted xs" style="margin-top: 4px">{{ $t('dashboard.planAssigneeHint') }}</div>
+          </el-form-item>
+          <el-form-item :label="$t('dashboard.planDate')" required>
+            <el-date-picker v-model="planForm.task_date" type="date" value-format="YYYY-MM-DD" style="width: 150px" />
+            <el-time-picker
+              v-model="planForm.task_time"
+              value-format="HH:mm"
+              format="HH:mm"
+              :placeholder="$t('dashboard.planTimePlaceholder')"
+              style="width: 130px; margin-left: 8px"
+            />
+          </el-form-item>
+        </template>
         <el-form-item v-if="planForm.category === 'operation'" :label="$t('tasks.operationProcess')">
           <el-input v-model="planForm.operation_process" type="textarea" :rows="4" :placeholder="$t('tasks.operationProcessPlaceholder')" />
           <div class="muted xs" style="margin-top: 4px">{{ $t('tasks.operationProcessHint') }}</div>
@@ -565,14 +557,15 @@ const planForm = reactive<any>({
   interval_val: 1,
   weekdays: [] as number[],
   month_days: [] as number[],
+  start_date: '',
   end_date: '',
   owner_mode: 'onduty',
-  owner_ids: [] as string[]
+  owner_ids: [] as string[],
+  skip_weekend: false,
+  skip_holiday: false
 })
 
 const tplMode = computed(() => planForm.repeat !== 'none')
-// 固定负责人候选：排除停用与管理员账号
-const ownerCandidates = computed(() => meta.users.filter((u: any) => u.role !== 'admin' && u.status !== 'disabled'))
 
 const planEnvOptions = computed(() => {
   const p: any = planForm.project_id ? meta.project(planForm.project_id) : null
@@ -719,16 +712,19 @@ async function openPlanTask() {
     env_code: project?.env_codes?.[0] || '',
     task_date: todayFn(),
     task_time: nowTimeFn(),
-    // 主管/管理员主动选择负责人；值班员按权限规则固定为本人。
-    assignee_id: !auth.isManager && auth.user?.id ? auth.user.id : '',
+    // 主管/管理员主动选择负责人（默认当班人）；值班员按权限规则固定为本人。
+    assignee_id: !auth.isManager && auth.user?.id ? auth.user.id : (auth.isManager ? 'onduty' : ''),
     items_text: '',
     repeat: 'none',
     interval_val: 1,
     weekdays: [],
     month_days: [],
+    start_date: '',
     end_date: '',
     owner_mode: 'onduty',
-    owner_ids: []
+    owner_ids: [],
+    skip_weekend: false,
+    skip_holiday: false
   })
   planVisible.value = true
 }
@@ -815,10 +811,6 @@ async function submitPlanTask() {
       ElMessage.warning(t('tasks.msgWeekdaysRequired'))
       return
     }
-    if (planForm.repeat === 'month' && !planForm.month_days.length) {
-      ElMessage.warning(t('tasks.msgMonthDaysRequired'))
-      return
-    }
     if (planForm.owner_mode === 'fixed' && !planForm.owner_ids.length) {
       ElMessage.warning(t('tasks.msgOwnersRequired'))
       return
@@ -843,7 +835,10 @@ async function submitPlanTask() {
         task_time: planForm.task_time || nowTimeFn(),
         owner_mode: planForm.owner_mode,
         owner_ids: planForm.owner_mode === 'fixed' ? planForm.owner_ids || [] : [],
+        start_date: planForm.start_date || '',
         end_date: planForm.end_date || '',
+        skip_weekend: Boolean(planForm.skip_weekend),
+        skip_holiday: Boolean(planForm.skip_holiday),
         items
       })
       ElMessage.success(t('tasks.msgPlanTemplateSaved'))

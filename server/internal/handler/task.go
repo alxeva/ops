@@ -187,6 +187,17 @@ func (h *Handler) ListPlanTemplates(c *gin.Context) {
 	response.OK(c, h.S.Tasks.ListPlanTemplates())
 }
 
+// PlanTemplateInstances 读取周期计划模板信息与执行历史，供任务详情页展示与启停。
+func (h *Handler) PlanTemplateInstances(c *gin.Context) {
+	tpl, err := h.Q.Repo.PlanTemplateByID(pathID(c, "id"))
+	if err != nil {
+		fail(c, apperr.NotFound("周期任务模板不存在"))
+		return
+	}
+	instances := h.Q.PlanTemplateInstances(tpl.ID, 50)
+	response.OK(c, gin.H{"template": tpl, "instances": instances, "next_run": h.S.Tasks.PlanTemplateNextRun(tpl)})
+}
+
 func (h *Handler) SavePlanTemplate(c *gin.Context) {
 	var in dto.PlanTemplateInput
 	if !h.bind(c, &in) {

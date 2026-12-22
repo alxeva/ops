@@ -1,5 +1,5 @@
 -- 周期性计划任务模板：按 天/周/月 规则由每日定时任务自动生成任务实例
-CREATE TABLE `plan_task_templates` (
+CREATE TABLE IF NOT EXISTS `plan_task_templates` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `title` varchar(128) COLLATE utf8mb4_general_ci NOT NULL,
   `category` varchar(16) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'operation',
@@ -28,3 +28,5 @@ CREATE TABLE `plan_task_templates` (
   KEY `idx_plan_task_templates_project_id` (`project_id`),
   KEY `idx_plan_task_templates_deleted_at` (`deleted_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT IGNORE INTO `schema_migrations` (`version`, `name`, `applied_at`) VALUES (1004003, 'V1004003__plan_task_templates.sql', NOW());

@@ -123,6 +123,7 @@ func New(cfg *config.Config, h *handler.Handler, authSvc *service.AuthService) *
 
 		// 周期计划任务模板
 		auth.GET("/tasks/plan-templates", h.ListPlanTemplates)
+		auth.GET("/tasks/plan-templates/:id/instances", h.PlanTemplateInstances)
 		auth.POST("/tasks/plan-templates", middleware.RequireManager(), h.SavePlanTemplate)
 		auth.PUT("/tasks/plan-templates/:id", middleware.RequireManager(), h.SavePlanTemplate)
 		auth.PATCH("/tasks/plan-templates/:id/status", middleware.RequireManager(), h.PlanTemplateStatus)

@@ -331,17 +331,36 @@ func (s *TaskService) CreatePlan(p principal.Principal, in PlanTaskInput) (uint6
 	}
 	// 主管/管理员可任意指定执行人；值班员可新建任务，责任人固定为本人
 	var assignee uint64
+	var executors entity.IDList
 	if p.IsManager() {
-		assignee = parseID(in.AssigneeID)
-		if assignee == 0 {
-			return 0, apperr.BadRequest("请选择执行人")
-		}
-		u, err := s.repo.FindUserByID(assignee)
-		if err != nil || u.Status != "active" {
-			return 0, apperr.BadRequest("执行人不存在或已停用")
+		if strings.TrimSpace(in.AssigneeID) == "onduty" {
+			// 当班人模式：执行对象 = 计划日期当天全部当班人（与周期模板当班人模式一致）
+			proj, _ := s.Sched.projectionFor(in.TaskDate)
+			seen := map[uint64]bool{}
+			for _, e := range proj {
+				if e.Status == "normal" && !seen[e.UserID] {
+					seen[e.UserID] = true
+					executors = append(executors, e.UserID)
+				}
+			}
+			if len(executors) == 0 {
+				return 0, apperr.BadRequest("计划日期当天没有当班人")
+			}
+			assignee = executors[0]
+		} else {
+			assignee = parseID(in.AssigneeID)
+			if assignee == 0 {
+				return 0, apperr.BadRequest("请选择执行人")
+			}
+			u, err := s.repo.FindUserByID(assignee)
+			if err != nil || u.Status != "active" {
+				return 0, apperr.BadRequest("执行人不存在或已停用")
+			}
+			executors = entity.IDList{assignee}
 		}
 	} else {
 		assignee = p.UserID
+		executors = entity.IDList{assignee}
 	}
 	projID := parseID(in.ProjectID)
 	if projID > 0 {
@@ -378,7 +397,7 @@ func (s *TaskService) CreatePlan(p principal.Principal, in PlanTaskInput) (uint6
 		taskID, err := s.repo.InsertTaskTx(tx, repository.TaskInsert{
 			TaskNo: no, Kind: "plan", Category: category, Title: in.Title, ProjectID: projPtr, EnvCode: in.EnvCode,
 			ShiftID: shiftPtr, TaskDate: in.TaskDate, TaskTime: in.TaskTime,
-			AssigneeID: assignee, OriginAssigneeID: assignee, ExecutorIDs: entity.IDList{assignee},
+			AssigneeID: assignee, OriginAssigneeID: assignee, ExecutorIDs: executors,
 			Status: "todo", Description: in.Description, OperationProcess: in.OperationProcess,
 			ItemTotal: len(items), RequiredTotal: len(items), Now: now,
 			CreatedBy: p.UserID, UpdatedBy: p.UserID,
@@ -953,15 +972,6 @@ func (s *TaskService) SavePlanTemplate(p principal.Principal, in dto.PlanTemplat
 				return 0, apperr.BadRequest("星期取值不合法")
 			}
 		}
-	case "month":
-		if len(in.MonthDays) == 0 {
-			return 0, apperr.BadRequest("请选择每月的重复日期")
-		}
-		for _, d := range in.MonthDays {
-			if d < 1 || d > 31 {
-				return 0, apperr.BadRequest("每月日期取值不合法")
-			}
-		}
 	default:
 		return 0, apperr.BadRequest("重复频率不合法")
 	}
@@ -1031,7 +1041,8 @@ func (s *TaskService) SavePlanTemplate(p principal.Principal, in dto.PlanTemplat
 		OperationProcess: in.OperationProcess, Freq: in.Freq, IntervalVal: in.IntervalVal,
 		Weekdays: entity.IDList(in.Weekdays), MonthDays: entity.IDList(in.MonthDays),
 		TaskTime: in.TaskTime, OwnerMode: in.OwnerMode, OwnerIDs: ownerIDs,
-		StartDate: startDate, EndDate: endPtr, Items: items, ProjectID: projPtr,
+		StartDate: startDate, EndDate: endPtr, Items: items, SkipWeekend: in.SkipWeekend, SkipHoliday: in.SkipHoliday,
+		ProjectID: projPtr,
 		EnvCode: in.EnvCode, Active: in.Active == nil || *in.Active,
 	}
 	now := time.Now()
@@ -1096,6 +1107,36 @@ func (s *TaskService) SetPlanTemplateStatus(p principal.Principal, id uint64, ac
 	return nil
 }
 
+// PlanTemplateNextRun 计算周期模板下次执行时间（日期 + 计划时间）；停用或已过结束日期返回空。
+func (s *TaskService) PlanTemplateNextRun(tpl entity.PlanTaskTemplate) string {
+	if !tpl.Active {
+		return ""
+	}
+	today := dateutil.Today()
+	if tpl.EndDate != nil && *tpl.EndDate != "" && *tpl.EndDate < today {
+		return ""
+	}
+	cur := dateutil.Parse(today)
+	for i := 0; i < 366; i++ {
+		cur = cur.AddDate(0, 0, 1)
+		ds := cur.Format(dateutil.DateLayout)
+		if !planTemplateHits(tpl, ds) {
+			continue
+		}
+		if tpl.SkipWeekend && dateutil.Weekday(ds) >= 6 {
+			continue
+		}
+		if tpl.SkipHoliday {
+			isHoliday, _ := s.repo.IsHoliday(ds)
+			if isHoliday {
+				continue
+			}
+		}
+		return ds + " " + tpl.TaskTime
+	}
+	return ""
+}
+
 // planTemplateHits 判断模板在某业务日期是否应生成实例。
 func planTemplateHits(tpl entity.PlanTaskTemplate, date string) bool {
 	anchor := tpl.StartDate
@@ -1114,28 +1155,6 @@ func planTemplateHits(tpl entity.PlanTaskTemplate, date string) bool {
 		}
 		weeks := dateutil.DaysDiff(dateutil.WeekStart(anchor), dateutil.WeekStart(date)) / 7
 		return weeks >= 0 && weeks%tpl.IntervalVal == 0
-	case "month":
-		t := dateutil.Parse(date)
-		last := dateutil.Parse(dateutil.MonthEnd(date)).Day()
-		day := t.Day()
-		hit := false
-		for _, d := range tpl.MonthDays {
-			// 选择 29/30/31 而当月无该日时，按当月最后一天生成
-			if int(d) == day || (int(d) > last && day == last) {
-				hit = true
-				break
-			}
-		}
-		if !hit {
-			return false
-		}
-		if tpl.IntervalVal <= 1 {
-			return true
-		}
-		at := dateutil.Parse(anchor)
-		dt := dateutil.Parse(date)
-		months := (dt.Year()-at.Year())*12 + int(dt.Month()) - int(at.Month())
-		return months >= 0 && months%tpl.IntervalVal == 0
 	}
 	return false
 }
@@ -1186,6 +1205,16 @@ func (s *TaskService) generatePlanDate(date string) (int, error) {
 		if !planTemplateHits(tpl, date) {
 			continue
 		}
+		// 独立开关：跳过周末 / 跳过节假日
+		if tpl.SkipWeekend && dateutil.Weekday(date) >= 6 {
+			continue
+		}
+		if tpl.SkipHoliday {
+			isHoliday, _ := s.repo.IsHoliday(date)
+			if isHoliday {
+				continue
+			}
+		}
 		executors := tpl.OwnerIDs
 		if tpl.OwnerMode != "fixed" || len(executors) == 0 {
 			executors = onDuty
@@ -1226,7 +1255,7 @@ func (s *TaskService) createPlanGenerated(tpl entity.PlanTaskTemplate, date stri
 			return err
 		}
 		taskID, err := s.repo.InsertTaskTx(tx, repository.TaskInsert{
-			TaskNo: no, Kind: "plan", Category: tpl.Category, Title: tpl.Title, ProjectID: tpl.ProjectID,
+			TaskNo: no, Kind: "plan", Category: tpl.Category, Title: tpl.Title, PlanTemplateID: &tpl.ID, ProjectID: tpl.ProjectID,
 			EnvCode: tpl.EnvCode, TaskDate: date, TaskTime: tpl.TaskTime,
 			AssigneeID: assignee, OriginAssigneeID: assignee, ExecutorIDs: executors,
 			Status: "todo", Description: tpl.Description, OperationProcess: tpl.OperationProcess,

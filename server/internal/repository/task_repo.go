@@ -11,11 +11,11 @@ import (
 )
 
 const taskInsertSQL = `INSERT INTO tasks
-	(task_no, kind, category, title, template_id, project_id, env_code, shift_id, task_date, task_time,
-	 assignee_id, origin_assignee_id, executor_ids, status, description, operation_process, execution_result, note, completed_at, cancelled_at,
+	(task_no, kind, category, title, template_id, plan_template_id, project_id, env_code, shift_id, task_date, task_time,
+	 assignee_id, origin_assignee_id, executor_ids, status, description, operation_process, execution_result, note, completed_at, completed_by, cancelled_at,
 	 cancelled_by, cancel_reason, reassigned_from, item_total, item_done, required_total,
 	 required_done, abnormal_total, dedupe_key, created_at, updated_at, created_by, updated_by, version)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, ?, NULL, ?, 0, ?, 0, 0, ?, ?, ?, ?, ?, 0)`
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, ?, NULL, ?, 0, ?, 0, 0, ?, ?, ?, ?, ?, 0)`
 
 // TaskInsert 是任务新建所需字段。
 type TaskInsert struct {
@@ -24,6 +24,7 @@ type TaskInsert struct {
 	Category         string
 	Title            string
 	TemplateID       *uint64
+	PlanTemplateID   *uint64
 	ProjectID        *uint64
 	EnvCode          string
 	ShiftID          *uint64
@@ -100,15 +101,15 @@ func (r *Repository) RecalcTaskExec(taskID uint64, total, done, reqTotal, reqDon
 }
 
 func (r *Repository) CompleteTaskExec(taskID uint64, operatorID uint64, now time.Time) error {
-	_, err := r.Exec("UPDATE tasks SET status = ?, completed_at = ?, updated_by = ? WHERE id = ?",
-		"done", now, operatorID, taskID)
+	_, err := r.Exec("UPDATE tasks SET status = ?, completed_at = ?, completed_by = ?, updated_by = ? WHERE id = ?",
+		"done", now, operatorID, operatorID, taskID)
 	return err
 }
 
 // CompleteOperationTaskExec 保存操作类任务的整段执行结果并直接关单。
 func (r *Repository) CompleteOperationTaskExec(taskID uint64, result string, operatorID uint64, now time.Time) error {
-	_, err := r.Exec(`UPDATE tasks SET execution_result = ?, status = ?, completed_at = ?, updated_by = ?
-		WHERE id = ? AND status IN (?, ?)`, result, "done", now, operatorID, taskID, "todo", "doing")
+	_, err := r.Exec(`UPDATE tasks SET execution_result = ?, status = ?, completed_at = ?, completed_by = ?, updated_by = ?
+		WHERE id = ? AND status IN (?, ?)`, result, "done", now, operatorID, operatorID, taskID, "todo", "doing")
 	return err
 }
 
@@ -155,9 +156,17 @@ func (r *Repository) ProjectByID(id uint64) (entity.Project, error) {
 // InsertTaskTx 新增任务（事务版）。
 func (r *Repository) InsertTaskTx(tx *sqlx.Tx, in TaskInsert) (uint64, error) {
 	return dbx.InsertID(tx, taskInsertSQL,
-		in.TaskNo, in.Kind, in.Category, in.Title, in.TemplateID, in.ProjectID, in.EnvCode, in.ShiftID, in.TaskDate, in.TaskTime,
+		in.TaskNo, in.Kind, in.Category, in.Title, in.TemplateID, in.PlanTemplateID, in.ProjectID, in.EnvCode, in.ShiftID, in.TaskDate, in.TaskTime,
 		in.AssigneeID, in.OriginAssigneeID, in.ExecutorIDs, in.Status, in.Description, in.OperationProcess, in.ExecutionResult, in.Note, in.CancelReason,
 		in.ItemTotal, in.RequiredTotal, in.DedupeKey, in.Now, in.Now, in.CreatedBy, in.UpdatedBy)
+}
+
+// PlanTemplateInstances 读取某周期计划模板生成的任务实例（最新在前，供详情页展示执行历史）。
+func (r *Repository) PlanTemplateInstances(templateID uint64, limit int) ([]entity.Task, error) {
+	var out []entity.Task
+	err := r.Select(&out, "SELECT * FROM tasks WHERE plan_template_id = ? ORDER BY task_date DESC, task_time DESC, id DESC LIMIT ?",
+		templateID, limit)
+	return out, err
 }
 
 // InsertPlanItemsTx 写入计划任务的检查项。

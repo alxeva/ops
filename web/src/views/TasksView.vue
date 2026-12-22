@@ -55,8 +55,7 @@
           <span v-if="counts.cancelled" class="badge gray">{{ $t('tasks.badgeCancelled', { count: counts.cancelled }) }}</span>
           <span v-if="filters.project_id" class="badge purple">{{ $t('tasks.badgeProjectPrefix') }}<span :class="{ nil: (meta.project(filters.project_id)?.name || '—') === '—' }">{{ meta.project(filters.project_id)?.name || '—' }}</span></span>
           <span class="spacer"></span>
-          <button v-if="auth.isManager" class="btn sm" @click="openTplManager">{{ $t('tasks.planTplManager') }}</button>
-          <button v-if="canCreateTask" class="btn sm primary" @click="openPlanTask">{{ auth.isManager ? $t('tasks.newPlanTask') : $t('tasks.newTask') }}</button>
+          <button v-if="canCreateTask" class="btn sm primary" @click="openPlanTask">{{ $t('tasks.newTask') }}</button>
         </div>
 
         <div class="table-wrap">
@@ -164,38 +163,36 @@
             <el-option v-for="code in planEnvOptions" :key="code" :label="meta.envLabel(code) || code" :value="code" />
           </el-select>
         </el-form-item>
-        <template v-if="!tplMode">
-          <el-form-item :label="$t('tasks.owner')" required>
-            <el-select v-model="planForm.assignee_id" filterable :disabled="!auth.isManager" :placeholder="$t('tasks.selectOwners')" style="width: 100%">
-              <el-option v-for="u in activeUsers" :key="u.id" :label="$t('tasks.nameWithCode', { name: u.name, code: u.emp_no })" :value="u.id" />
-            </el-select>
-            <div v-if="!auth.isManager" class="muted xs" style="margin-top: 4px">{{ $t('tasks.assigneeHint') }}</div>
-          </el-form-item>
-          <el-form-item :label="$t('tasks.formDate')" required>
-            <el-date-picker v-model="planForm.task_date" type="date" value-format="YYYY-MM-DD" style="width: 180px" />
-            <el-time-picker v-model="planForm.task_time" value-format="HH:mm" format="HH:mm" :placeholder="$t('tasks.formTimePlaceholder')" style="width: 150px; margin-left: 8px" />
-          </el-form-item>
-        </template>
         <PlanRepeatFields
           v-if="auth.isManager"
           v-model:repeat="planForm.repeat"
           v-model:interval-val="planForm.interval_val"
           v-model:weekdays="planForm.weekdays"
           v-model:month-days="planForm.month_days"
+          v-model:start-date="planForm.start_date"
           v-model:end-date="planForm.end_date"
           v-model:owner-mode="planForm.owner_mode"
+          v-model:owner-ids="planForm.owner_ids"
+          v-model:task-time="planForm.task_time"
+          v-model:skip-weekend="planForm.skip_weekend"
+          v-model:skip-holiday="planForm.skip_holiday"
         />
-        <el-form-item v-if="tplMode && planForm.owner_mode === 'fixed'" :label="$t('tasks.assignOwners')" required>
-          <el-select v-model="planForm.owner_ids" multiple collapse-tags collapse-tags-tooltip filterable :placeholder="$t('tasks.selectOwners')" style="width: 100%">
-            <el-option v-for="u in activeUsers" :key="u.id" :label="$t('tasks.nameWithCode', { name: u.name, code: u.emp_no })" :value="u.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-else-if="tplMode" :label="$t('tasks.owner')" required>
-          <span class="muted small">{{ $t('tasks.ownerModeOndutyShort') }}</span>
-        </el-form-item>
-        <el-form-item v-if="tplMode" :label="$t('tasks.formTime')">
-          <el-time-picker v-model="planForm.task_time" value-format="HH:mm" format="HH:mm" :placeholder="$t('tasks.formTimePlaceholder')" style="width: 150px" />
-        </el-form-item>
+        <template v-if="!tplMode">
+          <el-form-item :label="$t('tasks.owner')" required>
+            <el-select v-model="planForm.assignee_id" filterable :disabled="!auth.isManager" :placeholder="$t('tasks.selectOwners')" style="width: 100%">
+              <el-option v-if="auth.isManager" :label="$t('tasks.ownerModeOnduty')" value="onduty" />
+              <el-option v-for="u in activeUsers" :key="u.id" :label="$t('tasks.nameWithCode', { name: u.name, code: u.emp_no })" :value="u.id" />
+            </el-select>
+            <div class="muted xs" style="width: 100%; margin-top: 4px">
+              {{ planForm.assignee_id === 'onduty' ? $t('tasks.ownerModeOndutyHint') : '' }}
+            </div>
+            <div v-if="!auth.isManager" class="muted xs" style="margin-top: 4px">{{ $t('tasks.assigneeHint') }}</div>
+          </el-form-item>
+          <el-form-item :label="$t('tasks.formDate')" required>
+            <el-date-picker v-model="planForm.task_date" type="date" value-format="YYYY-MM-DD" style="width: 150px" />
+            <el-time-picker v-model="planForm.task_time" value-format="HH:mm" format="HH:mm" :placeholder="$t('tasks.formTimePlaceholder')" style="width: 130px; margin-left: 8px" />
+          </el-form-item>
+        </template>
         <el-form-item v-if="planForm.category === 'operation'" :label="$t('tasks.operationProcess')">
           <el-input
             v-model="planForm.operation_process"
@@ -217,47 +214,6 @@
         <el-button type="primary" :loading="saving" @click="submitPlanTask">{{ editingTpl ? $t('tasks.saveTemplate') : $t('tasks.createTask') }}</el-button>
       </template>
     </el-dialog>
-
-    <el-dialog v-model="tplVisible" :title="$t('tasks.planTplManager')" width="880px">
-      <div class="hint mb">{{ $t('tasks.planTplManagerHint') }}</div>
-      <el-table :data="planTpls" v-loading="tplLoading" size="small" :empty-text="$t('tasks.noPlanTemplates')" row-key="id">
-        <el-table-column :label="$t('tasks.colTask')" min-width="170">
-          <template #default="{ row }">
-            <div class="strong">{{ row.title }}</div>
-            <div class="muted xs">{{ row.category === 'operation' ? $t('tasks.categoryOperation') : $t('tasks.categoryInspection') }}</div>
-          </template>
-        </el-table-column>
-        <el-table-column :label="$t('tasks.tplColRule')" min-width="190">
-          <template #default="{ row }">
-            <span class="badge gray">{{ tplRule(row) }}</span>
-            <div class="muted xs">{{ row.task_time }}</div>
-          </template>
-        </el-table-column>
-        <el-table-column :label="$t('tasks.colOwners')" min-width="110">
-          <template #default="{ row }">
-            <span v-if="row.owner_mode === 'onduty'" class="muted">{{ $t('tasks.ownerModeOnduty') }}</span>
-            <span v-else>{{ (row.owners || []).map((o: any) => o.name).join($t('tasks.separator')) || '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="$t('tasks.endDateLabel')" width="110">
-          <template #default="{ row }">{{ row.end_date || $t('tasks.noEndDate') }}</template>
-        </el-table-column>
-        <el-table-column :label="$t('common.status')" width="80">
-          <template #default="{ row }">
-            <span class="badge" :class="row.active ? 'green' : 'gray'">{{ row.active ? $t('tasks.enable') : $t('tasks.disable') }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="$t('common.actions')" width="180" align="right">
-          <template #default="{ row }">
-            <span class="nowrap">
-              <button class="btn sm" @click="editTpl(row)">{{ $t('common.edit') }}</button>
-              <button class="btn sm" @click="toggleTpl(row)">{{ row.active ? $t('tasks.disable') : $t('tasks.enable') }}</button>
-              <button class="btn sm danger" @click="removeTpl(row)">{{ $t('common.delete') }}</button>
-            </span>
-          </template>
-        </el-table-column>
-      </el-table>
-    </el-dialog>
   </div>
 </template>
 
@@ -265,7 +221,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { taskApi } from '@/api'
 import PlanRepeatFields from '@/components/PlanRepeatFields.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -310,20 +266,18 @@ const planForm = reactive<any>({
   interval_val: 1,
   weekdays: [] as number[],
   month_days: [] as number[],
+  start_date: '',
   end_date: '',
   owner_mode: 'onduty',
-  owner_ids: [] as string[]
+  owner_ids: [] as string[],
+  skip_weekend: false,
+  skip_holiday: false
 })
 
 // 编辑周期模板时非空；新建时为 null
 const editingTpl = ref<any>(null)
 // 周期模式：编辑模板，或新建时选择了重复规则
 const tplMode = computed(() => Boolean(editingTpl.value) || planForm.repeat !== 'none')
-
-// 周期模板管理弹窗
-const tplVisible = ref(false)
-const tplLoading = ref(false)
-const planTpls = ref<any[]>([])
 
 const planEnvOptions = computed(() => {
   const p: any = planForm.project_id ? meta.project(planForm.project_id) : null
@@ -541,101 +495,22 @@ async function openPlanTask() {
     env_code: (project?.env_codes || [])[0] || '',
     task_date: defaultDate,
     task_time: nowTime(),
-    // 主管/管理员主动选择负责人；值班员按权限规则固定为本人。
-    assignee_id: !auth.isManager && auth.user?.id ? auth.user.id : '',
+    // 主管/管理员主动选择负责人（默认当班人）；值班员按权限规则固定为本人。
+    assignee_id: !auth.isManager && auth.user?.id ? auth.user.id : (auth.isManager ? 'onduty' : ''),
     items_text: '',
     repeat: 'none',
     interval_val: 1,
     weekdays: [],
     month_days: [],
+    start_date: '',
     end_date: '',
     owner_mode: 'onduty',
-    owner_ids: []
+    owner_ids: [],
+    skip_weekend: false,
+    skip_holiday: false
   })
   editingTpl.value = null
   planVisible.value = true
-}
-
-async function openTplManager() {
-  await meta.load()
-  tplVisible.value = true
-  await loadPlanTpls()
-}
-
-async function loadPlanTpls() {
-  tplLoading.value = true
-  try {
-    planTpls.value = (await taskApi.planTemplates()) || []
-  } finally {
-    tplLoading.value = false
-  }
-}
-
-// 模板重复规则的展示文案
-function tplRule(row: any) {
-  const n = row.interval_val || 1
-  if (row.freq === 'week') {
-    const days = (row.weekdays || []).map((d: number) => t(`tasks.wd${d}`)).join('/')
-    return t('tasks.ruleEveryWeek', { n, days })
-  }
-  if (row.freq === 'month') {
-    const days = (row.month_days || []).map((d: number) => `${d}${t('tasks.monthDayUnit')}`).join('/')
-    return t('tasks.ruleEveryMonth', { n, days })
-  }
-  return t('status.freq.day')
-}
-
-// 编辑模板：复用新建弹窗，隐藏一次性字段
-function editTpl(row: any) {
-  editingTpl.value = row
-  Object.assign(planForm, {
-    title: row.title,
-    category: row.category,
-    operation_process: row.category === 'operation' ? row.operation_process || '' : '',
-    description: row.description || '',
-    project_id: row.project_id || '',
-    env_code: row.env_code || '',
-    task_date: row.start_date || today(),
-    task_time: row.task_time || '09:00',
-    assignee_id: '',
-    items_text: (row.items || []).join('\n'),
-    repeat: row.freq,
-    interval_val: row.interval_val || 1,
-    weekdays: (row.weekdays || []).map((v: any) => Number(v)),
-    month_days: (row.month_days || []).map((v: any) => Number(v)),
-    end_date: row.end_date || '',
-    owner_mode: row.owner_mode || 'onduty',
-    owner_ids: (row.owners || []).map((o: any) => o.id)
-  })
-  planVisible.value = true
-}
-
-async function toggleTpl(row: any) {
-  const next = !row.active
-  try {
-    await taskApi.planTemplateStatus(row.id, next)
-    row.active = next
-    ElMessage.success(t('tasks.msgStatusUpdated'))
-  } catch {
-    // 请求异常已由拦截器提示，保持原状态
-  }
-}
-
-async function removeTpl(row: any) {
-  try {
-    await ElMessageBox.confirm(t('tasks.msgDeleteTplConfirm', { title: row.title }), t('common.confirm'), {
-      type: 'warning'
-    })
-  } catch {
-    return
-  }
-  try {
-    await taskApi.deletePlanTemplate(row.id)
-    ElMessage.success(t('tasks.msgTplDeleted'))
-    await loadPlanTpls()
-  } catch {
-    // 接口错误已由请求层提示
-  }
 }
 
 async function submitPlanTask() {
@@ -663,10 +538,6 @@ async function submitPlanTask() {
       ElMessage.warning(t('tasks.msgWeekdaysRequired'))
       return
     }
-    if (planForm.repeat === 'month' && !planForm.month_days.length) {
-      ElMessage.warning(t('tasks.msgMonthDaysRequired'))
-      return
-    }
     if (planForm.owner_mode === 'fixed' && !planForm.owner_ids.length) {
       ElMessage.warning(t('tasks.msgOwnersRequired'))
       return
@@ -691,7 +562,10 @@ async function submitPlanTask() {
         task_time: planForm.task_time || nowTime(),
         owner_mode: planForm.owner_mode,
         owner_ids: planForm.owner_mode === 'fixed' ? planForm.owner_ids || [] : [],
+        start_date: planForm.start_date || '',
         end_date: planForm.end_date || '',
+        skip_weekend: Boolean(planForm.skip_weekend),
+        skip_holiday: Boolean(planForm.skip_holiday),
         items
       }
       if (editingTpl.value) {
@@ -702,7 +576,6 @@ async function submitPlanTask() {
       ElMessage.success(t('tasks.msgPlanTemplateSaved'))
       planVisible.value = false
       editingTpl.value = null
-      if (tplVisible.value) await loadPlanTpls()
       await load()
     } catch {
       // 接口错误已由请求层提示

@@ -27,6 +27,8 @@ type PlanTemplateRow struct {
 	EndDate          *string     `json:"end_date"`
 	Items            []string    `json:"items"`
 	ItemCount        int         `json:"item_count"`
+	SkipWeekend      bool        `json:"skip_weekend"`
+	SkipHoliday      bool        `json:"skip_holiday"`
 	ProjectID        uint64      `json:"project_id,string,omitempty"`
 	ProjectName      string      `json:"project_name,omitempty"`
 	EnvCode          string      `json:"env_code"`

@@ -75,6 +75,7 @@ export const taskApi = {
   handover: (id: number | string, data: any) => http.post(`/tasks/${id}/handover`, data) as any,
   createPlan: (data: any) => http.post('/tasks/plan', data) as any,
   planTemplates: () => http.get('/tasks/plan-templates') as any,
+  planTemplateInstances: (id: number | string) => http.get(`/tasks/plan-templates/${id}/instances`) as any,
   savePlanTemplate: (data: any) =>
     (data.id ? http.put(`/tasks/plan-templates/${data.id}`, data) : http.post('/tasks/plan-templates', data)) as any,
   planTemplateStatus: (id: number | string, active: boolean) => http.patch(`/tasks/plan-templates/${id}/status`, { active }) as any,

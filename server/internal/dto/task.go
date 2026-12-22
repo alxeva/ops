@@ -30,6 +30,7 @@ type TaskRow struct {
 	OriginAssignee   UserBrief    `json:"origin_assignee"`
 	Executors        []UserBrief  `json:"executors"`
 	Status           string       `json:"status"`
+	PlanTemplateID   *uint64      `json:"plan_template_id,string,omitempty"`
 	Progress         TaskProgress `json:"progress"`
 	Abnormal         int          `json:"abnormal"`
 	Overdue          bool         `json:"overdue"`
@@ -39,6 +40,8 @@ type TaskRow struct {
 	ReassignedFrom   *uint64      `json:"reassigned_from,string,omitempty"`
 	CancelReason     string       `json:"cancel_reason,omitempty"`
 	CancelledAt      *time.Time   `json:"cancelled_at"`
+	CompletedAt      *time.Time   `json:"completed_at"`
+	CompletedByName  string       `json:"completed_by_name,omitempty"`
 	CancelledByName  string       `json:"cancelled_by_name,omitempty"`
 	Version          int          `json:"version"`
 	CreatedAt        time.Time    `json:"created_at"`
@@ -130,6 +133,8 @@ type PlanTemplateInput struct {
 	StartDate        string   `json:"start_date"`
 	EndDate          string   `json:"end_date"`
 	Items            []string `json:"items"`
+	SkipWeekend      bool     `json:"skip_weekend"`
+	SkipHoliday      bool     `json:"skip_holiday"`
 	Active           *bool    `json:"active"`
 	Version          int      `json:"version"`
 }

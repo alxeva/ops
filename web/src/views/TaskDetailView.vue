@@ -15,7 +15,7 @@
                 <span v-if="task.project_name" class="badge blue">{{ task.project_name }}</span>
                 <span>{{ task.title }}</span>
               </span>
-              <span class="badge" :class="taskCls" style="margin-left: 8px">{{ taskLabel }}</span>
+              <span v-if="!isPlanTask" class="badge" :class="taskCls" style="margin-left: 8px">{{ taskLabel }}</span>
             </div>
             <div class="detail-meta">
               <span>{{ isOperation ? $t('tasks.kindOperationFull') : task.kind === 'plan' ? $t('tasks.kindPlanFull') : $t('tasks.kindInstance') }}</span>
@@ -34,8 +34,8 @@
           <div class="row">
             <button v-if="canEdit" class="btn sm" @click="openHandover">{{ $t('tasks.handoverBtn') }}</button>
             <button v-if="canEdit" class="btn sm danger" @click="cancelTask">{{ $t('tasks.cancelBtn') }}</button>
-            <span v-else-if="task.status === 'cancelled'" class="badge gray">{{ $t('tasks.cancelledAt', { time: fmtTime(task.cancelled_at) }) }}</span>
-            <span v-else class="badge green">{{ $t('tasks.closedAt', { time: fmtTime(task.completed_at) }) }}</span>
+            <span v-else-if="task.status === 'cancelled' && !isPlanTask" class="badge gray">{{ $t('tasks.cancelledAt', { time: fmtTime(task.cancelled_at) }) }}</span>
+            <span v-else-if="!isPlanTask" class="badge green">{{ $t('tasks.closedAt', { time: fmtTime(task.completed_at) }) }}</span>
           </div>
         </div>
 
@@ -51,9 +51,11 @@
           <div class="hint">{{ $t('tasks.remarkLabel', { desc: task.description }) }}</div>
         </div>
         <div v-if="isOperation" class="card-body tight operation-workspace">
-          <section v-if="task.operation_process" class="operation-process">
-            <div class="process-title">{{ $t('tasks.operationProcess') }}</div>
-            <div class="process-text">{{ task.operation_process }}</div>
+          <section v-if="task.operation_process" class="operation-execution">
+            <div class="operation-exec-head">
+              <span class="strong">{{ $t('tasks.operationProcess') }}</span>
+            </div>
+            <div class="operation-result-view">{{ task.operation_process }}</div>
           </section>
           <section class="operation-execution">
             <div class="operation-exec-head">
@@ -207,6 +209,80 @@
         </div>
       </div>
 
+      <!-- 周期任务：重复规则、执行历史与启停操作 -->
+      <div v-if="planTpl" class="card mt">
+        <div class="card-head">
+          <div class="card-title">
+            {{ $t('tasks.planHistoryTitle') }}
+            <span class="muted xs">{{ $t('tasks.planHistorySub') }}</span>
+          </div>
+          <div class="row" style="gap: 8px; align-items: center">
+            <span class="badge gray">{{ planRuleText }}</span>
+            <span class="badge" :class="planTpl.active ? 'green' : 'gray'">{{ planTpl.active ? $t('tasks.planRunning') : $t('tasks.planStopped') }}</span>
+            <template v-if="auth.isManager">
+              <button class="btn sm" @click="openTplEdit">{{ $t('common.edit') }}</button>
+              <button v-if="planTpl.active" class="btn sm danger" @click="togglePlanTpl(false)">{{ $t('tasks.planStopBtn') }}</button>
+              <button v-else class="btn sm primary" @click="togglePlanTpl(true)">{{ $t('tasks.planStartBtn') }}</button>
+            </template>
+          </div>
+        </div>
+        <div class="card-body tight">
+          <el-table :data="planRows" size="small" v-loading="planLoading" :row-style="{ cursor: 'pointer' }" @row-click="goTask">
+            <template #empty>
+              <div class="empty"><div class="big">▦</div>{{ $t('tasks.noPlanInstances') }}</div>
+            </template>
+            <el-table-column :label="$t('tasks.formDate')" width="200">
+              <template #default="{ row }">
+                <span class="nowrap">
+                  <span>{{ row.task_date }}</span>
+                  <span class="muted xs" style="margin-left: 6px">{{ row.task_time }}</span>
+                  <span v-if="row.isNext" class="badge blue" style="margin-left: 8px">{{ $t('tasks.planNextRun') }}</span>
+                </span>
+              </template>
+            </el-table-column>
+            <el-table-column :label="$t('tasks.colOwners')" width="100">
+              <template #default="{ row }"><span v-if="!row.isNext">{{ row.assignee?.name || '—' }}</span><span v-else class="muted">—</span></template>
+            </el-table-column>
+            <el-table-column :label="$t('tasks.colActualExecutors')" min-width="130">
+              <template #default="{ row }">
+                <span v-if="row.isNext" class="muted">—</span>
+                <span v-else-if="row.completed_by_name">{{ row.completed_by_name }}</span>
+                <span v-else class="muted">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column :label="$t('tasks.executionResultLabel')" min-width="200">
+              <template #default="{ row }">
+                <template v-if="row.isNext">
+                  <span class="muted">—</span>
+                </template>
+                <template v-else-if="row.category === 'operation'">
+                  <span v-if="row.execution_result" class="plan-result-cell">{{ row.execution_result }}</span>
+                  <span v-else class="muted">—</span>
+                </template>
+                <template v-else>
+                  <span class="num">{{ row.progress?.done || 0 }}/{{ row.progress?.total || 0 }}</span>
+                  <span v-if="row.abnormal > 0" class="badge red" style="margin-left: 8px">{{ $t('tasks.itemAbnormal') }}</span>
+                </template>
+              </template>
+            </el-table-column>
+            <el-table-column :label="$t('tasks.colExecuteTime')" width="140">
+              <template #default="{ row }">
+                <span v-if="row.completed_at">{{ fmtTime(row.completed_at) }}</span>
+                <span v-else class="muted">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column :label="$t('common.status')" width="90" align="right">
+              <template #default="{ row }">
+                <span v-if="row.isNext" class="badge gray">{{ $t('tasks.planPending') }}</span>
+                <span v-else class="badge" :class="row.status === 'done' ? 'green' : row.status === 'cancelled' ? 'gray' : (row.progress?.done || 0) > 0 ? 'blue' : 'gray'">
+                  {{ statusLabel('task', row.status) }}
+                </span>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </div>
+
       <div class="card mt">
         <div class="card-head">
           <div class="card-title">
@@ -284,6 +360,54 @@
         </div>
       </div>
     </template>
+
+    <el-dialog v-model="tplEditVisible" :title="$t('tasks.editPlanTemplate')" width="640px">
+      <el-form :model="tplForm" label-width="96px">
+        <el-form-item :label="$t('tasks.formTitle')" required>
+          <el-input v-model="tplForm.title" :placeholder="$t('tasks.formTitlePlaceholder')" />
+        </el-form-item>
+        <el-form-item :label="$t('tasks.formCategory')" required>
+          <el-radio-group v-model="tplForm.category" disabled>
+            <el-radio value="operation">{{ $t('tasks.categoryOperation') }}</el-radio>
+            <el-radio value="inspection">{{ $t('tasks.categoryInspection') }}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item :label="$t('tasks.formProject')">
+          <el-select v-model="tplForm.project_id" clearable :placeholder="$t('tasks.noProject')" style="width: 100%" @change="onTplProjectChange">
+            <el-option v-for="p in meta.projects" :key="p.id" :label="$t('tasks.nameWithCode', { name: p.name, code: p.code })" :value="p.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="$t('tasks.formEnv')" required>
+          <el-select v-model="tplForm.env_code" :disabled="!tplEnvOptions.length" style="width: 100%">
+            <el-option v-if="!tplEnvOptions.length" :label="$t('tasks.noProject')" value="" />
+            <el-option v-for="code in tplEnvOptions" :key="code" :label="meta.envLabel(code) || code" :value="code" />
+          </el-select>
+        </el-form-item>
+        <PlanRepeatFields
+          v-model:repeat="tplForm.repeat"
+          v-model:interval-val="tplForm.interval_val"
+          v-model:weekdays="tplForm.weekdays"
+          v-model:month-days="tplForm.month_days"
+          v-model:start-date="tplForm.start_date"
+          v-model:end-date="tplForm.end_date"
+          v-model:owner-mode="tplForm.owner_mode"
+          v-model:owner-ids="tplForm.owner_ids"
+          v-model:task-time="tplForm.task_time"
+          v-model:skip-weekend="tplForm.skip_weekend"
+          v-model:skip-holiday="tplForm.skip_holiday"
+        />
+        <el-form-item v-if="tplForm.category !== 'operation'" :label="$t('tasks.formItems')" required>
+          <el-input v-model="tplForm.items_text" type="textarea" :rows="4" :placeholder="$t('tasks.formItemsPlaceholder')" />
+        </el-form-item>
+        <el-form-item :label="$t('common.remark')">
+          <el-input v-model="tplForm.description" :placeholder="$t('tasks.formRemarkPlaceholder')" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="tplEditVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="tplSaving" @click="submitTplEdit">{{ $t('tasks.saveTemplate') }}</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog
       v-model="incidentVisible"
@@ -465,6 +589,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { incidentApi, taskApi, knowledgeApi } from '@/api'
+import PlanRepeatFields from '@/components/PlanRepeatFields.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useMetaStore } from '@/stores/meta'
 import { statusLabel, roleLabel, fmtTime } from '@/utils/format'
@@ -489,6 +614,43 @@ const meta = useMetaStore()
 const detail = ref<any>(null)
 const recommendations = ref<any[]>([])
 const linkedIncidents = ref<any[]>([])
+// 周期任务模板与执行历史
+const planTpl = ref<any>(null)
+const planInstances = ref<any[]>([])
+const planLoading = ref(false)
+const planNextRun = ref('')
+// 编辑周期任务配置
+const tplEditVisible = ref(false)
+const tplSaving = ref(false)
+const tplForm = reactive<any>({
+  title: '',
+  category: 'operation',
+  operation_process: '',
+  description: '',
+  project_id: '',
+  env_code: '',
+  repeat: 'day',
+  interval_val: 1,
+  weekdays: [] as number[],
+  month_days: [] as number[],
+  start_date: '',
+  end_date: '',
+  owner_mode: 'onduty',
+  owner_ids: [] as string[],
+  task_time: '09:00',
+  items_text: '',
+  skip_weekend: false,
+  skip_holiday: false
+})
+// 最新实例已执行（无待办）且模板启用时，追加「下次执行」行
+const planRows = computed<any[]>(() => {
+  const rows = [...planInstances.value]
+  if (planTpl.value?.active && planNextRun.value && !planInstances.value.some((i) => i.status === 'todo' || i.status === 'doing')) {
+    const [d, tm] = planNextRun.value.split(' ')
+    rows.push({ isNext: true, task_date: d, task_time: tm || '' })
+  }
+  return rows
+})
 const incidentVisible = ref(false)
 const incidentMode = ref<'item' | 'standalone'>('item')
 const handoverVisible = ref(false)
@@ -499,6 +661,8 @@ const handoverForm = reactive({ to_user_id: '', reason: '' })
 
 const task = computed(() => detail.value?.task || {})
 const isOperation = computed(() => task.value.category === 'operation')
+// 周期任务的实例详情：状态与关单信息由执行历史展示，顶部不重复显示
+const isPlanTask = computed(() => Boolean(task.value.plan_template_id))
 const operationResult = ref('')
 const items = computed<any[]>(() => detail.value?.items || [])
 const progress = computed(() => task.value.progress || { done: 0, total: 0 })
@@ -690,12 +854,160 @@ async function load() {
   detail.value = await taskApi.detail(taskId)
   operationResult.value = task.value.execution_result || ''
   syncPendingSel()
+  if (task.value.plan_template_id) await loadPlanTpl()
   try {
     recommendations.value = (await taskApi.knowledge(taskId)) || []
   } catch {
     recommendations.value = []
   }
   await loadLinkedIncidents()
+}
+
+// 周期任务：模板信息与执行历史
+async function loadPlanTpl() {
+  planLoading.value = true
+  try {
+    const res: any = await taskApi.planTemplateInstances(task.value.plan_template_id)
+    planTpl.value = res?.template || null
+    planInstances.value = res?.instances || []
+    planNextRun.value = res?.next_run || ''
+  } catch {
+    planTpl.value = null
+    planInstances.value = []
+    planNextRun.value = ''
+  } finally {
+    planLoading.value = false
+  }
+}
+
+const planRuleText = computed(() => {
+  if (!planTpl.value) return ''
+  const time = planTpl.value.task_time ? ` · ${planTpl.value.task_time}` : ''
+  const n = planTpl.value.interval_val || 1
+  if (planTpl.value.freq === 'week') {
+    const days = (planTpl.value.weekdays || []).map((d: number) => t(`tasks.wd${d}`)).join('/')
+    return t('tasks.ruleEveryWeek', { n, days }) + time
+  }
+  if (planTpl.value.freq === 'month') {
+    const days = (planTpl.value.month_days || []).map((d: number) => `${d}${t('tasks.monthDayUnit')}`).join('/')
+    return t('tasks.ruleEveryMonth', { n, days }) + time
+  }
+  return t('status.freq.day') + time
+})
+
+async function togglePlanTpl(active: boolean) {
+  try {
+    await taskApi.planTemplateStatus(task.value.plan_template_id, active)
+    ElMessage.success(active ? t('tasks.msgPlanTplStarted') : t('tasks.msgPlanTplStopped'))
+    await loadPlanTpl()
+  } catch {
+    // 接口错误已由请求层提示
+  }
+}
+
+function goTask(row: any) {
+  if (row.isNext || !row.id) return
+  router.push({ path: `/tasks/${row.id}`, query: { return_to: route.fullPath } })
+}
+
+// ===== 编辑周期任务配置 =====
+const tplEnvOptions = computed(() => {
+  const p: any = tplForm.project_id ? meta.project(tplForm.project_id) : null
+  const list: string[] = p?.env_codes || []
+  if (tplForm.env_code && !list.includes(tplForm.env_code)) return [...list, tplForm.env_code]
+  return list
+})
+
+function onTplProjectChange() {
+  const p: any = tplForm.project_id ? meta.project(tplForm.project_id) : null
+  const list: string[] = p?.env_codes || []
+  if (!list.includes(tplForm.env_code)) tplForm.env_code = ''
+}
+
+async function openTplEdit() {
+  await meta.load()
+  const t = planTpl.value
+  if (!t) return
+  Object.assign(tplForm, {
+    title: t.title,
+    category: t.category,
+    operation_process: t.operation_process || '',
+    description: t.description || '',
+    project_id: t.project_id || '',
+    env_code: t.env_code || '',
+    repeat: t.freq,
+    interval_val: t.interval_val || 1,
+    weekdays: (t.weekdays || []).map((v: any) => Number(v)),
+    month_days: (t.month_days || []).map((v: any) => Number(v)),
+    start_date: t.start_date || '',
+    end_date: t.end_date || '',
+    skip_weekend: Boolean(t.skip_weekend),
+    skip_holiday: Boolean(t.skip_holiday),
+    owner_mode: t.owner_mode || 'onduty',
+    owner_ids: (t.owners || []).map((o: any) => o.id),
+    task_time: t.task_time || '09:00',
+    items_text: (t.items || []).join('\n')
+  })
+  tplEditVisible.value = true
+}
+
+async function submitTplEdit() {
+  if (!tplForm.title.trim()) {
+    ElMessage.warning(t('tasks.msgTitleRequired'))
+    return
+  }
+  if (!tplForm.task_time) {
+    ElMessage.warning(t('tasks.msgTimeRequired'))
+    return
+  }
+  if (tplForm.repeat === 'week' && !tplForm.weekdays.length) {
+    ElMessage.warning(t('tasks.msgWeekdaysRequired'))
+    return
+  }
+  if (tplForm.owner_mode === 'fixed' && !tplForm.owner_ids.length) {
+    ElMessage.warning(t('tasks.msgOwnersRequired'))
+    return
+  }
+  const items = tplForm.category === 'operation'
+    ? []
+    : tplForm.items_text.split('\n').map((v: string) => v.trim()).filter(Boolean)
+  if (tplForm.category !== 'operation' && !items.length) {
+    ElMessage.warning(t('tasks.msgItemsRequired'))
+    return
+  }
+  tplSaving.value = true
+  try {
+    await taskApi.savePlanTemplate({
+      id: planTpl.value.id,
+      version: planTpl.value.version,
+      title: tplForm.title.trim(),
+      category: tplForm.category,
+      operation_process: tplForm.category === 'operation' ? tplForm.operation_process : '',
+      description: tplForm.description,
+      project_id: tplForm.project_id,
+      env_code: tplForm.env_code,
+      freq: tplForm.repeat,
+      interval_val: tplForm.interval_val || 1,
+      weekdays: (tplForm.weekdays || []).map(Number),
+      month_days: (tplForm.month_days || []).map(Number),
+      task_time: tplForm.task_time || '09:00',
+      owner_mode: tplForm.owner_mode,
+      owner_ids: tplForm.owner_mode === 'fixed' ? tplForm.owner_ids || [] : [],
+      start_date: tplForm.start_date || '',
+      end_date: tplForm.end_date || '',
+      skip_weekend: Boolean(tplForm.skip_weekend),
+      skip_holiday: Boolean(tplForm.skip_holiday),
+      items,
+      active: planTpl.value.active
+    })
+    ElMessage.success(t('tasks.msgPlanTemplateSaved'))
+    tplEditVisible.value = false
+    await loadPlanTpl()
+  } catch {
+    // 接口错误已由请求层提示
+  } finally {
+    tplSaving.value = false
+  }
 }
 
 async function loadLinkedIncidents() {
@@ -988,6 +1300,15 @@ onMounted(load)
 </script>
 
 <style scoped>
+/* 周期任务执行历史的执行结果单元格：超长截断 */
+.plan-result-cell {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
 /* 项目相关知识：表头 + 列表（编号/标题/类型/标签/最近更新/作者），标题点击弹窗预览 */
 .kb-ref-list {
   padding: 0 14px;
@@ -1059,27 +1380,6 @@ onMounted(load)
   gap: 14px;
   padding: 12px 14px 14px;
 }
-.operation-process {
-  min-width: 0;
-  padding: 12px 14px;
-  border: 1px solid #dbe7f5;
-  border-left: 3px solid #2563eb;
-  border-radius: 6px;
-  background: #f8fbff;
-}
-.process-title {
-  margin-bottom: 6px;
-  color: #334155;
-  font-size: 13px;
-  font-weight: 600;
-}
-.process-text {
-  color: #475569;
-  font-size: 13px;
-  line-height: 1.75;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .operation-execution {
   min-width: 0;
 }
@@ -1093,7 +1393,6 @@ onMounted(load)
 }
 .operation-result-view {
   flex: 1;
-  min-height: 132px;
   padding: 12px 14px;
   border: 1px solid #e2e8f0;
   border-radius: 6px;

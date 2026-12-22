@@ -55,6 +55,7 @@ func (q *Queries) ListPlanTemplates() []dto.PlanTemplateRow {
 			Freq: t.Freq, IntervalVal: t.IntervalVal, Weekdays: t.Weekdays, MonthDays: t.MonthDays,
 			TaskTime: t.TaskTime, OwnerMode: t.OwnerMode, StartDate: t.StartDate, EndDate: t.EndDate,
 			Items: t.Items, ItemCount: len(t.Items), EnvCode: t.EnvCode, Active: t.Active,
+			SkipWeekend: t.SkipWeekend, SkipHoliday: t.SkipHoliday,
 			Version: t.Version, UpdatedAt: t.UpdatedAt,
 		}
 		if row.Weekdays == nil {
