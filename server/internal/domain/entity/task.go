@@ -80,6 +80,33 @@ type TaskItem struct {
 	Version int `json:"version"`
 }
 
+// PlanTaskTemplate 周期性计划任务模板：按频率规则由每日定时任务自动生成任务实例。
+type PlanTaskTemplate struct {
+	ID               uint64   `json:"id,string"`
+	Title            string   `json:"title"`
+	Category         string   `json:"category"` // inspection=巡检类，operation=操作类
+	Description      string   `json:"description"`
+	OperationProcess string   `json:"operation_process"`
+	Freq             string   `json:"freq"` // day=每天，week=每周，month=每月
+	IntervalVal      int      `db:"interval_val" json:"interval_val"` // 每 N 周 / 每 N 月，默认 1
+	Weekdays         IDList   `db:"weekdays" json:"weekdays"`         // 1-7 = 周一~周日（freq=week 生效）
+	MonthDays        IDList   `db:"month_days" json:"month_days"`     // 1-31（freq=month 生效）
+	TaskTime         string   `json:"task_time"`
+	OwnerMode        string   `json:"owner_mode"`           // fixed=固定负责人，onduty=当天全部当班人
+	OwnerIDs         IDList   `db:"owner_ids" json:"owner_ids"` // fixed 模式的负责人
+	StartDate        string   `json:"start_date"`           // 间隔计算的锚点日期
+	EndDate          *string  `json:"end_date"`             // 空 = 无限期
+	Items            CodeList `json:"items"`                // 巡检类检查项标题
+	ProjectID        *uint64  `json:"project_id,string"`
+	EnvCode          string   `json:"env_code"`
+	Active           bool     `json:"active"`
+	Timestamps
+	CreatedBy uint64     `json:"created_by,string"`
+	UpdatedBy uint64     `json:"updated_by,string"`
+	Version   int        `json:"version"`
+	DeletedAt *time.Time `json:"-"`
+}
+
 type TaskHandover struct {
 	ID         uint64    `json:"id,string"`
 	TaskID     uint64    `json:"task_id,string"`

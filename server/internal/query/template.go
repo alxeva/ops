@@ -22,6 +22,67 @@ func sortShiftList(shifts map[uint64]entity.Shift, ids []uint64) []entity.Shift 
 	return out
 }
 
+// ListPlanTemplates 读取周期性计划任务模板列表：模板与项目一条 JOIN，责任人批量解析。
+func (q *Queries) ListPlanTemplates() []dto.PlanTemplateRow {
+	var rows []struct {
+		entity.PlanTaskTemplate
+		ProjectName string
+	}
+	_ = q.selectx(&rows, `SELECT t.*, COALESCE(p.name, '') AS project_name
+		FROM plan_task_templates t
+		LEFT JOIN projects p ON p.id = t.project_id AND p.deleted_at IS NULL
+		WHERE t.deleted_at IS NULL
+		ORDER BY t.id DESC`)
+
+	userSet := map[uint64]bool{}
+	for _, t := range rows {
+		for _, uid := range t.OwnerIDs {
+			userSet[uid] = true
+		}
+	}
+	briefs := map[uint64]dto.UserBrief{}
+	if len(userSet) > 0 {
+		uids := make([]uint64, 0, len(userSet))
+		for uid := range userSet {
+			uids = append(uids, uid)
+		}
+		briefs = q.Repo.UserBriefs(uids...)
+	}
+	out := make([]dto.PlanTemplateRow, 0, len(rows))
+	for _, t := range rows {
+		row := dto.PlanTemplateRow{
+			ID: t.ID, Title: t.Title, Category: t.Category, Description: t.Description,
+			Freq: t.Freq, IntervalVal: t.IntervalVal, Weekdays: t.Weekdays, MonthDays: t.MonthDays,
+			TaskTime: t.TaskTime, OwnerMode: t.OwnerMode, StartDate: t.StartDate, EndDate: t.EndDate,
+			Items: t.Items, ItemCount: len(t.Items), EnvCode: t.EnvCode, Active: t.Active,
+			Version: t.Version, UpdatedAt: t.UpdatedAt,
+		}
+		if row.Weekdays == nil {
+			row.Weekdays = []uint64{}
+		}
+		if row.MonthDays == nil {
+			row.MonthDays = []uint64{}
+		}
+		if row.Items == nil {
+			row.Items = []string{}
+		}
+		if len(t.OwnerIDs) > 0 {
+			row.Owners = make([]dto.UserBrief, 0, len(t.OwnerIDs))
+			for _, uid := range t.OwnerIDs {
+				if b, ok := briefs[uid]; ok {
+					row.Owners = append(row.Owners, b)
+				}
+			}
+		}
+		if t.ProjectID != nil {
+			row.ProjectID = *t.ProjectID
+			row.ProjectName = t.ProjectName
+		}
+		out = append(out, row)
+	}
+	return out
+}
+
 // ListTemplates 读取巡检模板列表：模板与项目一条 JOIN，检查项一次批量取回，班次/责任人批量解析。
 func (q *Queries) ListTemplates(keyword string, projectID uint64, activeOnly bool) []dto.TemplateRow {
 	var c conds

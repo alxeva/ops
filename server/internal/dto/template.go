@@ -10,6 +10,31 @@ type TemplateItemView struct {
 	SortNo   int    `json:"sort_no"`
 }
 
+// PlanTemplateRow 是周期性计划任务模板列表读模型。
+type PlanTemplateRow struct {
+	ID               uint64      `json:"id,string"`
+	Title            string      `json:"title"`
+	Category         string      `json:"category"`
+	Description      string      `json:"description"`
+	Freq             string      `json:"freq"`
+	IntervalVal      int         `json:"interval_val"`
+	Weekdays         []uint64    `json:"weekdays"`
+	MonthDays        []uint64    `json:"month_days"`
+	TaskTime         string      `json:"task_time"`
+	OwnerMode        string      `json:"owner_mode"`
+	Owners           []UserBrief `json:"owners"`
+	StartDate        string      `json:"start_date"`
+	EndDate          *string     `json:"end_date"`
+	Items            []string    `json:"items"`
+	ItemCount        int         `json:"item_count"`
+	ProjectID        uint64      `json:"project_id,string,omitempty"`
+	ProjectName      string      `json:"project_name,omitempty"`
+	EnvCode          string      `json:"env_code"`
+	Active           bool        `json:"active"`
+	Version          int         `json:"version"`
+	UpdatedAt        time.Time   `json:"updated_at"`
+}
+
 // TemplateRow 是巡检模板列表读模型。
 type TemplateRow struct {
 	ID         uint64             `json:"id,string"`

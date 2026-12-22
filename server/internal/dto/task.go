@@ -110,3 +110,26 @@ type PlanTaskInput struct {
 	AssigneeID       string   `json:"assignee_id"`
 	Items            []string `json:"items"`
 }
+
+// PlanTemplateInput 是周期性计划任务模板的保存入参（新建与编辑共用）。
+type PlanTemplateInput struct {
+	ID               uint64   `json:"id"`
+	Title            string   `json:"title"`
+	Description      string   `json:"description"`
+	Category         string   `json:"category"`
+	OperationProcess string   `json:"operation_process"`
+	ProjectID        string   `json:"project_id"`
+	EnvCode          string   `json:"env_code"`
+	Freq             string   `json:"freq"`   // day / week / month
+	IntervalVal      int      `json:"interval_val"` // 每 N 周 / 每 N 月
+	Weekdays         []uint64 `json:"weekdays"`     // 1-7 = 周一~周日
+	MonthDays        []uint64 `json:"month_days"`   // 1-31
+	TaskTime         string   `json:"task_time"`
+	OwnerMode        string   `json:"owner_mode"` // fixed / onduty
+	OwnerIDs         []string `json:"owner_ids"`
+	StartDate        string   `json:"start_date"`
+	EndDate          string   `json:"end_date"`
+	Items            []string `json:"items"`
+	Active           *bool    `json:"active"`
+	Version          int      `json:"version"`
+}

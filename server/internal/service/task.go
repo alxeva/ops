@@ -456,7 +456,7 @@ func (s *TaskService) loadGenConfig() (*genConfig, error) {
 	return cfg, nil
 }
 
-// GenerateForDate 生成某业务日期的巡检任务，按 dedupe_key 幂等。
+// GenerateForDate 生成某业务日期的巡检任务与周期计划任务，按 dedupe_key 幂等。
 func (s *TaskService) GenerateForDate(date string) (int, error) {
 	cfg, err := s.loadGenConfig()
 	if err != nil {
@@ -464,11 +464,19 @@ func (s *TaskService) GenerateForDate(date string) (int, error) {
 	}
 	proj, _ := s.Sched.projectionFor(date)
 	created, err := s.generateDate(cfg, date, proj)
-	if err == nil && created > 0 && date < dateutil.Today() {
+	if err != nil {
+		return created, err
+	}
+	planCreated, err := s.generatePlanDate(date)
+	if err != nil {
+		return created, err
+	}
+	created += planCreated
+	if created > 0 && date < dateutil.Today() {
 		// 补跑历史日期会改变应收任务数，需重算对应日期的统计
 		s.markStatDirty(date, date, "task_generate", "task", 0)
 	}
-	return created, err
+	return created, nil
 }
 
 // templateShiftTargets 返回模板适用班次（按开始时间排序）；未选择 = 全部班次。
@@ -915,4 +923,330 @@ func (s *TaskService) registerDirty(start, end, reason, sourceType string, sourc
 		return
 	}
 	_ = s.repo.InsertDirtyRange(start, end, reason, sourceType, sourceID, time.Now())
+}
+
+// ---------- 周期性计划任务模板 ----------
+
+// SavePlanTemplate 新建或更新周期计划模板（主管/管理员专用）。保存后若当天命中规则则幂等补生成今日实例。
+func (s *TaskService) SavePlanTemplate(p principal.Principal, in dto.PlanTemplateInput) (uint64, error) {
+	if strings.TrimSpace(in.Title) == "" {
+		return 0, apperr.BadRequest("任务标题不能为空")
+	}
+	category := in.Category
+	if category == "" {
+		category = TaskCategoryOperation
+	}
+	if category != TaskCategoryInspection && category != TaskCategoryOperation {
+		return 0, apperr.BadRequest("任务类别不合法")
+	}
+	if category != TaskCategoryOperation {
+		in.OperationProcess = ""
+	}
+	switch in.Freq {
+	case "day":
+	case "week":
+		if len(in.Weekdays) == 0 {
+			return 0, apperr.BadRequest("请选择重复的星期")
+		}
+		for _, d := range in.Weekdays {
+			if d < 1 || d > 7 {
+				return 0, apperr.BadRequest("星期取值不合法")
+			}
+		}
+	case "month":
+		if len(in.MonthDays) == 0 {
+			return 0, apperr.BadRequest("请选择每月的重复日期")
+		}
+		for _, d := range in.MonthDays {
+			if d < 1 || d > 31 {
+				return 0, apperr.BadRequest("每月日期取值不合法")
+			}
+		}
+	default:
+		return 0, apperr.BadRequest("重复频率不合法")
+	}
+	if in.IntervalVal < 1 {
+		in.IntervalVal = 1
+	}
+	if in.OwnerMode != "fixed" && in.OwnerMode != "onduty" {
+		return 0, apperr.BadRequest("负责人模式不合法")
+	}
+	ownerIDs := entity.IDList{}
+	if in.OwnerMode == "fixed" {
+		if len(in.OwnerIDs) == 0 {
+			return 0, apperr.BadRequest("请选择固定负责人")
+		}
+		for _, raw := range in.OwnerIDs {
+			id := parseID(raw)
+			if id == 0 {
+				return 0, apperr.BadRequest("负责人不存在")
+			}
+			u, err := s.repo.FindUserByID(id)
+			if err != nil || u.Status != "active" {
+				return 0, apperr.BadRequest("负责人不存在或已停用")
+			}
+			ownerIDs = append(ownerIDs, id)
+		}
+	}
+	if in.TaskTime == "" {
+		in.TaskTime = "09:00"
+	}
+	items := entity.CodeList{}
+	if category == TaskCategoryOperation {
+		in.Items = nil
+	} else {
+		for _, line := range in.Items {
+			if v := strings.TrimSpace(line); v != "" {
+				items = append(items, v)
+			}
+		}
+		if len(items) == 0 {
+			items = entity.CodeList{"现场检查并记录结果"}
+		}
+	}
+	var projPtr *uint64
+	if projID := parseID(in.ProjectID); projID > 0 {
+		proj, err := s.repo.ProjectByID(projID)
+		if err != nil {
+			return 0, apperr.BadRequest("项目不存在")
+		}
+		if proj.Status == "done" {
+			return 0, apperr.Rule("项目已结项，禁止新建周期任务")
+		}
+		projPtr = &projID
+	}
+	var endPtr *string
+	if in.EndDate != "" {
+		if in.EndDate < dateutil.Today() {
+			return 0, apperr.BadRequest("结束日期不得早于今天")
+		}
+		endPtr = &in.EndDate
+	}
+	startDate := in.StartDate
+	if startDate == "" || len(startDate) != 10 {
+		startDate = dateutil.Today()
+	}
+	rec := repository.PlanTemplateRecord{
+		Title: strings.TrimSpace(in.Title), Category: category, Description: in.Description,
+		OperationProcess: in.OperationProcess, Freq: in.Freq, IntervalVal: in.IntervalVal,
+		Weekdays: entity.IDList(in.Weekdays), MonthDays: entity.IDList(in.MonthDays),
+		TaskTime: in.TaskTime, OwnerMode: in.OwnerMode, OwnerIDs: ownerIDs,
+		StartDate: startDate, EndDate: endPtr, Items: items, ProjectID: projPtr,
+		EnvCode: in.EnvCode, Active: in.Active == nil || *in.Active,
+	}
+	now := time.Now()
+	var id uint64
+	err := s.tx(context.Background(), func(tx *sqlx.Tx) error {
+		if in.ID > 0 {
+			rec.ID = in.ID
+			rec.Version = in.Version
+			if err := s.repo.UpdatePlanTemplateTx(tx, rec, now); err != nil {
+				return err
+			}
+			id = in.ID
+		} else {
+			newID, err := s.repo.InsertPlanTemplateTx(tx, rec, now)
+			if err != nil {
+				return err
+			}
+			id = newID
+		}
+		return s.auditTx(tx, p, "task.plan_template_save", "plan_task_template", uintToString(id), in)
+	})
+	if err != nil {
+		return 0, err
+	}
+	// 保存后幂等补生成今日命中的实例（供编辑/新建后立即生效）
+	if rec.Active {
+		if _, err := s.generatePlanDate(dateutil.Today()); err != nil {
+			return id, err
+		}
+	}
+	return id, nil
+}
+
+// ListPlanTemplates 读取周期计划模板列表（含停用）。
+func (s *TaskService) ListPlanTemplates() []dto.PlanTemplateRow {
+	return query.New(s.repo).ListPlanTemplates()
+}
+
+// DeletePlanTemplate 软删除周期计划模板，删除后不再生成新实例。
+func (s *TaskService) DeletePlanTemplate(p principal.Principal, id uint64) error {
+	if _, err := s.repo.PlanTemplateByID(id); err != nil {
+		return apperr.NotFound("周期任务模板不存在")
+	}
+	now := time.Now()
+	if err := s.repo.SoftDeletePlanTemplate(id, now); err != nil {
+		return err
+	}
+	s.audit(p, "task.plan_template_delete", "plan_task_template", uintToString(id), nil)
+	return nil
+}
+
+// SetPlanTemplateStatus 启停周期计划模板。
+func (s *TaskService) SetPlanTemplateStatus(p principal.Principal, id uint64, active bool) error {
+	n, err := s.repo.SetPlanTemplateActive(id, active, p.UserID, time.Now())
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return apperr.NotFound("周期任务模板不存在")
+	}
+	s.audit(p, "task.plan_template_status", "plan_task_template", uintToString(id), map[string]bool{"active": active})
+	return nil
+}
+
+// planTemplateHits 判断模板在某业务日期是否应生成实例。
+func planTemplateHits(tpl entity.PlanTaskTemplate, date string) bool {
+	anchor := tpl.StartDate
+	if len(anchor) != 10 {
+		anchor = date
+	}
+	switch tpl.Freq {
+	case "day":
+		return true
+	case "week":
+		if !tpl.Weekdays.Contains(uint64(dateutil.Weekday(date))) {
+			return false
+		}
+		if tpl.IntervalVal <= 1 {
+			return true
+		}
+		weeks := dateutil.DaysDiff(dateutil.WeekStart(anchor), dateutil.WeekStart(date)) / 7
+		return weeks >= 0 && weeks%tpl.IntervalVal == 0
+	case "month":
+		t := dateutil.Parse(date)
+		last := dateutil.Parse(dateutil.MonthEnd(date)).Day()
+		day := t.Day()
+		hit := false
+		for _, d := range tpl.MonthDays {
+			// 选择 29/30/31 而当月无该日时，按当月最后一天生成
+			if int(d) == day || (int(d) > last && day == last) {
+				hit = true
+				break
+			}
+		}
+		if !hit {
+			return false
+		}
+		if tpl.IntervalVal <= 1 {
+			return true
+		}
+		at := dateutil.Parse(anchor)
+		dt := dateutil.Parse(date)
+		months := (dt.Year()-at.Year())*12 + int(dt.Month()) - int(at.Month())
+		return months >= 0 && months%tpl.IntervalVal == 0
+	}
+	return false
+}
+
+// generatePlanDate 生成某业务日期的周期计划任务实例，按 dedupe_key 幂等。
+func (s *TaskService) generatePlanDate(date string) (int, error) {
+	templates, err := s.repo.ActivePlanTemplates()
+	if err != nil || len(templates) == 0 {
+		return 0, err
+	}
+	// 命中的项目一次性取状态
+	projIDs := make([]uint64, 0, len(templates))
+	for _, tpl := range templates {
+		if tpl.ProjectID != nil {
+			projIDs = append(projIDs, *tpl.ProjectID)
+		}
+	}
+	projStatus := map[uint64]string{}
+	if len(projIDs) > 0 {
+		if ps, err := s.repo.ProjectStatuses(projIDs); err == nil {
+			projStatus = ps
+		}
+	}
+	// 当天全部在班人员（任一班次，状态正常），供当班人模式使用
+	proj, _ := s.Sched.projectionFor(date)
+	onDuty := entity.IDList{}
+	seen := map[uint64]bool{}
+	for _, e := range proj {
+		if e.Status == "normal" && !seen[e.UserID] {
+			seen[e.UserID] = true
+			onDuty = append(onDuty, e.UserID)
+		}
+	}
+	existing := map[string]bool{}
+	if keys, err := s.repo.TaskDedupeKeys(date); err == nil {
+		for _, k := range keys {
+			existing[k] = true
+		}
+	}
+	created := 0
+	for _, tpl := range templates {
+		if tpl.EndDate != nil && *tpl.EndDate != "" && date > *tpl.EndDate {
+			continue
+		}
+		if tpl.ProjectID != nil && projStatus[*tpl.ProjectID] == "done" {
+			continue
+		}
+		if !planTemplateHits(tpl, date) {
+			continue
+		}
+		executors := tpl.OwnerIDs
+		if tpl.OwnerMode != "fixed" || len(executors) == 0 {
+			executors = onDuty
+		}
+		if len(executors) == 0 {
+			continue
+		}
+		n, err := s.createPlanGenerated(tpl, date, executors[0], executors, existing)
+		if err != nil {
+			return created, err
+		}
+		created += n
+	}
+	return created, nil
+}
+
+// createPlanGenerated 按模板生成一条计划任务实例（幂等）。
+func (s *TaskService) createPlanGenerated(tpl entity.PlanTaskTemplate, date string, assignee uint64, executors entity.IDList, existing map[string]bool) (int, error) {
+	if assignee == 0 {
+		return 0, nil
+	}
+	key := fmt.Sprintf("ptpl:%d|%s|%d", tpl.ID, date, assignee)
+	if existing[key] {
+		return 0, nil
+	}
+	items := []string(tpl.Items)
+	if tpl.Category != TaskCategoryOperation {
+		if len(items) == 0 {
+			items = []string{"现场检查并记录结果"}
+		}
+	} else {
+		items = nil
+	}
+	now := time.Now()
+	err := s.tx(context.Background(), func(tx *sqlx.Tx) error {
+		no, err := nextNo(tx, "task", strings.ReplaceAll(date, "-", ""), "XJ", 2)
+		if err != nil {
+			return err
+		}
+		taskID, err := s.repo.InsertTaskTx(tx, repository.TaskInsert{
+			TaskNo: no, Kind: "plan", Category: tpl.Category, Title: tpl.Title, ProjectID: tpl.ProjectID,
+			EnvCode: tpl.EnvCode, TaskDate: date, TaskTime: tpl.TaskTime,
+			AssigneeID: assignee, OriginAssigneeID: assignee, ExecutorIDs: executors,
+			Status: "todo", Description: tpl.Description, OperationProcess: tpl.OperationProcess,
+			ItemTotal: len(items), RequiredTotal: len(items), DedupeKey: &key, Now: now,
+		})
+		if err != nil {
+			return err
+		}
+		if len(items) > 0 {
+			return s.repo.InsertPlanItemsTx(tx, taskID, items, now)
+		}
+		return nil
+	})
+	if err != nil {
+		// 唯一键冲突说明已生成过，按幂等跳过。
+		if dbx.IsDuplicate(err) {
+			return 0, nil
+		}
+		return 0, err
+	}
+	existing[key] = true
+	return 1, nil
 }

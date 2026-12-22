@@ -120,6 +120,14 @@ func New(cfg *config.Config, h *handler.Handler, authSvc *service.AuthService) *
 		auth.GET("/tasks/stats", h.TaskStats)
 		auth.POST("/tasks/plan", h.CreatePlanTask)
 		auth.POST("/tasks/generate", middleware.RequireManager(), h.GenerateTasks)
+
+		// 周期计划任务模板
+		auth.GET("/tasks/plan-templates", h.ListPlanTemplates)
+		auth.POST("/tasks/plan-templates", middleware.RequireManager(), h.SavePlanTemplate)
+		auth.PUT("/tasks/plan-templates/:id", middleware.RequireManager(), h.SavePlanTemplate)
+		auth.PATCH("/tasks/plan-templates/:id/status", middleware.RequireManager(), h.PlanTemplateStatus)
+		auth.DELETE("/tasks/plan-templates/:id", middleware.RequireManager(), h.DeletePlanTemplate)
+
 		auth.GET("/tasks/:id", h.TaskDetail)
 		auth.GET("/tasks/:id/knowledge", h.TaskKnowledge)
 		auth.PATCH("/tasks/:id/items/:itemId", h.UpdateTaskItem)

@@ -74,6 +74,11 @@ export const taskApi = {
   cancel: (id: number | string, reason: string) => http.post(`/tasks/${id}/cancel`, { reason }) as any,
   handover: (id: number | string, data: any) => http.post(`/tasks/${id}/handover`, data) as any,
   createPlan: (data: any) => http.post('/tasks/plan', data) as any,
+  planTemplates: () => http.get('/tasks/plan-templates') as any,
+  savePlanTemplate: (data: any) =>
+    (data.id ? http.put(`/tasks/plan-templates/${data.id}`, data) : http.post('/tasks/plan-templates', data)) as any,
+  planTemplateStatus: (id: number | string, active: boolean) => http.patch(`/tasks/plan-templates/${id}/status`, { active }) as any,
+  deletePlanTemplate: (id: number | string) => http.delete(`/tasks/plan-templates/${id}`) as any,
   generate: (params?: any) => http.post('/tasks/generate', null, { params: clean(params) }) as any
 }
 

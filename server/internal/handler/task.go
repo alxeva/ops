@@ -181,6 +181,50 @@ func (h *Handler) GenerateTasks(c *gin.Context) {
 	response.OK(c, gin.H{"created": count})
 }
 
+// ---------- 周期计划模板 ----------
+
+func (h *Handler) ListPlanTemplates(c *gin.Context) {
+	response.OK(c, h.S.Tasks.ListPlanTemplates())
+}
+
+func (h *Handler) SavePlanTemplate(c *gin.Context) {
+	var in dto.PlanTemplateInput
+	if !h.bind(c, &in) {
+		return
+	}
+	if id := pathID(c, "id"); id > 0 {
+		in.ID = id
+	}
+	id, err := h.S.Tasks.SavePlanTemplate(h.user(c), in)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	response.OK(c, gin.H{"id": id})
+}
+
+func (h *Handler) PlanTemplateStatus(c *gin.Context) {
+	var req struct {
+		Active bool `json:"active"`
+	}
+	if !h.bind(c, &req) {
+		return
+	}
+	if err := h.S.Tasks.SetPlanTemplateStatus(h.user(c), pathID(c, "id"), req.Active); err != nil {
+		fail(c, err)
+		return
+	}
+	response.OK(c, gin.H{"ok": true})
+}
+
+func (h *Handler) DeletePlanTemplate(c *gin.Context) {
+	if err := h.S.Tasks.DeletePlanTemplate(h.user(c), pathID(c, "id")); err != nil {
+		fail(c, err)
+		return
+	}
+	response.OK(c, gin.H{"ok": true})
+}
+
 // ---------- 巡检模板 ----------
 
 func (h *Handler) ListTemplates(c *gin.Context) {

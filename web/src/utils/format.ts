@@ -4,6 +4,7 @@ import { t } from '@/i18n'
 export const fmtTime = (v?: string | null, pattern = 'YYYY-MM-DD HH:mm') => (v ? dayjs(v).format(pattern) : '—')
 export const fmtDate = (v?: string | null) => (v ? dayjs(v).format('YYYY-MM-DD') : '—')
 export const today = () => dayjs().format('YYYY-MM-DD')
+export const nowTime = () => dayjs().format('HH:mm')
 export const weekStart = (base = dayjs()) => {
   const day = (base.day() + 6) % 7
   return base.subtract(day, 'day').format('YYYY-MM-DD')
