@@ -196,8 +196,13 @@ func (r *Repository) ImprovementBonusRecords(uids []uint64, start, end string) [
 	if len(uids) == 0 {
 		return out
 	}
+	// reviewed_at 在 PostgreSQL 为 timestamptz，不支持 SUBSTR，改用 TO_CHAR 格式化为日期字符串
+	reviewedDateExpr := "SUBSTR(reviewed_at, 1, 10)"
+	if r.DB.DriverName() == "postgres" {
+		reviewedDateExpr = "TO_CHAR(reviewed_at, 'YYYY-MM-DD')"
+	}
 	query, args, err := sqlx.In(`SELECT submitted_by AS user_id, COALESCE(project_id, 0) AS project_id,
-		SUBSTR(reviewed_at, 1, 10) AS reviewed_date FROM improvements
+		`+reviewedDateExpr+` AS reviewed_date FROM improvements
 		WHERE deleted_at IS NULL AND submitted_by IN (?) AND status IN (?) AND reviewed_at >= ? AND reviewed_at <= ?`,
 		uids, []string{"ongoing", "verified", "closed"}, start+" 00:00:00", end+" 23:59:59")
 	if err != nil {
