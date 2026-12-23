@@ -25,7 +25,7 @@ import (
 )
 
 // Version 应用版本号。
-const Version = "1.4.5"
+const Version = "1.4.6"
 
 var semverRe = regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)$`)
 
