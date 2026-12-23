@@ -54,7 +54,7 @@ export default {
   // 周期性計画タスク
   repeatLabel: '繰り返し',
   repeatNone: '繰り返しなし',
-  repeatHint: '繰り返しを選択すると周期タスクのテンプレートが作成され、システムが毎日タスクを自動生成します（管理者のみ）',
+  repeatHint: '繰り返しを選択すると周期タスクのテンプレートが作成され、システムが毎日タスクを自動生成します',
   repeatWeekLabel: '週ルール',
   repeatMonthLabel: '月ルール',
   everyPrefix: '毎',

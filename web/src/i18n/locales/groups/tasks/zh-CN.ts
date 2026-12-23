@@ -54,7 +54,7 @@ export default {
   // 周期性计划任务
   repeatLabel: '重复',
   repeatNone: '不重复',
-  repeatHint: '选择重复后创建周期任务模板，系统每日自动生成任务实例（仅主管/管理员可用）',
+  repeatHint: '选择重复后创建周期任务模板，系统每日自动生成任务实例',
   repeatWeekLabel: '周规则',
   repeatMonthLabel: '月规则',
   everyPrefix: '每',

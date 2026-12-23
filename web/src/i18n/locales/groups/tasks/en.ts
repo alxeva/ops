@@ -54,7 +54,7 @@ export default {
   // Recurring plan tasks
   repeatLabel: 'Repeat',
   repeatNone: 'One-time',
-  repeatHint: 'With a repeat rule, a recurring plan template is created and the system generates task instances daily (managers/admins only)',
+  repeatHint: 'With a repeat rule, a recurring plan template is created and the system generates task instances daily',
   repeatWeekLabel: 'Weekly rule',
   repeatMonthLabel: 'Monthly rule',
   everyPrefix: 'Every ',

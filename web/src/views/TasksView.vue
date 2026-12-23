@@ -164,7 +164,6 @@
           </el-select>
         </el-form-item>
         <PlanRepeatFields
-          v-if="auth.isManager"
           v-model:repeat="planForm.repeat"
           v-model:interval-val="planForm.interval_val"
           v-model:weekdays="planForm.weekdays"
@@ -288,8 +287,8 @@ const planEnvOptions = computed(() => {
 const pages = computed(() => Math.max(1, Math.ceil(total.value / size)))
 // 任务负责人候选：排除停用与管理员账号
 const activeUsers = computed(() => meta.users.filter((u) => u.status !== 'disabled' && u.role !== 'admin'))
-// 值班员可新建任务（主管/管理员始终可见）
-const canCreateTask = computed(() => auth.isManager || auth.user?.role === 'duty')
+// 所有登录用户均可新建任务（含周期计划任务）
+const canCreateTask = computed(() => Boolean(auth.user))
 
 function taskLabel(row: any) {
   return statusLabel('task', row.status)
@@ -528,8 +527,8 @@ async function submitPlanTask() {
     ElMessage.warning(t('tasks.msgEnvRequired'))
     return
   }
-  // 周期模式（新建带重复规则 / 编辑模板）走模板保存接口
-  if (auth.isManager && tplMode.value) {
+  // 周期模式（新建带重复规则 / 编辑模板）走模板保存接口；新建对所有登录用户开放，编辑仅限主管/管理员
+  if (tplMode.value && (!editingTpl.value || auth.isManager)) {
     if (!planForm.task_time) {
       ElMessage.warning(t('tasks.msgTimeRequired'))
       return

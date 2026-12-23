@@ -7,7 +7,7 @@
       <div class="spacer"></div>
       <button class="btn" @click="openLeave">{{ $t('dashboard.openLeave') }}</button>
       <button class="btn" @click="openIncident">{{ $t('dashboard.reportIncident') }}</button>
-      <button v-if="auth.isManager || auth.user?.role === 'duty'" class="btn primary" @click="openPlanTask">{{ $t('dashboard.newTask') }}</button>
+      <button v-if="auth.user" class="btn primary" @click="openPlanTask">{{ $t('dashboard.newTask') }}</button>
     </div>
 
     <div class="grid g-4">
@@ -402,7 +402,6 @@
           </el-select>
         </el-form-item>
         <PlanRepeatFields
-          v-if="auth.isManager"
           v-model:repeat="planForm.repeat"
           v-model:interval-val="planForm.interval_val"
           v-model:weekdays="planForm.weekdays"
@@ -801,8 +800,8 @@ async function submitPlanTask() {
     ElMessage.warning(t('dashboard.warnDeployEnv'))
     return
   }
-  // 主管/管理员选择重复规则时创建周期任务模板
-  if (auth.isManager && tplMode.value) {
+  // 选择重复规则时创建周期任务模板（所有登录用户均可创建）
+  if (tplMode.value) {
     if (!planForm.task_time) {
       ElMessage.warning(t('tasks.msgTimeRequired'))
       return

@@ -54,7 +54,7 @@ export default {
   // Tareas planificadas periódicas
   repeatLabel: 'Repetir',
   repeatNone: 'Sin repetición',
-  repeatHint: 'Con una regla de repetición se crea una plantilla periódica y el sistema genera instancias diarias (solo supervisores/administradores)',
+  repeatHint: 'Con una regla de repetición se crea una plantilla periódica y el sistema genera instancias diarias',
   repeatWeekLabel: 'Regla semanal',
   repeatMonthLabel: 'Regla mensual',
   everyPrefix: 'Cada ',

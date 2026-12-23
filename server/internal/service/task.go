@@ -946,8 +946,12 @@ func (s *TaskService) registerDirty(start, end, reason, sourceType string, sourc
 
 // ---------- 周期性计划任务模板 ----------
 
-// SavePlanTemplate 新建或更新周期计划模板（主管/管理员专用）。保存后若当天命中规则则幂等补生成今日实例。
+// SavePlanTemplate 新建或更新周期计划模板：所有登录用户可新建，编辑仍仅限主管/管理员。
+// 保存后若当天命中规则则幂等补生成今日实例。
 func (s *TaskService) SavePlanTemplate(p principal.Principal, in dto.PlanTemplateInput) (uint64, error) {
+	if in.ID > 0 && !p.IsManager() {
+		return 0, apperr.Forbidden("仅主管或管理员可编辑周期计划任务")
+	}
 	if strings.TrimSpace(in.Title) == "" {
 		return 0, apperr.BadRequest("任务标题不能为空")
 	}
@@ -1044,6 +1048,7 @@ func (s *TaskService) SavePlanTemplate(p principal.Principal, in dto.PlanTemplat
 		StartDate: startDate, EndDate: endPtr, Items: items, SkipWeekend: in.SkipWeekend, SkipHoliday: in.SkipHoliday,
 		ProjectID: projPtr,
 		EnvCode: in.EnvCode, Active: in.Active == nil || *in.Active,
+		Operator: p.UserID,
 	}
 	now := time.Now()
 	var id uint64

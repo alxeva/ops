@@ -54,7 +54,7 @@ export default {
   // 주기 계획 작업
   repeatLabel: '반복',
   repeatNone: '반복 없음',
-  repeatHint: '반복을 선택하면 주기 작업 템플릿이 생성되며 시스템이 매일 작업을 자동 생성합니다(관리자 전용)',
+  repeatHint: '반복을 선택하면 주기 작업 템플릿이 생성되며 시스템이 매일 작업을 자동 생성합니다',
   repeatWeekLabel: '주 단위 규칙',
   repeatMonthLabel: '월 단위 규칙',
   everyPrefix: '매 ',
