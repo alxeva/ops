@@ -166,7 +166,6 @@ export default {
     attemptFailed: 'Intento {n} · Fallido',
     attemptSuccess: 'Intento {n} · Exitoso',
     durationWith: 'Duración {duration}',
-    runSuccess: 'Ejecutado con éxito',
     noAttempts: 'Sin detalles de intentos',
     emptyRecords: 'Sin registros de ejecución',
     catchUpTitle: 'Reejecutar Ahora · {name}',
@@ -185,7 +184,7 @@ export default {
     types: {
       duty_materialize: 'Materialización de Guardia',
       duty_refresh: 'Actualización Frecuente de Guardia',
-      task_generate: 'Generación de Tareas de Inspección',
+      task_generate: 'Generación de tareas (inspección y periódicas)',
       report_settle: 'Cierre Diario de Informes',
       kpi_settle: 'Cierre Periódico de KPI',
       stat_reconcile: 'Conciliación de Estadísticas'

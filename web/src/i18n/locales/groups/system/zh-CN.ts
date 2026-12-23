@@ -166,7 +166,6 @@ export default {
     attemptFailed: '第 {n} 次 · 失败',
     attemptSuccess: '第 {n} 次 · 成功',
     durationWith: '耗时 {duration}',
-    runSuccess: '执行成功',
     noAttempts: '暂无尝试明细',
     emptyRecords: '暂无执行记录',
     catchUpTitle: '立即补跑 · {name}',
@@ -185,7 +184,7 @@ export default {
     types: {
       duty_materialize: '当班物化',
       duty_refresh: '当班高频刷新',
-      task_generate: '巡检任务生成',
+      task_generate: '任务定时生成（巡检/周期计划）',
       report_settle: '报表日统计',
       kpi_settle: 'KPI 周期统计',
       stat_reconcile: '统计对账'

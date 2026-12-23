@@ -166,7 +166,6 @@ export default {
     attemptFailed: 'Attempt {n} · Failed',
     attemptSuccess: 'Attempt {n} · Success',
     durationWith: 'Duration {duration}',
-    runSuccess: 'Executed successfully',
     noAttempts: 'No attempt details',
     emptyRecords: 'No execution records',
     catchUpTitle: 'Rerun Now · {name}',
@@ -185,7 +184,7 @@ export default {
     types: {
       duty_materialize: 'On-Duty Materialization',
       duty_refresh: 'On-Duty High-Frequency Refresh',
-      task_generate: 'Inspection Task Generation',
+      task_generate: 'Task Generation (Inspection & Recurring)',
       report_settle: 'Daily Report Settlement',
       kpi_settle: 'KPI Periodic Settlement',
       stat_reconcile: 'Statistics Reconciliation'

@@ -166,7 +166,6 @@ export default {
     attemptFailed: '{n}회차 · 실패',
     attemptSuccess: '{n}회차 · 성공',
     durationWith: '소요 시간 {duration}',
-    runSuccess: '실행 성공',
     noAttempts: '시도 상세가 없습니다',
     emptyRecords: '실행 기록이 없습니다',
     catchUpTitle: '즉시 재실행 · {name}',
@@ -185,7 +184,7 @@ export default {
     types: {
       duty_materialize: '당직 데이터 생성',
       duty_refresh: '당직 고빈도 갱신',
-      task_generate: '점검 작업 생성',
+      task_generate: '작업 정기 생성(점검·주기 작업)',
       report_settle: '보고서 일별 집계',
       kpi_settle: 'KPI 주기 집계',
       stat_reconcile: '통계 대사'

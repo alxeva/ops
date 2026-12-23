@@ -166,7 +166,6 @@ export default {
     attemptFailed: '{n} 回目 · 失敗',
     attemptSuccess: '{n} 回目 · 成功',
     durationWith: '所要時間 {duration}',
-    runSuccess: '実行成功',
     noAttempts: '試行詳細がありません',
     emptyRecords: '実行履歴がありません',
     catchUpTitle: '今すぐ再実行 · {name}',
@@ -185,7 +184,7 @@ export default {
     types: {
       duty_materialize: '当番データ生成',
       duty_refresh: '当番高頻度更新',
-      task_generate: '点検タスク生成',
+      task_generate: 'タスク定期生成（点検・周期タスク）',
       report_settle: 'レポート日次集計',
       kpi_settle: 'KPI 期間集計',
       stat_reconcile: '統計突合'

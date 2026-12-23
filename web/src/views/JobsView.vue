@@ -170,7 +170,6 @@
                               <pre class="job-error">{{ a.error_msg || $t('system.jobs.noErrorMsg') }}</pre>
                               <pre v-if="a.error_stack" class="job-stack">{{ a.error_stack }}</pre>
                             </template>
-                            <div v-else class="hint sm">{{ $t('system.jobs.runSuccess') }}</div>
                           </div>
                         </div>
                         <div v-else class="empty sm">{{ $t('system.jobs.noAttempts') }}</div>
